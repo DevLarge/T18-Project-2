@@ -1,5 +1,8 @@
 # Specification – Kork & Krone
 ## Product
+
+
+
 ## Technical
 ### Frontend
 Vanilla React setup with Vite
