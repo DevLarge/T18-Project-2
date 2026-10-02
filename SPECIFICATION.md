@@ -74,6 +74,15 @@ Npm run format:check
  
 
 Spesifikasjon 
- 
 
- 
+## Skisser
+
+### Produktside med anmeldelser
+
+![Skisse av produktside med anmeldelser](./Produktside%20med%20anmeldelser.png)
+
+### Søkeresultat
+
+![Skisse av søkeresultatside](./S%C3%B8keresultat.png)
+
+
