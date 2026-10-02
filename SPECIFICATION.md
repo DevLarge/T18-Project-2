@@ -1,66 +1,64 @@
-# Specification – Kork & Krone 
-## Produkt 
-## Teknisk 
-### Frontend 
-Vanilla React setup med vite
+# Specification – Kork & Krone
+## Product
+## Technical
+### Frontend
+Vanilla React setup with Vite
 ```
 npm create vite@latest
 ```
-Apollo client brukes for state management
-GraphQL som API mellomledd til backend.
+Apollo Client is used for state management since it works closely with GraphQL.
+GraphQL as the API layer between frontend and backend.
 
 ### Backend
-Nodejs v24.1.0
-Database: *Postgre SQL*
+Node.js v24.1.0
+Database: *PostgreSQL*
 
-#### Hvordan vi henter dataen
-PostgreSQL. Importere hele databasen fra vinmonopolet over til VM backend.  
-Fra den bruker vi GraphQL i koden for å hente ut data osv.  
-Data skal filtreres når vi henter resultatet, altså i backend, ikke i frontend! SQL queries blir nyttige her.
+#### How we fetch the data
+PostgreSQL. Import the entire database from Vinmonopolet into the VM backend.
+From there, we use GraphQL in the code to fetch data, etc.
+Data should be filtered when we fetch the result, i.e. in the backend, not in the frontend! SQL queries will be useful here.
 API
 
-## Utvikling og samarbeid 
+## Development and collaboration
 
-### Git brukes til alt av utviklingsarbeid 
-* 1 issue per arbeidsoppgave 
-* Hver issue får sin egen branch. 
-* Pull requests for å dra endringene fra en branch inn i main branch. 
-* Merging av branches og lukking av issues må gjøres av en annen person enn hovedeieren av koden. Co-authoring blokkerer ikke merging av branches. 
-* Prettier må kjøres før hver pull request. 
-Kjør prettier:
+### Git is used for all development work
+* 1 issue per task
+* Each issue gets its own branch.
+* Pull requests to bring changes from a branch into the main branch.
+* Merging branches and closing issues must be done by someone other than the main owner of the code. Co-authoring does not block merging of branches.
+* Prettier must be run before every pull request.
+Run Prettier:
 ```
 npm run format
 ```
- 
-### Spesifikke tekniske krav
-* Skalerbart. Må kunne søke over milliioner av datarader. Husk pagination etc.
-* Søkefunksjon. Henter data når du har tatt pause i skrivingen (Debounce)
-    * Ikke hente data for ofte. Search-cooldown
-* Caching, for å effektivisere, hoppe fram og tilbake mellom sider skal gå fint. 
-    * Lokal state-management?
-* Fleksible søkemuligheter. Trenger ikke være case-sensetive, kan søke enkeltord, navn etc.
-    * Forslag. FTS5 for SQLite/SQL full text search?
-* Lagre ting på backend. Vet ikke helt hva, de skal bare teste at en bruker kan sende data til backend -> oppdatere frontend 
-* Dynamisk tasting / blaing. Altså dynamisk lasting. VIKTIG krav. Returnere N treff osv. Offset basert, cursor basert. 
-* Filtrering. Søk først, filtrer etter for å snevre inn. Paging mekanismen må fungere sammen med filtrering. Og ikke la brukeren ende opp med 0 resultater -> dårlig brukeropplevelse. 
-* Sortering av datasettet, forskjellige typer. 
-Ting å tenke på: 
-* Ikke glemme brukervalg etter reload -> session storage, local storage. 
-* Antallet som finnes for hver kategori. Så brukeren får en fin opplevelse og den vet hva den går inn til. 
- 
- 
+
+### Specific technical requirements
+* Scalable. Must be able to search across millions of data rows. Remember pagination etc.
+* Search function. Fetches data once you've paused typing (debounce)
+    * Don't fetch data too often. Search cooldown
+* Caching, for efficiency; jumping back and forth between pages should work smoothly.
+    * Local state management?
+* Flexible search options. Doesn't need to be case-sensitive, can search single words, names, etc.
+    * Suggestion: FTS5 for SQLite / SQL full-text search?
+* Store things in the backend. Not quite sure what, they just want to test that a user can send data to the backend -> update the frontend.
+* Dynamic loading / browsing. IMPORTANT requirement. Return N results, etc. Offset-based, cursor-based.
+* Filtering. Search first, then filter to narrow down. The paging mechanism must work together with filtering. And don't let the user end up with 0 results -> bad user experience.
+* Sorting of the dataset, different types.
+
+Things to keep in mind:
+* Don't forget user selections after reload -> session storage, local storage.
+* The count available for each category, so the user gets a good experience and knows what they're getting into.
+
 ### Extra Snacks:
-* APK (Alkohol per krone) 
-* Semantisk søk til den dynamiske søkemotoren.
+* APK (Alcohol per krone)
+* Semantic search for the dynamic search engine.
 
-## Skisser
+## Sketches
 
-### Produktside med anmeldelser
+### Product page with reviews
 
-![Skisse av produktside med anmeldelser](./Produktside%20med%20anmeldelser.png)
+![Sketch of product page with reviews](./Produktside%20med%20anmeldelser.png)
 
-### Søkeresultat
+### Search results
 
-![Skisse av søkeresultatside](./S%C3%B8keresultat.png)
-
-
+![Sketch of search results page](./S%C3%B8keresultat.png)
