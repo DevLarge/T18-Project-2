@@ -3,12 +3,21 @@
 ## Teknisk 
 ### Frontend 
 Vanilla React setup med vite
-Apollo client 
-GraphQL som mellomledd til database.
- 
+```
+npm create vite@latest
+```
+Apollo client brukes for state management
+GraphQL som API mellomledd til backend.
+
 ### Backend
-Nodejs
-Database: Postgre SQL
+Nodejs v24.1.0
+Database: *Postgre SQL*
+
+#### Hvordan vi henter dataen
+PostgreSQL. Importere hele databasen fra vinmonopolet over til VM backend.  
+Fra den bruker vi GraphQL i koden for å hente ut data osv.  
+Data skal filtreres når vi henter resultatet, altså i backend, ikke i frontend! SQL queries blir nyttige her.
+API
 
 ## Utvikling og samarbeid 
 
@@ -18,6 +27,10 @@ Database: Postgre SQL
 * Pull requests for å dra endringene fra en branch inn i main branch. 
 * Merging av branches og lukking av issues må gjøres av en annen person enn hovedeieren av koden. Co-authoring blokkerer ikke merging av branches. 
 * Prettier må kjøres før hver pull request. 
+Kjør prettier:
+```
+npm run format
+```
  
 ### Spesifikke tekniske krav
 * Skalerbart. Må kunne søke over milliioner av datarader. Husk pagination etc.
@@ -37,43 +50,8 @@ Ting å tenke på:
  
  
 ### Extra Snacks:
-APK (Alkohol per krone) 
-Semantisk søk til den dynamiske søkemotoren.
-
-PostgreSQL. Importere hele databasen fra vinmonopolet over til VM backend.  
-Fra den bruker vi GraphQL i koden for å hente ut data osv.  
-Data skal filtreres når vi henter resultatet, altså i backend, ikke i frontend!  
-API 
-
-
- 
-
-Dokumenter 
-
-Timeliste 
-Dokumentasjon om alt  
-Oppsummere enkeltes bidrag underveis.  
- 
-
- 
-
-Version control: 
-
-Node 24.1.0 
-
-Prosjekt er laget med: npm create vite@latest .  
-
-Args: React -> TypeScript + React compiler -> ESLint 
-
-Prettier:  
-
-Npm run format  
-
-Npm run format:check 
-
- 
-
-Spesifikasjon 
+* APK (Alkohol per krone) 
+* Semantisk søk til den dynamiske søkemotoren.
 
 ## Skisser
 
