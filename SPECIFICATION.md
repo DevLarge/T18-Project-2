@@ -19,7 +19,7 @@ Database: Postgre SQL
 * Merging av branches og lukking av issues må gjøres av en annen person enn hovedeieren av koden. Co-authoring blokkerer ikke merging av branches. 
 * Prettier må kjøres før hver pull request. 
  
-Spesifikke tekniske krav
+### Spesifikke tekniske krav
 * Skalerbart. Må kunne søke over milliioner av datarader. Husk pagination etc.
 * Søkefunksjon. Henter data når du har tatt pause i skrivingen (Debounce)
     * Ikke hente data for ofte. Search-cooldown
@@ -36,7 +36,7 @@ Ting å tenke på:
 * Antallet som finnes for hver kategori. Så brukeren får en fin opplevelse og den vet hva den går inn til. 
  
  
-Ting å adde (ekstra snacks): 
+### Extra Snacks:
 APK (Alkohol per krone) 
 Semantisk søk til den dynamiske søkemotoren.
 
