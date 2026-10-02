@@ -1,7 +1,16 @@
 # Specification – Kork & Krone
 ## Product
+We're going to develop a Vinmonopolet inspired website to search for drinks, built with the student in mind.
+We're planning features for sorting drinks by price, alchohol per krone and other fun but relevant features for students that Vinmonopolet wouldn't have.
 
+The data we're using comes from Vinmonopolets API solution. We'll be importing the API data into our own database.
 
+The application will be built using vanilla React that interacts with the backend using GraphQL and Apollo for state management.
+Our backend will be running Nodejs, while our database will be PostgreSQL. 
+SQL is an industry-standard and includes built in filtering and search functionality that's highly efficient which'll help us build a fast and dynamic web application.
+
+The data will be displayed page-wise and filtered by categories and ranges. We've created some mockups at the bottom of this document.
+We'll display the drinks on a results-page, as well as a more detailed page with reviews and more information about the specific drinks.
 
 ## Technical
 ### Frontend
