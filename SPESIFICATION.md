@@ -3,6 +3,8 @@
 ## Teknisk 
 ### Frontend 
 Vanilla React setup med vite
+Apollo client 
+GraphQL som mellomledd til database.
  
 ### Backend
 Nodejs
@@ -38,38 +40,11 @@ Ting å adde (ekstra snacks):
 APK (Alkohol per krone) 
 Semantisk søk til den dynamiske søkemotoren.
 
- 
-
- 
-
- 
-
-Stack 
-
-Frontend  
-
-Apollo client 
-GraphQL som mellomledd til database.  
- 
-Backend  
-
 PostgreSQL. Importere hele databasen fra vinmonopolet over til VM backend.  
 Fra den bruker vi GraphQL i koden for å hente ut data osv.  
 Data skal filtreres når vi henter resultatet, altså i backend, ikke i frontend!  
 API 
 
-  
-
- 
-
-Database credentials: 
-
-Database name: vinmonopolet 
-
-
-
-
-Test connection: psql -h localhost -U vmp -d vinmonopolet 
 
  
 
