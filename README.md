@@ -1,4 +1,4 @@
-# 🍷 Polet-søk – Prosjekt 2
+#  Polet-søk – Prosjekt 2
 
 > En søkbar katalog over Vinmonopolets produktsortiment, med søk, filtrering, sortering og brukeranmeldelser.
 > Utviklet i emnet IT2810 Webutvikling ved NTNU.
@@ -12,7 +12,7 @@
 
 ---
 
-## 📑 Innhold
+##  Innhold
 
 - [Om prosjektet](#-om-prosjektet)
 - [Teknologistack](#-teknologistack)
@@ -24,7 +24,7 @@
 
 ---
 
-## 📖 Om prosjektet
+##  Om prosjektet
 
 Applikasjonen lar brukeren søke i hele Vinmonopolets sortiment, snevre inn treffene med filtre, sortere resultatene og legge igjen egne vurderinger av produktene.
 
@@ -36,7 +36,7 @@ Vinmonopolet API ──(importskript)──▶ PostgreSQL på VM ◀──(Graph
 
 ---
 
-## 🧱 Teknologistack
+##  Teknologistack
 
 | Lag | Teknologi | Rolle |
 |---|---|---|
@@ -52,7 +52,7 @@ Vinmonopolet API ──(importskript)──▶ PostgreSQL på VM ◀──(Graph
 
 ---
 
-## ✅ Funksjonalitet og krav
+##  Funksjonalitet og krav
 
 ### Søk
 - [ ] Søk på enkeltord og navn
@@ -84,12 +84,12 @@ Vinmonopolet API ──(importskript)──▶ PostgreSQL på VM ◀──(Graph
 - [ ] Universell utforming (tilgjengelighet)
 - [ ] Bærekraftig webdesign
 
-### 💡 Ideer
+###  Ideer
 - **APK – Alkohol per krone:** egen sorteringsmulighet beregnet fra pris, volum og alkoholprosent.
 
 ---
 
-## 🚀 Kom i gang
+##  Kom i gang
 
 ### Forutsetninger
 - **Node** `24.1.0`
@@ -125,7 +125,7 @@ ESLint fulgte med Vite-malen. Prettier, `eslint-config-prettier` og Vitest er la
 
 ---
 
-## 🗄️ Database
+##  Database
 
 PostgreSQL kjører direkte på VM-en og lytter kun på `localhost`.
 
@@ -178,7 +178,7 @@ npm run test:run
 
 ---
 
-## 📚 Dokumentasjon
+##  Dokumentasjon
 
 - Denne README-en dokumenterer valg av teknologi, komponenter og API.
 - Bruk av KI i utviklingen dokumenteres underveis.
