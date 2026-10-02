@@ -8,12 +8,6 @@ Vanilla React setup med vite
 Nodejs
 Database: Postgre SQL
 
- 
-
-
-
- 
-
 ## Utvikling og samarbeid 
 
 ### Git brukes til alt av utviklingsarbeid 
@@ -23,14 +17,15 @@ Database: Postgre SQL
 * Merging av branches og lukking av issues må gjøres av en annen person enn hovedeieren av koden. Co-authoring blokkerer ikke merging av branches. 
 * Prettier må kjøres før hver pull request. 
  
-Krav 
-
-SKAL være skalerbart, fungere på et lite datasett og et stort et. 
-Søkefunksjon. Kan hente data når du har tatt pause i skrivingen (Debounce) 
-Ikke hente data for ofte. 
-Caching, for å effektivisere, hoppe fram og tilbake mellom sider skal gå fint. 
-Fleksible søkemuligheter. Trenger ikke være case-sensetive, kan søke enkeltord, navn etc. 
-Lagre ting på backend. Vet ikke helt hva, de skla bare teste at en bruker kan sende data til backend -> oppdatere frontend 
+Spesifikke tekniske krav
+* Skalerbart. Må kunne søke over milliioner av datarader. Husk pagination etc.
+* Søkefunksjon. Henter data når du har tatt pause i skrivingen (Debounce)
+    * Ikke hente data for ofte. Search-cooldown
+* Caching, for å effektivisere, hoppe fram og tilbake mellom sider skal gå fint. 
+    * Lokal state-management?
+* Fleksible søkemuligheter. Trenger ikke være case-sensetive, kan søke enkeltord, navn etc.
+    * Forslag. FTS5 for SQLite/SQL full text search?
+* Lagre ting på backend. Vet ikke helt hva, de skal bare teste at en bruker kan sende data til backend -> oppdatere frontend 
 Dynamisk tasting / blaing. Altså dynamisk lasting. VIKTIG krav. Returnere N treff osv. Offset basert, cursor basert. 
 Filtrering. Søk først, filtrer etter for å snevre inn. Paging mekanismen må fungere sammen med filtrering. Og ikke la brukeren ende opp med 0 resultater -> dårlig brukeropplevelse. 
 Sortering av datasettet, forskjellige typer. 
