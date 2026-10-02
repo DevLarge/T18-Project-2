@@ -26,17 +26,18 @@ Spesifikke tekniske krav
 * Fleksible søkemuligheter. Trenger ikke være case-sensetive, kan søke enkeltord, navn etc.
     * Forslag. FTS5 for SQLite/SQL full text search?
 * Lagre ting på backend. Vet ikke helt hva, de skal bare teste at en bruker kan sende data til backend -> oppdatere frontend 
-Dynamisk tasting / blaing. Altså dynamisk lasting. VIKTIG krav. Returnere N treff osv. Offset basert, cursor basert. 
-Filtrering. Søk først, filtrer etter for å snevre inn. Paging mekanismen må fungere sammen med filtrering. Og ikke la brukeren ende opp med 0 resultater -> dårlig brukeropplevelse. 
-Sortering av datasettet, forskjellige typer. 
+* Dynamisk tasting / blaing. Altså dynamisk lasting. VIKTIG krav. Returnere N treff osv. Offset basert, cursor basert. 
+* Filtrering. Søk først, filtrer etter for å snevre inn. Paging mekanismen må fungere sammen med filtrering. Og ikke la brukeren ende opp med 0 resultater -> dårlig brukeropplevelse. 
+* Sortering av datasettet, forskjellige typer. 
 Ting å tenke på: 
-
-Ikke glemme brukervalg etter reload -> session storage, local storage. 
-Antallet som finnes for hver kategori. Så brukeren får en fin opplevelse og den vet hva den går inn til. 
+* Ikke glemme brukervalg etter reload -> session storage, local storage. 
+* Antallet som finnes for hver kategori. Så brukeren får en fin opplevelse og den vet hva den går inn til. 
  
  
-Ting å adde: 
+Ting å adde (ekstra snacks): 
 APK (Alkohol per krone) 
+Semantisk søk til den dynamiske søkemotoren.
+
  
 
  
