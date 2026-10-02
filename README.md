@@ -156,7 +156,7 @@ psql -h localhost -p 5433 -U <bruker> -d vinmonopolet
 
 ---
 
-## 🔀 Arbeidsflyt
+## Arbeidsflyt
 
 ### Branches
 Alle endringer gjøres i egne branches og merges via pull request med kodegjennomgang.
