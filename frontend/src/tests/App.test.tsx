@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import App from '../App';
 
 describe('App', () => {
-	it('shows the app content', () => {
-		const html = renderToString(<App />);
+  it('shows a loading status while waiting for the database greeting', () => {
+    const html = renderToString(<App />);
 
-		expect(html).toContain('Get started');
-	});
+    expect(html).toContain('role="status"');
+    expect(html).toContain('Loading PostgreSQL greeting…');
+  });
 });
