@@ -94,6 +94,7 @@ Vinmonopolet API ──(importskript)──▶ PostgreSQL på VM ◀──(Graph
 ### Forutsetninger
 - **Node** `24.1.0`
 - Tilgang til gruppas VM (NTNU-VPN hvis du er utenfor campus)
+- .env fil i ./backend med DATABASE_URL variabel. Se .env.example
 
 ### Installasjon
 ```bash
