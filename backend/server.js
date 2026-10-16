@@ -20,13 +20,6 @@ app.get('/', async (req, res) => {
   }
 });
 
-// db.query('SELECT 1')
-//   .then(() => {
-//     app.listen(port, () => {
-//       console.log(`Database connected. Backend listening on port ${port}`);
-//     });
-//   })
-//   .catch((error) => {
-//     console.error('Database connection failed:', error.message);
-//     process.exit(1);
-//   });
+app.listen(port, () => {
+  console.log(`Backend listening on port ${port}`);
+});
