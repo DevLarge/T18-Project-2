@@ -1,0 +1,12 @@
+{
+  "name": "kork-og-krone-scripts",
+  "private": true,
+  "type": "commonjs",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "import:products": "node import-vinmonopolet.js",
+    "test": "node --test"
+  }
+}
