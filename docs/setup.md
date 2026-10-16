@@ -45,7 +45,9 @@ URL-encode special characters such as `@`, `:`, `/`, `#`, and `%` in the passwor
 `localhost` means PostgreSQL runs on the same machine as the backend.
 
 Each machine has its own password and `.env`. Keep real credentials out of Git,
-including `.env.example`. The backend loads `.env` through its `npm start` command.
+including `.env.example`. The database module loads `backend/.env` using its own
+file location, including when you run `node backend/server.js` from the project
+folder. Existing shell environment variables take priority over the file.
 
 ## Run
 
