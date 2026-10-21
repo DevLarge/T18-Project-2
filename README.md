@@ -3,6 +3,9 @@
 A student project for IT2810 Web Development at NTNU. The goal is a searchable
 Vinmonopolet catalog with filters, sorting, and product reviews.
 
+Web application: [Kork & Krone](http://it2810-18.idi.ntnu.no/project2/)
+(NTNU network or VPN required).
+
 The current project has a React/TypeScript frontend and a Node.js/Express backend
 that connects to PostgreSQL. GraphQL, Apollo, product import, and catalog features
 are planned. See [tasks](docs/tasks.md).
@@ -34,10 +37,16 @@ npm run dev
 
 Use the NTNU network or VPN to access the VM.
 
+## Deployment
+
+Follow the [VM guide](docs/vm.md) to publish the frontend with `npm run buildvm`,
+configure Apache, and start or stop the backend with `nohup`.
+Run frontend npm commands from `frontend/`.
+
 ## Documentation
 
 - [Setup](docs/setup.md): Git, dependencies, `.env`, and local startup.
 - [Database](docs/database.md): PostgreSQL on macOS, Windows, and Ubuntu, plus a connection check.
-- [VM](docs/vm.md): Server setup, services, and frontend deployment.
+- [VM](docs/vm.md): Server setup, frontend deployment, backend start/stop, and logs.
 - [Tasks](docs/tasks.md): Project scope, requirements, and sketches.
 - [Workflow](docs/workflow.md): Branches, reviews, and checks.
