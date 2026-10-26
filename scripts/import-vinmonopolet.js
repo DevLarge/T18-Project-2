@@ -31,7 +31,7 @@ const UPSERT = `
 function toRow(product) {
   const id = product?.basic?.productId;
   const name = product?.basic?.productShortName;
-  if (!/^\d+$/.test(String(id ?? '')) || typeof name !== 'string' || !name.trim()) {
+  if (!/^\d+$/.test(String(id ?? '')) || typeof name !== 'string') {  // There are some products in the API that have an empty name, so we change to allow it.
     throw new Error('API product is missing a valid basic.productId or basic.productShortName.');
   }
   return { product_id: String(id), product_name: name, raw_data: product };
@@ -107,7 +107,7 @@ function createApiClient(apiKey, { fetchImpl = fetch, wait = sleep, now = Date.n
   };
 }
 
-async function importProducts({ fetchPage, db, changedSince, dryRun = false, log = console.log }) {
+async function importProducts({ fetchPage, db, changedSince, dryRun = false, log = console.log, pageSize = PAGE_SIZE }) {
   validateDate(changedSince);
   let total = 0;
   let initialized = false;
@@ -126,7 +126,8 @@ async function importProducts({ fetchPage, db, changedSince, dryRun = false, log
     }
     total += products.length;
     log(`${dryRun ? 'Validated' : 'Imported'} ${total} products.`);
-    // Continue until an empty page: the API may cap pages below PAGE_SIZE.
+    // A short page is the last one rquested. Asking for more gives HTTP 400.
+    if (products.length < pageSize) break;
   }
   log(`${dryRun ? 'Dry run complete' : 'Import complete'}: ${total} products.`);
   return total;
