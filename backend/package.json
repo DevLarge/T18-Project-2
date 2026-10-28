@@ -11,7 +11,8 @@
   "start": "tsx src/server.ts",
   "typecheck": "tsc --noEmit",
   "test": "vitest run",
-      "db:schema": "tsx src/scripts/apply-schema.ts"
+  "db:schema": "tsx src/scripts/apply-schema.ts",
+  "db:seed:test": "tsx src/scripts/seed-xwines.ts data/xwines-test/wines.csv data/xwines-test/ratings.csv"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
