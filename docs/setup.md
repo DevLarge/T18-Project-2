@@ -49,13 +49,24 @@ including `.env.example`. The database module loads `backend/.env` using its own
 file location, including when you run `node backend/server.js` from the project
 folder. Existing shell environment variables take priority over the file.
 
+## Create tables and test data
+
+From `backend/`, create the tables and load the X-Wines test data:
+
+```bash
+npm run db:schema
+npm run db:seed:test
+```
+
+Both commands are safe to run again. See [API](api.md).
+
 ## Run
 
 From the project folder, start the backend:
 
 ```bash
 cd backend
-npm start
+npm run dev
 ```
 
 In a second terminal, from the project folder:
@@ -67,6 +78,7 @@ npm run dev
 
 Open the frontend at [localhost:5173](http://localhost:5173/).
 Open [localhost:3001](http://localhost:3001/) to check the backend's database connection.
+Open [localhost:3001/graphql](http://localhost:3001/graphql) to try GraphQL queries.
 It shows the database name, user, and server time. A failed query returns HTTP 503.
 The frontend requests `/api/hello`. Vite forwards that request to the backend's `/` endpoint during local development.
 
