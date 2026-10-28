@@ -20,6 +20,7 @@ test('imports short pages until empty, preserving full payloads and upserting ID
     },
     db: { query: async (...args) => queries.push(args) },
     changedSince: '2026-10-15',
+    pageSize: 1,
     log: () => {},
   });
   assert.equal(total, 2);
@@ -44,6 +45,36 @@ test('malformed API data fails before creating or writing tables', async () => {
     db: { query: () => assert.fail('must not write invalid data') },
     log: () => {},
   }), /productShortName/);
+});
+
+test('products with an empty name are imported', async () => {  // Products with an empty name can be returned by the API, and should still be imported.
+  const queries = [];
+  const pages = [[product('147901', '')], []];
+  const total = await importProducts({
+    fetchPage: async () => pages.shift(),
+    db: { query: async (...args) => queries.push(args) },
+    log: () => {},
+  });
+  assert.equal(total, 1);
+  assert.deepEqual(JSON.parse(queries[1][1][0]), [{
+    product_id: '147901', product_name: '', raw_data: product('147901', ''),
+  }]);
+});
+
+// After a short page, the import stops without asking for another.
+test('stops after a short page without asking for another', async () => {
+  const starts = [];
+  const total = await importProducts({
+    fetchPage: async (start) => {
+      starts.push(start);
+      return [product('123'), product('456'), product('789')].slice(start, start + 2);
+    },
+    dryRun: true,
+    pageSize: 2,
+    log: () => {},
+  });
+  assert.equal(total, 3);
+  assert.deepEqual(starts, [0, 2]);
 });
 
 test('database errors stop pagination so a failed page is not skipped', async () => {
