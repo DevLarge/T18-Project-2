@@ -10,7 +10,8 @@
   "dev": "tsx watch src/server.ts",
   "start": "tsx src/server.ts",
   "typecheck": "tsc --noEmit",
-  "test": "vitest run"
+  "test": "vitest run",
+      "db:schema": "tsx src/scripts/apply-schema.ts"
   },
   "dependencies": {
     "@apollo/server": "^5.5.1",
