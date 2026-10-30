@@ -1,0 +1,31 @@
+.bottle {
+  flex-shrink: 0;
+}
+
+.glass {
+  fill: var(--bottle-fill);
+}
+
+.cork {
+  fill: var(--cork-400);
+}
+
+.foil {
+  fill: var(--cork-500);
+}
+
+.label {
+  fill: var(--cork-100);
+}
+
+.labelLines {
+  stroke: var(--cork-500);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.shine {
+  stroke: rgb(255 255 255 / 0.25);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
