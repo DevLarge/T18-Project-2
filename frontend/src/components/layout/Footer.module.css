@@ -1,0 +1,25 @@
+.footer {
+  margin-top: var(--space-8);
+  background: var(--color-surface-muted);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+}
+
+.inner {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+}
+
+.moderation {
+  max-width: 40rem;
+}
+
+.source,
+.small {
+  color: var(--color-text-muted);
+}
+
+.small {
+  font-size: var(--text-xs);
+}
