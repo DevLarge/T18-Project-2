@@ -1,0 +1,12 @@
+.wrapper {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.face {
+  fill: var(--color-brand);
+}
+
+.pip {
+  fill: var(--cork-100);
+}

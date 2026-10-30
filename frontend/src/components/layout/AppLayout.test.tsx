@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { focusHeadingWhenReady } from '../../lib/focus';
+import { AppLayout } from './AppLayout';
+
+function renderApp(route = '/') {
+  return render(
+    <MemoryRouter initialEntries={[route]}>
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route index element={<h1>Forside</h1>} />
+          <Route path="sok" element={<h1>Søk</h1>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  );
+}
+
+describe('AppLayout', () => {
+  it('har «Hopp til hovedinnhold» som første lenke', async () => {
+    renderApp();
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: 'Hopp til hovedinnhold' })).toHaveFocus();
+    expect(screen.getByRole('link', { name: 'Hopp til hovedinnhold' })).toHaveAttribute(
+      'href',
+      '#main',
+    );
+  });
+
+  it('har landemerker for header, navigasjon, main og footer', () => {
+    renderApp();
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Hovedmeny' })).toBeInTheDocument();
+    expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('Drikk med måte');
+  });
+
+  it('skjuler headersøket på forsiden, men viser det ellers', () => {
+    const { unmount } = renderApp('/');
+    expect(screen.queryByRole('search', { name: 'Søk i toppmenyen' })).not.toBeInTheDocument();
+    unmount();
+    renderApp('/sok');
+    expect(screen.getByRole('search', { name: 'Søk i toppmenyen' })).toBeInTheDocument();
+  });
+
+  it('venter på h1 som dukker opp senere (lazy-lastede sider)', async () => {
+    const main = document.createElement('main');
+    document.body.append(main);
+    focusHeadingWhenReady(main);
+    const h1 = document.createElement('h1');
+    h1.textContent = 'Lastet';
+    main.append(h1);
+    await waitFor(() => expect(h1).toHaveFocus());
+    main.remove();
+  });
+
+  it('flytter fokus til h1 etter navigasjon', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+    await user.click(screen.getByRole('link', { name: 'Utforsk' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Søk' })).toHaveFocus();
+  });
+});
