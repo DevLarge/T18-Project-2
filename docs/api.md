@@ -1,0 +1,52 @@
+# API
+
+The backend is a GraphQL API built with Apollo Server on Express, written in TypeScript.
+It runs on port `3001`. Open [localhost:3001/graphql](http://localhost:3001/graphql)
+in a browser to try queries in Apollo Sandbox.
+
+## Data
+
+The catalog uses the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset (CC0).
+`backend/data/xwines-test` holds the Test version (100 wines, 1000 ratings) for local
+development and tests. The tables are defined in `backend/sql/schema.sql`.
+
+From `backend/`:
+
+```bash
+npm run db:schema      # create tables and indexes (safe to run again)
+npm run db:seed:test   # load the Test version (safe to run again)
+```
+
+Citation: de Azambuja, R.X.; Morais, A.J.; Filipe, V. X-Wines: A Wine Dataset for
+Recommender Systems and Machine Learning. Big Data Cogn. Comput. 2023, 7, 20.
+https://doi.org/10.3390/bdcc7010020
+
+## Queries
+
+- `wines(search, filter, sort, first, after)`: search, filter and sort the whole catalog.
+  Returns `totalCount`, `edges { cursor node }` and `pageInfo { hasNextPage endCursor }`.
+  Pass `pageInfo.endCursor` as `after` to load the next page. `first` is at most 50.
+- `wine(id)`: one wine, or `null` if it does not exist.
+- `filterOptions`: values for the filter panel with the number of wines per value.
+
+Search is case and accent insensitive and matches name, winery, region and grapes.
+Several values in one filter list mean OR. Search and different filters are combined with AND.
+
+```graphql
+query {
+  wines(search: "pinot", filter: { types: ["Red"], minRating: 4 }, sort: TOP_RATED, first: 24) {
+    totalCount
+    edges { node { id name wineryName communityRating } }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+```
+
+## Frontend
+
+During development, Vite forwards `/graphql` to the backend. On the VM, Apache forwards
+`/project2/graphql`. Use `${import.meta.env.BASE_URL}graphql` as the endpoint so both work.
+
+## Tests
+
+`npm test` in `backend/` runs the unit tests for parsing and query building.

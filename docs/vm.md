@@ -115,7 +115,7 @@ Start the backend from its directory:
 cd ~/ntnuhome/T18-Project-2/backend
 npm ci
 mkdir -p logs
-nohup node "$PWD/server.js" >> logs/backend.log 2>&1 < /dev/null &
+nohup node --import tsx src/server.ts >> logs/backend.log 2>&1 < /dev/null &
 echo $! > logs/backend.pid
 ```
 
@@ -211,6 +211,8 @@ curl -i http://localhost/api/hello
 Expect the same database response as the direct backend request.
 If the backend later uses GraphQL, update this mapping to match its endpoint and frontend requests.
 See Apache's [reverse proxy documentation](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#examples).
+ProxyPass "/project2/graphql" "http://127.0.0.1:3001/graphql"
+ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
 
 ## Update and restart
 
