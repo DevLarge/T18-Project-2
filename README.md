@@ -6,9 +6,8 @@ Vinmonopolet catalog with filters, sorting, and product reviews.
 Web application: [Kork & Krone](http://it2810-18.idi.ntnu.no/project2/)
 (NTNU network or VPN required).
 
-The current project has a React/TypeScript frontend and a Node.js/Express backend
-that connects to PostgreSQL. GraphQL, Apollo, product import, and catalog features
-are planned. See [tasks](docs/tasks.md).
+The project has a React/TypeScript frontend and a GraphQL backend (Apollo Server,
+TypeScript) on PostgreSQL. The catalog uses the X-Wines dataset. See [API](docs/api.md).
 
 ## Get started
 
@@ -50,3 +49,4 @@ Run frontend npm commands from `frontend/`.
 - [VM](docs/vm.md): Server setup, frontend deployment, backend start/stop, and logs.
 - [Tasks](docs/tasks.md): Project scope, requirements, and sketches.
 - [Workflow](docs/workflow.md): Branches, reviews, and checks.
+- [API](docs/api.md): GraphQL queries, test data, and the X-Wines citation.

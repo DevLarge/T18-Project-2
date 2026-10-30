@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest';
+import { buildWinesQuery, decodeCursor, encodeCursor, MAX_PAGE_SIZE } from './wine-query';
+
+describe('buildWinesQuery', () => {
+    it('returns all wines sorted by top rating when there are no arguments', () => {
+    const query = buildWinesQuery({});
+    expect(query.listSql).not.toContain('WHERE');
+    expect(query.listSql).toContain('ORDER BY community_avg DESC NULLS LAST');
+    expect(query.first).toBe(24);
+    expect(query.offset).toBe(0);
+    });
+
+    it('never puts the search text in the SQL itself', () => {
+    const query = buildWinesQuery({ search: "'; DROP TABLE wine; --" });
+    expect(query.listSql).not.toContain('DROP TABLE');
+    expect(query.listParams[0]).toBe("%'; drop table wine; --%");
+    });
+
+    it('makes the search case and accent insensitive', () => {
+    expect(buildWinesQuery({ search: '  ROSÉ ' }).listParams[0]).toBe('%rose%');
+    });
+
+    it('escapes % and _ in the search text', () => {
+    expect(buildWinesQuery({ search: '100%_' }).listParams[0]).toBe('%100\\%\\_%');
+    });
+
+    it('combines search and filters with AND', () => {
+    const query = buildWinesQuery({
+        search: 'pinot',
+        filter: { types: ['Red'], countryCodes: ['FR'], grapes: ['Pinot Noir'], minRating: 4 },
+    });
+    expect(query.countSql).toContain(
+        'WHERE search_text ILIKE $1 AND type = ANY($2) AND country_code = ANY($3) AND grapes && $4::text[] AND community_avg >= $5',
+    );
+    expect(query.countParams).toEqual(['%pinot%', ['Red'], ['FR'], ['Pinot Noir'], 4]);
+    });
+
+    it('ignores empty filter lists', () => {
+    expect(buildWinesQuery({ filter: { types: [], grapes: null } }).listSql).not.toContain('WHERE');
+    });
+
+    it('limits the page size', () => {
+    expect(buildWinesQuery({ first: 1000 }).first).toBe(MAX_PAGE_SIZE);
+    expect(buildWinesQuery({ first: 0 }).first).toBe(1);
+    });
+
+    it('fetches one extra row to know if there is a next page', () => {
+    const query = buildWinesQuery({ first: 10, after: encodeCursor(20) });
+    expect(query.listParams.slice(-2)).toEqual([11, 20]);
+    });
+});
+
+describe('cursor', () => {
+    it('round-trips an offset', () => {
+    expect(decodeCursor(encodeCursor(48))).toBe(48);
+    expect(decodeCursor(null)).toBe(0);
+    });
+
+    it('rejects an invalid cursor', () => {
+    expect(() => decodeCursor('not-a-cursor')).toThrow('Invalid cursor.');
+    });
+});

@@ -11,6 +11,7 @@ export default defineConfig({
         target: 'http://localhost:3001',
         rewrite: () => '/',
       },
+      '/graphql': 'http://localhost:3001',
     },
   },
 });
