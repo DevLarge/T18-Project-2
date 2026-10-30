@@ -1,0 +1,40 @@
+.bar {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-6) 0 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+/* Tallet først visuelt, men dt før dd i DOM-en for riktig semantikk. */
+.item {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.value {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 700;
+  color: var(--color-brand);
+}
+
+.label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .value {
+    color: var(--cork-300);
+  }
+}
+
+@media (min-width: 40rem) {
+  .bar {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

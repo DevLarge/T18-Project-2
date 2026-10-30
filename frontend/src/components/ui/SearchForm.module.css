@@ -1,0 +1,101 @@
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.label {
+  font-weight: 600;
+  font-size: var(--text-sm);
+}
+
+.field {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition);
+}
+
+.field:focus-within {
+  border-color: var(--color-focus);
+}
+
+.icon {
+  position: absolute;
+  left: var(--space-4);
+  top: 50%;
+  width: 1.25rem;
+  height: 1.25rem;
+  transform: translateY(-50%);
+  fill: none;
+  stroke: var(--color-text-muted);
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+
+.input {
+  /* width: 0 + flex: 1 fjerner inputens egenbredde, så feltet aldri
+     tvinger forelderen bredere enn skjermen (WCAG 1.4.10). */
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  /* Plass til en knapp på minst 44 px + 4 px marg rundt. */
+  min-height: calc(var(--tap-target) + 8px);
+  padding: 0 var(--space-3) 0 calc(var(--space-4) + 1.75rem);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-text);
+}
+
+/* Feltet har allerede fokusmarkering via .field:focus-within */
+.input:focus-visible {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+.button {
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
+  margin: 4px;
+  padding: 0 var(--space-5);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color var(--transition);
+}
+
+.button:hover {
+  background: var(--color-brand-strong);
+}
+
+.button:focus-visible {
+  outline-offset: 3px;
+}
+
+.lg .input {
+  min-height: 3.5rem;
+  font-size: var(--text-lg);
+}
+
+.lg .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.lg .label {
+  font-size: var(--text-md);
+}

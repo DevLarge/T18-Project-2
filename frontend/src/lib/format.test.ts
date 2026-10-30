@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import {
+  formatCount,
+  formatRating,
+  formatRatingSummary,
+  formatRelativeTime,
+  pluralize,
+} from './format';
+
+// Intl bruker hardt mellomrom (U+00A0) som tusenskille i nb-NO.
+const nbsp = (s: string) => s.replace(/ /g, ' ');
+
+describe('formatRating', () => {
+  it('runder til én desimal med komma', () => {
+    expect(formatRating(4.56)).toBe('4,6');
+    expect(formatRating(4)).toBe('4,0');
+  });
+});
+
+describe('formatCount', () => {
+  it('bruker norsk tusenskille', () => {
+    expect(formatCount(12345)).toBe(nbsp('12 345'));
+  });
+});
+
+describe('pluralize', () => {
+  it('velger entall for 1 og flertall ellers', () => {
+    expect(pluralize(1, 'dom', 'dommer')).toBe('1 dom');
+    expect(pluralize(0, 'dom', 'dommer')).toBe('0 dommer');
+    expect(pluralize(23, 'dom', 'dommer')).toBe('23 dommer');
+  });
+});
+
+describe('formatRatingSummary', () => {
+  it('viser snitt og antall som tekst', () => {
+    expect(
+      formatRatingSummary({ average: 4.56, count: 23 }, { singular: 'dom', plural: 'dommer' }),
+    ).toBe('4,6 av 5 · 23 dommer');
+  });
+
+  it('har en tydelig tekst når ingen har vurdert', () => {
+    expect(
+      formatRatingSummary({ average: null, count: 0 }, { singular: 'dom', plural: 'dommer' }),
+    ).toBe('Ingen dommer ennå');
+  });
+});
+
+describe('formatRelativeTime', () => {
+  const now = new Date('2026-10-30T12:00:00Z');
+
+  it('viser «akkurat nå» for under ett minutt', () => {
+    expect(formatRelativeTime('2026-10-30T11:59:30Z', now)).toBe('akkurat nå');
+  });
+
+  it('viser minutter og timer', () => {
+    expect(formatRelativeTime('2026-10-30T11:45:00Z', now)).toBe('for 15 minutter siden');
+    expect(formatRelativeTime('2026-10-30T09:00:00Z', now)).toBe('for 3 timer siden');
+  });
+
+  it('bruker «i går» for én dag siden', () => {
+    expect(formatRelativeTime('2026-10-29T12:00:00Z', now)).toBe('i går');
+  });
+});

@@ -1,0 +1,51 @@
+import type { WineType } from '../../lib/types';
+import { wineTypeToken } from '../../lib/wineTypes';
+import styles from './Bottle.module.css';
+
+interface BottleProps {
+  type: WineType;
+  /** Høyde i px. Bredden skaleres automatisk. */
+  size?: number;
+  className?: string;
+}
+
+/**
+ * Én gjenbrukbar SVG-flaske farget per vintype – erstatter produktfoto
+ * (bærekraft: ~1 kB i stedet for et bilde per vin). Rent dekorativ,
+ * så den skjules for skjermlesere; vintypen står alltid også som tekst.
+ */
+export function Bottle({ type, size = 120, className }: BottleProps) {
+  const token = wineTypeToken(type);
+  const isSparkling = type === 'SPARKLING';
+  return (
+    <svg
+      className={[styles.bottle, className].filter(Boolean).join(' ')}
+      style={{ ['--bottle-fill' as string]: `var(--type-${token}-fill)` }}
+      width={size * 0.36}
+      height={size}
+      viewBox="0 0 36 100"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {/* Kork eller folie */}
+      <rect
+        x="14"
+        y="2"
+        width="8"
+        height="12"
+        rx="1.5"
+        className={isSparkling ? styles.foil : styles.cork}
+      />
+      {/* Hals og kropp */}
+      <path
+        className={styles.glass}
+        d="M14 13h8v14c0 4 10 8 10 18v48a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V45c0-10 10-14 10-18z"
+      />
+      {/* Etikett */}
+      <rect x="8" y="56" width="20" height="24" rx="2" className={styles.label} />
+      <path d="M12 64h12M12 69h12M14 74h8" className={styles.labelLines} />
+      {/* Glans */}
+      <path d="M8 48v36" className={styles.shine} />
+    </svg>
+  );
+}
