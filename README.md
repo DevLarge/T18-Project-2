@@ -1,6 +1,6 @@
 # Kork & Krone
 
-**Last updated:** 30 October 2026
+**Last updated:** 6 November 2026
 **Submission:** 3 (first complete prototype, beta)
 **Status:** In progress. See [Status for submission 3](#status-for-submission-3).
 
@@ -42,12 +42,12 @@ Submission 3 should be the first complete prototype, with search, browsing, sort
 
 | Area | Status | Note |
 |---|---|---|
-| Landing page | Done | Uses mock data. Not connected to the backend yet |
+| Landing page | Done | Shows real data from the API. Reviews are hidden until the API supports them |
 | GraphQL API: search, filter, sort, pagination | Done | Queries `wines`, `wine` and `filterOptions` |
 | Database schema and X-Wines Test import | Done | 100 wines and 1 000 ratings |
 | Frontend deployed on the VM | Done | Deep links such as `/project2/sok` work on reload |
-| Backend running on the VM | Currently not running | `/project2/graphql` returns 503 |
-| Apollo Client in the frontend | Next | |
+| Backend running on the VM | Done | Started with `nohup`, see [VM guide](docs/vm.md) |
+| Apollo Client in the frontend | Done | |
 | Search page with results | Next | Placeholder page at `/sok` |
 | Filtering and sorting in the user interface | Planned | Already supported by the API |
 | Wine detail page | Planned | Placeholder page at `/vin/:id` |
@@ -88,7 +88,7 @@ cd backend && npm run dev     # http://localhost:3001/graphql
 cd frontend && npm run dev    # http://localhost:5173/project2/
 ```
 
-The frontend can run without the backend for now, because the landing page uses mock data.
+The landing page needs the backend for wines and categories. Without it, the page shows an error message with a "Prøv igjen" button.
 
 To deploy on the VM, see the [VM guide](docs/vm.md).
 
@@ -130,7 +130,7 @@ Each row explains what we chose, why, and what else we considered. Added as the 
 |---|---|---|---|
 | Frontend | React 19, TypeScript, Vite | Required by the course. Vite gives fast builds and splits code per page | – |
 | Routing | React Router | Search state lives in the URL, so it can be shared and survives reloads | Keeping state only in React |
-| State management | Apollo Client cache (planned) and URL parameters | Server data is kept in the Apollo cache. User choices are kept in the URL. Nothing is left that needs a global store | Redux, Zustand |
+| State management | Apollo Client cache and URL parameters | Server data is kept in the Apollo cache. User choices are kept in the URL. Nothing is left that needs a global store | Redux, Zustand |
 | Styling | CSS Modules and design tokens in `styles/tokens.css` | No runtime cost and no extra dependency. Tokens make dark mode and consistent colours easy | Tailwind, styled-components |
 | API | GraphQL with Apollo Server on Express | Required by the course. The client asks only for the fields it shows, which saves data | REST |
 | Database | PostgreSQL with the `pg_trgm` extension | Fast text search with `ILIKE` also on many rows. Already available on the VM | MongoDB, SQLite |
@@ -216,19 +216,19 @@ We follow the principle from the course: measure, set a budget and show the numb
 ### Technical choices
 
 - Code splitting per page with `React.lazy`. The landing page does not load the code for search and the detail page.
-- The landing page is designed to load all its data in one GraphQL query, with only the fields it shows.
+- The landing page loads all its data in one GraphQL query, with only the fields it shows. An end-to-end test checks that only one request is sent.
 - Search, filtering, sorting and pagination run in the database. A page returns at most 50 wines.
+- The Apollo cache, so we do not fetch the same data twice.
 
 **Planned:**
 - Debounce on the search field (about 300 ms), so we do not send a request for every key press.
-- The Apollo cache, so we do not fetch the same data twice.
 - Compression (gzip or Brotli) and cache headers in Apache.
 
 ### Budget and measurements
 
 | Metric | Budget | Measured | Date | How we measure |
 |---|---|---|---|---|
-| JavaScript on the landing page (gzip) | Less than 150 kB | 93,43 kB | 30 Oct 2026 | Sum of the gzip sizes from `npm run build` for the files the landing page loads |
+| JavaScript on the landing page (gzip) | Less than 150 kB | 152,82 kB (over budget after adding Apollo Client) | 6 Nov 2026 | Sum of the gzip sizes from `npm run build` for the files the landing page loads |
 | Data transferred when loading the landing page | Less than 300 kB | Not measured yet | | Chrome DevTools, Network tab, cache disabled, on the VM |
 | Data transferred in a fixed search scenario | Less than 500 kB | Not measured yet | | Same method. Needs the search page |
 | Lighthouse (mobile) | Performance at least 90, accessibility 100 | Performance 39, accessibility 100, best practices 100, SEO 100 | 30 Oct 2026 | Lighthouse in Chrome DevTools, incognito, against the VM |
@@ -242,14 +242,14 @@ and because the test was run over VPN. These are the "before" numbers. We will m
 
 | Level | Tools | What we test | Number of tests |
 |---|---|---|---|
-| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, data hooks, components, the landing page, loading, empty and error states, and axe on each component | 53 |
+| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, loading, empty and error states, and axe on each component | 70 |
 | Unit (backend) | Vitest | Parsing of X-Wines CSV files, and building SQL for search, filtering and sorting | 2 test files |
-| End-to-end | Playwright with axe-core, desktop and mobile | Search from the landing page, keyboard use, reflow at 320 px, and no axe violations (WCAG 2.1 AA) | 10 (5 tests in 2 browser projects) |
+| End-to-end | Playwright with axe-core, desktop and mobile | One GraphQL request for the landing page (stubbed API), search from the landing page, keyboard use, reflow at 320 px, and no axe violations (WCAG 2.1 AA) | 12 (6 tests in 2 browser projects) |
 | API | Not set up yet | Resolvers against a test database: search, filtering, sorting and pagination | Planned |
 
-Counted on 30 October 2026.
+Counted on 6 November 2026.
 
-**Coverage (frontend, 30 October 2026):** lines 84.78 %, branches 60.16 %, functions 80.82 %, statements 71.05 %.
+**Coverage (frontend, 6 November 2026):** lines 84.26 %, branches 60.69 %, functions 83.33 %, statements 70.19 %.
 
 Vitest enforces a minimum of 80 % for lines, functions and statements and 75 % for branches (`vitest.config.ts`).
 The coverage run currently fails these limits. The main reasons are hooks without their own tests
@@ -339,10 +339,10 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 
 ### Next: complete the beta
 
-1. [ ] Add Apollo Client to the frontend, with the endpoint `${import.meta.env.BASE_URL}graphql`.
+1. [x] Add Apollo Client to the frontend, with the endpoint `${import.meta.env.BASE_URL}graphql`.
 2. [ ] Search page: search field with debounce, list of results, number of hits, "Last inn flere", and empty and error states.
 3. [ ] Filter panel with counts from `filterOptions`, and sorting. All choices stored in the URL.
-4. [ ] Connect the landing page to the backend.
+4. [x] Connect the landing page to the backend.
 5. [ ] Wine detail page.
 6. [ ] Start the backend on the VM and load the dataset.
 
@@ -357,10 +357,8 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 
 ### Some known issues
 
-- The backend is not running on the VM, so `/project2/graphql` returns 503.
-- The landing page uses mock data. Its query (`LANDING_QUERY`) asks for a `landing` field that the backend does not have yet. The group must decide whether to add that field or build the landing page from the existing queries.
 - Some documents in `docs/` still describe the old Vinmonopolet plan and the old test endpoint `/api/hello`. They will be updated.
-- Frontend test coverage is below our enforced limits (statements 71.05 %, branches 60.16 %). Tests for `useWishlist` and the remaining components are planned.
+- Frontend test coverage is below our enforced limits (statements 70.19 %, branches 60.69 %). Tests for `useWishlist` and the remaining components are planned.
 
 <!--
 Remove known issues as they are fixed.
