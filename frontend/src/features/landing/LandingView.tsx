@@ -29,7 +29,7 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
 
       {/* Live-region finnes alltid i DOM-en, så endringer annonseres (WCAG 4.1.3). */}
       <p role="status" className="sr-only">
-        {loading ? 'Laster favoritter og nye dommer …' : ''}
+        {loading ? 'Laster viner …' : ''}
       </p>
 
       {data && <StatsBar stats={data.stats} />}
@@ -38,7 +38,7 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
 
       {error ? (
         <div className={`container ${styles.error}`} role="alert">
-          <p>Vi fikk ikke hentet favorittene og de nyeste dommene akkurat nå.</p>
+          <p>Vi fikk ikke hentet vinene akkurat nå.</p>
           {refetch && (
             <button type="button" className={styles.retry} onClick={refetch}>
               Prøv igjen
@@ -61,8 +61,8 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
 
           <Section
             id="favorites"
-            title="Medstudentenes favoritter"
-            description="Høyest rangert av studenter, blant viner med minst tre dommer."
+            title="Best vurdert"
+            description="Høyest rangert av vinfellesskapet i X-Wines."
             more={{ to: buildSearchUrl({ sort: 'rating' }), label: 'Se hele topplisten' }}
           >
             {data ? (
@@ -75,24 +75,23 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
                   ))}
                 </ul>
               ) : (
-                <p className={styles.empty}>Ingen viner har fått nok dommer ennå.</p>
+                <p className={styles.empty}>Vi fant ingen viner å vise akkurat nå.</p>
               )
             ) : (
               <Skeleton rows={6} />
             )}
           </Section>
 
-          <Section
-            id="recent"
-            title="Nylig dømt"
-            description="De siste terningkastene fra studenter på Kork & Krone."
-          >
-            {data ? (
+          {/* Hidden until the API has reviews, so the page does not promise content it lacks. */}
+          {data && data.recentReviews.length > 0 && (
+            <Section
+              id="recent"
+              title="Nylig dømt"
+              description="De siste terningkastene fra studenter på Kork & Krone."
+            >
               <RecentReviews reviews={data.recentReviews} now={now} />
-            ) : (
-              <Skeleton rows={3} tall={false} />
-            )}
-          </Section>
+            </Section>
+          )}
         </>
       )}
     </>

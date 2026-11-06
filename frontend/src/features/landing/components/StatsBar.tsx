@@ -1,4 +1,4 @@
-import { formatCompact, formatCount } from '../../../lib/format';
+import { formatCount } from '../../../lib/format';
 import type { LandingStats } from '../../../lib/types';
 import styles from './StatsBar.module.css';
 
@@ -6,8 +6,7 @@ import styles from './StatsBar.module.css';
 export function StatsBar({ stats }: { stats: LandingStats }) {
   const items = [
     { value: formatCount(stats.wineCount), label: 'viner å utforske' },
-    { value: formatCompact(stats.communityRatingCount), label: 'vurderinger fra fellesskapet' },
-    { value: formatCount(stats.studentReviewCount), label: 'dommer fra studenter' },
+    { value: formatCount(stats.countryCount), label: 'land representert' },
   ];
   return (
     <div className="container">

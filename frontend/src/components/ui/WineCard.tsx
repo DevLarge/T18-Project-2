@@ -42,12 +42,14 @@ export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) 
         <p className={styles.winery}>{wine.winery}</p>
 
         <dl className={styles.ratings}>
-          <div className={styles.ratingRow}>
-            <dt>Studenter</dt>
-            <dd className={styles.student}>
-              {formatRatingSummary(wine.students, { singular: 'dom', plural: 'dommer' })}
-            </dd>
-          </div>
+          {wine.students && (
+            <div className={styles.ratingRow}>
+              <dt>Studenter</dt>
+              <dd className={styles.student}>
+                {formatRatingSummary(wine.students, { singular: 'dom', plural: 'dommer' })}
+              </dd>
+            </div>
+          )}
           <div className={styles.ratingRow}>
             <dt>Fellesskapet</dt>
             <dd>{formatRatingSummary(wine.community)}</dd>

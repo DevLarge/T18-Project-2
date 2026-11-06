@@ -22,8 +22,8 @@ export interface WineSummary {
   grapes: string[];
   /** Vurderinger fra X-Wines-fellesskapet. */
   community: RatingSummary;
-  /** Dommer gitt av studenter på Kork & Krone. */
-  students: RatingSummary;
+  /** Dommer gitt av studenter på Kork & Krone. `null` til API-et støtter dommer. */
+  students: RatingSummary | null;
 }
 
 export interface ReviewPreview {
@@ -45,11 +45,10 @@ export interface CategoryCount {
 
 export interface LandingStats {
   wineCount: number;
-  communityRatingCount: number;
-  studentReviewCount: number;
+  countryCount: number;
 }
 
-/** Svaret fra `landing`-spørringen (én spørring for hele forsiden). */
+/** Dataene forsiden viser (se `toLandingData`). */
 export interface LandingData {
   stats: LandingStats;
   categories: CategoryCount[];
