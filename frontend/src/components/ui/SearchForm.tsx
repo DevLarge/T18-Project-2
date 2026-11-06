@@ -13,6 +13,11 @@ interface SearchFormProps {
   size?: 'md' | 'lg';
   /** Navn på søkelandemerket – må være unikt hvis flere søk vises samtidig. */
   landmarkLabel?: string;
+  /** Styrer feltet utenfra. Uten denne holder skjemaet teksten selv. */
+  value?: string;
+  onValueChange?: (value: string) => void;
+  /** Erstatter navigasjonen til søkesiden, for skjema som allerede står der. */
+  onSubmit?: () => void;
 }
 
 /**
@@ -23,18 +28,23 @@ interface SearchFormProps {
 export function SearchForm({
   label,
   hideLabel = false,
-  placeholder = 'Navn, drue, land eller vingård',
+  placeholder = 'Navn, drue, region eller vingård',
   defaultValue = '',
   size = 'md',
   landmarkLabel = 'Søk etter vin',
+  value,
+  onValueChange,
+  onSubmit,
 }: SearchFormProps) {
   const id = useId();
   const navigate = useNavigate();
-  const [query, setQuery] = useState(defaultValue);
+  const [ownQuery, setOwnQuery] = useState(defaultValue);
+  const query = value ?? ownQuery;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    navigate(buildSearchUrl({ q: query }));
+    if (onSubmit) onSubmit();
+    else navigate(buildSearchUrl({ q: query }));
   }
 
   return (
@@ -58,7 +68,10 @@ export function SearchForm({
           type="search"
           name="q"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => {
+            setOwnQuery(event.target.value);
+            onValueChange?.(event.target.value);
+          }}
           placeholder={placeholder}
           autoComplete="off"
           enterKeyHint="search"

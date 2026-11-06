@@ -26,6 +26,11 @@ export function toWineType(apiType: string): WineType | null {
   return WINE_TYPE_BY_API_NAME[apiType] ?? null;
 }
 
+export function toApiWineType(type: WineType): string {
+  const entry = Object.entries(WINE_TYPE_BY_API_NAME).find(([, wineType]) => wineType === type);
+  return entry ? entry[0] : type;
+}
+
 /**
  * Converts a wine from the API to the shape the components use.
  * Returns null for an unknown type, because the card cannot show a wine without one.

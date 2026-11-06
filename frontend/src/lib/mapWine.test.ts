@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { toWineSummary, toWineType, type ApiWine } from './mapWine';
+import { toApiWineType, toWineSummary, toWineType, type ApiWine } from './mapWine';
 
 const apiWine: ApiWine = {
   id: '181199',
@@ -26,6 +26,16 @@ describe('toWineType', () => {
 
   it('returns null for a type the frontend does not know', () => {
     expect(toWineType('Orange')).toBeNull();
+  });
+});
+
+describe('toApiWineType', () => {
+  it.each([
+    ['RED', 'Red'],
+    ['ROSE', 'Rosé'],
+    ['FORTIFIED', 'Dessert/Port'],
+  ] as const)('maps %s back to %s', (type, expected) => {
+    expect(toApiWineType(type)).toBe(expected);
   });
 });
 
