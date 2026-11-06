@@ -1,19 +1,13 @@
-import type { LandingData } from '../../../lib/types';
+import type { LandingData } from '../lib/types';
 
-/*
- * EKSEMPELDATA for frontend-utvikling før backend finnes.
- * Formen er identisk med svaret fra LANDING_QUERY. Tallene i `stats`
- * og `categories` tilsvarer omtrent X-Wines Full; vinene og dommene
- * er oppdiktet. Slettes når useLandingData kobles til Apollo.
- */
+/* Example data for tests of the landing page. The wines and reviews are made up. */
 const now = Date.now();
 const minutesAgo = (m: number) => new Date(now - m * 60_000).toISOString();
 
-export const mockLandingData: LandingData = {
+export const landingFixture: LandingData = {
   stats: {
     wineCount: 100_646,
-    communityRatingCount: 21_013_536,
-    studentReviewCount: 1_284,
+    countryCount: 62,
   },
   categories: [
     { type: 'RED', count: 54_014 },

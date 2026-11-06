@@ -1,51 +1,33 @@
+import { gql } from '@apollo/client';
+
 /*
- * GraphQL-spørringen forsiden skal bruke når backend er klar.
- * Hele forsiden hentes i ÉN spørring med bare feltene som vises
- * (bærekraftsargument: én rundtur, minimalt med data).
- *
- * Ved wiring: bytt til `import { gql } from '@apollo/client'` og
- * `export const LANDING_QUERY = gql\`...\``, eller flytt til en
- * .graphql-fil som codegen plukker opp.
+ * The whole landing page is fetched in ONE query with only the fields it shows:
+ * one round trip and as little data as possible.
  */
-export const LANDING_QUERY = /* GraphQL */ `
-  query Landing($topRated: Int = 6, $recentReviews: Int = 5) {
-    landing {
-      stats {
-        wineCount
-        communityRatingCount
-        studentReviewCount
-      }
-      categories {
-        type
-        count
-      }
-      topRated(first: $topRated, minReviews: 3) {
-        id
-        name
-        winery
-        country
-        type
-        grapes
-        community {
-          average
-          count
-        }
-        students {
-          average
-          count
-        }
-      }
-      recentReviews(first: $recentReviews) {
-        id
-        rating
-        comment
-        author
-        createdAt
-        wine {
+export const LANDING_QUERY = gql`
+  query Landing($topRated: Int = 6) {
+    topRated: wines(sort: TOP_RATED, first: $topRated) {
+      totalCount
+      edges {
+        node {
           id
           name
           type
+          grapes
+          country
+          wineryName
+          communityRating
+          communityRatingCount
         }
+      }
+    }
+    filterOptions {
+      types {
+        value
+        count
+      }
+      countries {
+        value
       }
     }
   }

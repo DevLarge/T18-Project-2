@@ -39,6 +39,12 @@ describe('WineCard', () => {
     expect(screen.getByText('Ingen dommer ennå')).toBeInTheDocument();
   });
 
+  it('skjuler studentraden når vinen ikke har studentdata', () => {
+    renderWithRouter(<WineCard wine={{ ...wine, students: null }} />);
+    expect(screen.queryByText('Studenter')).not.toBeInTheDocument();
+    expect(screen.getByText('Fellesskapet')).toBeInTheDocument();
+  });
+
   it('«Vil prøve» er en toggle-knapp med vinnavnet i navnet', async () => {
     const { user } = renderWithRouter(<WineCard wine={wine} />);
     const button = screen.getByRole('button', { name: 'Vil prøve Mosel Riesling Kabinett' });

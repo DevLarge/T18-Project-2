@@ -1,11 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@apollo/client/react';
 import type { LandingData } from '../../../lib/types';
-import { mockLandingData } from './mockLanding';
+import { LANDING_QUERY } from './landingQuery';
+import { toLandingData, type LandingQueryData } from './toLandingData';
 
-/**
- * Samme form som Apollos `useQuery`-resultat (data / loading / error / refetch),
- * slik at komponentene ikke endres når backend kobles på.
- */
 export interface LandingResult {
   data: LandingData | undefined;
   loading: boolean;
@@ -13,57 +10,15 @@ export interface LandingResult {
   refetch: () => void;
 }
 
-export type LandingFetcher = () => Promise<LandingData>;
+/** Fetches the landing page data. The Apollo cache avoids a new request when the user returns. */
+export function useLandingData(): LandingResult {
+  const { data, loading, error, refetch } = useQuery<LandingQueryData>(LANDING_QUERY);
 
-/** Midlertidig datakilde: eksempeldata med kunstig forsinkelse så lastetilstanden synes. */
-export const mockFetcher: LandingFetcher = () =>
-  new Promise((resolve) => setTimeout(() => resolve(mockLandingData), 250));
-
-/*
- * BACKEND-WIRING (erstatt hele funksjonen):
- *
- *   import { useQuery } from '@apollo/client';
- *   import { LANDING_QUERY } from './landingQuery';
- *
- *   export function useLandingData(): LandingResult {
- *     const { data, loading, error, refetch } = useQuery(LANDING_QUERY);
- *     return { data: data?.landing, loading, error, refetch: () => void refetch() };
- *   }
- */
-export function useLandingData(fetcher: LandingFetcher = mockFetcher): LandingResult {
-  const [state, setState] = useState<Omit<LandingResult, 'refetch'>>({
-    data: undefined,
-    loading: true,
-    error: undefined,
-  });
-  const [attempt, setAttempt] = useState(0);
-
-  // State settes bare i async-callbackene (ikke synkront i effecten), jf.
-  // react-hooks/set-state-in-effect. Lastetilstanden for nye forsøk settes i refetch.
-  useEffect(() => {
-    let cancelled = false;
-    fetcher()
-      .then((data) => {
-        if (!cancelled) setState({ data, loading: false, error: undefined });
-      })
-      .catch((error: unknown) => {
-        if (!cancelled) {
-          setState({
-            data: undefined,
-            loading: false,
-            error: error instanceof Error ? error : new Error(String(error)),
-          });
-        }
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetcher, attempt]);
-
-  const refetch = useCallback(() => {
-    setState((prev) => ({ ...prev, loading: true, error: undefined }));
-    setAttempt((n) => n + 1);
-  }, []);
-
-  return { ...state, refetch };
+  return {
+    data: data ? toLandingData(data) : undefined,
+    loading,
+    error,
+    // A failed retry already shows up in `error`, so the rejected promise needs no handling.
+    refetch: () => void refetch().catch(() => undefined),
+  };
 }
