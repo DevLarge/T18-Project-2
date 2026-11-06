@@ -9,7 +9,7 @@ import styles from './WineCard.module.css';
 interface WineCardProps {
   wine: WineSummary;
   /** Overskriftsnivå for vinnavnet, slik at kortet passer inn i sidens hierarki. */
-  headingLevel?: 'h3' | 'h4';
+  headingLevel?: 'h2' | 'h3' | 'h4';
 }
 
 /**

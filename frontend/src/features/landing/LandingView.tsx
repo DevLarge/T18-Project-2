@@ -1,4 +1,6 @@
-import { WineCard } from '../../components/ui/WineCard';
+import { ErrorNotice } from '../../components/ui/ErrorNotice';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { WineList } from '../../components/ui/WineList';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { LandingResult } from './api/useLandingData';
 import { CategoryList } from './components/CategoryList';
@@ -37,14 +39,11 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
       <HowItWorks />
 
       {error ? (
-        <div className={`container ${styles.error}`} role="alert">
-          <p>Vi fikk ikke hentet vinene akkurat nå.</p>
-          {refetch && (
-            <button type="button" className={styles.retry} onClick={refetch}>
-              Prøv igjen
-            </button>
-          )}
-        </div>
+        <ErrorNotice
+          className={`container ${styles.error}`}
+          message="Vi fikk ikke hentet vinene akkurat nå."
+          onRetry={refetch}
+        />
       ) : (
         <>
           <Section
@@ -67,13 +66,7 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
           >
             {data ? (
               data.topRated.length > 0 ? (
-                <ul className={styles.grid}>
-                  {data.topRated.map((wine) => (
-                    <li key={wine.id}>
-                      <WineCard wine={wine} />
-                    </li>
-                  ))}
-                </ul>
+                <WineList wines={data.topRated} />
               ) : (
                 <p className={styles.empty}>Vi fant ingen viner å vise akkurat nå.</p>
               )
@@ -95,15 +88,5 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
         </>
       )}
     </>
-  );
-}
-
-function Skeleton({ rows, tall = true }: { rows: number; tall?: boolean }) {
-  return (
-    <div className={styles.grid} aria-hidden="true" data-testid="skeleton">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={`${styles.skeleton} ${tall ? styles.tall : ''}`} />
-      ))}
-    </div>
   );
 }
