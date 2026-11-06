@@ -31,7 +31,7 @@ export function AppLayout() {
       <a href="#main" className={styles.skipLink}>
         Hopp til hovedinnhold
       </a>
-      <Header showSearch={pathname !== '/'} />
+      <Header showSearch={pathname !== '/' && pathname !== '/sok'} />
       <main id="main" ref={mainRef} tabIndex={-1} className={styles.main}>
         <Suspense
           fallback={

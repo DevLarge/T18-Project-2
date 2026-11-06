@@ -12,6 +12,7 @@ function renderApp(route = '/') {
         <Route element={<AppLayout />}>
           <Route index element={<h1>Forside</h1>} />
           <Route path="sok" element={<h1>Søk</h1>} />
+          <Route path="mine" element={<h1>Mine</h1>} />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -37,11 +38,13 @@ describe('AppLayout', () => {
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Drikk med måte');
   });
 
-  it('skjuler headersøket på forsiden, men viser det ellers', () => {
-    const { unmount } = renderApp('/');
+  it.each(['/', '/sok'])('skjuler headersøket på %s, som har sitt eget søkefelt', (route) => {
+    renderApp(route);
     expect(screen.queryByRole('search', { name: 'Søk i toppmenyen' })).not.toBeInTheDocument();
-    unmount();
-    renderApp('/sok');
+  });
+
+  it('viser headersøket på andre sider', () => {
+    renderApp('/mine');
     expect(screen.getByRole('search', { name: 'Søk i toppmenyen' })).toBeInTheDocument();
   });
 

@@ -4,7 +4,7 @@ import type { SearchState } from '../../lib/searchParams';
 export const SUGGESTIONS: { label: string; search: SearchState }[] = [
   { label: 'Til pizza', search: { food: 'Pizza' } },
   { label: 'Riesling', search: { grape: 'Riesling' } },
-  { label: 'Italiensk rødvin', search: { type: 'RED', country: 'Italia' } },
+  { label: 'Italiensk rødvin', search: { type: 'RED', country: 'IT' } },
   { label: 'Bobler til feiring', search: { type: 'SPARKLING' } },
   { label: 'Best likt av studenter', search: { sort: 'rating' } },
 ];

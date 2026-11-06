@@ -52,7 +52,7 @@ describe('LandingView – innhold', () => {
     );
     expect(within(list).getByRole('link', { name: 'Italiensk rødvin' })).toHaveAttribute(
       'href',
-      '/sok?type=rodvin&land=Italia',
+      '/sok?type=rodvin&land=IT',
     );
   });
 
