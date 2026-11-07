@@ -67,8 +67,10 @@ test.describe('Forsiden', () => {
   });
 
   test('kan brukes med bare tastatur: hopp-lenke og søk', async ({ page }) => {
+    const skipLink = page.getByRole('link', { name: 'Hopp til hovedinnhold' });
+    await expect(skipLink).toBeAttached(); // Tab before React has rendered would do nothing.
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Hopp til hovedinnhold' })).toBeFocused();
+    await expect(skipLink).toBeFocused();
   });
 
   test('har ingen axe-brudd (WCAG 2.1 AA)', async ({ page }) => {
