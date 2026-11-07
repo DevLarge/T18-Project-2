@@ -23,6 +23,7 @@ const mock = {
               type: 'Red',
               grapes: [],
               country: 'France',
+              countryCode: 'FR',
               wineryName: 'Produsent',
               communityRating: 4.5,
               communityRatingCount: 10,

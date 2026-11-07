@@ -1,12 +1,22 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useId } from 'react';
 import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { SearchForm } from '../../components/ui/SearchForm';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatCount, pluralize } from '../../lib/format';
-import { buildSearchUrl } from '../../lib/searchParams';
+import {
+  activeFilterCount,
+  buildSearchUrl,
+  type SearchState,
+  type SortOption,
+} from '../../lib/searchParams';
+import type { FilterGroup } from './api/toFilterGroups';
 import type { WineSearchResult } from './api/useWineSearch';
+import { ActiveFilters } from './components/ActiveFilters';
+import { FilterDialog } from './components/FilterDialog';
+import { FilterPanel } from './components/FilterPanel';
 import styles from './SearchView.module.css';
 
 type SearchViewProps = WineSearchResult & {
@@ -14,6 +24,17 @@ type SearchViewProps = WineSearchResult & {
   text: string;
   onTextChange: (text: string) => void;
   onSubmit: () => void;
+  state: SearchState;
+  filterGroups: FilterGroup[];
+  filtersError: Error | undefined;
+  onChangeSearch: (changes: Partial<SearchState>) => void;
+};
+
+const SORT_LABELS: Record<SortOption, string> = {
+  rating: 'Best vurdert',
+  reviews: 'Flest vurderinger',
+  name: 'Navn A–Å',
+  alcohol: 'Høyest alkohol',
 };
 
 /** The text in the live region, which screen readers read when it changes (WCAG 4.1.3). */
@@ -39,6 +60,9 @@ export function SearchView(props: SearchViewProps) {
   const { wines, totalCount, loading, error, loadMoreError, hasNextPage, loadMore, refetch } =
     props;
   const { query, text, onTextChange, onSubmit } = props;
+  const { state, filterGroups, filtersError, onChangeSearch } = props;
+  const sortId = useId();
+  const showSidebar = useMediaQuery('(min-width: 60rem)');
 
   const listRef = useRef<HTMLUListElement>(null);
   const firstNewWine = useRef<number | null>(null);
@@ -58,6 +82,14 @@ export function SearchView(props: SearchViewProps) {
   }
 
   const noHits = !loading && !error && totalCount === 0;
+  const filterPanel = (
+    <FilterPanel
+      state={state}
+      groups={filterGroups}
+      error={filtersError}
+      onChange={onChangeSearch}
+    />
+  );
 
   return (
     <div className={`container ${styles.page}`}>
@@ -71,41 +103,88 @@ export function SearchView(props: SearchViewProps) {
         onSubmit={onSubmit}
       />
 
-      {/* Always in the DOM, so changes are announced. */}
-      <p role="status" className={styles.status}>
-        {describeStatus(props)}
-      </p>
+      <div className={styles.layout}>
+        {showSidebar && (
+          <aside aria-labelledby="filters-title" className={styles.sidebar}>
+            <h2 id="filters-title" className={styles.filtersTitle}>
+              Filtre
+            </h2>
+            {filterPanel}
+          </aside>
+        )}
 
-      {error && <ErrorNotice message="Vi fikk ikke søkt akkurat nå." onRetry={refetch} />}
+        <div className={styles.results}>
+          <div className={styles.toolbar}>
+            {/* Always in the DOM, so changes are announced. */}
+            <p role="status" className={styles.status}>
+              {describeStatus(props)}
+            </p>
+            <div className={styles.controls}>
+              {!showSidebar && (
+                <FilterDialog
+                  activeCount={activeFilterCount(state)}
+                  closeLabel={
+                    totalCount === undefined
+                      ? 'Vis viner'
+                      : `Vis ${pluralize(totalCount, 'vin', 'viner')}`
+                  }
+                >
+                  {filterPanel}
+                </FilterDialog>
+              )}
+              <div className={styles.sort}>
+                <label htmlFor={sortId}>Sorter etter</label>
+                <select
+                  id={sortId}
+                  value={state.sort ?? 'rating'}
+                  onChange={(event) => onChangeSearch({ sort: event.target.value as SortOption })}
+                >
+                  {(Object.keys(SORT_LABELS) as SortOption[]).map((sort) => (
+                    <option key={sort} value={sort}>
+                      {SORT_LABELS[sort]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
 
-      {!error && loading && wines.length === 0 && <Skeleton rows={6} />}
+          <ActiveFilters state={state} groups={filterGroups} />
 
-      {!error && wines.length > 0 && (
-        <div className={loading ? styles.stale : undefined}>
-          <WineList ref={listRef} wines={wines} headingLevel="h2" label="Søkeresultater" />
+          {error && <ErrorNotice message="Vi fikk ikke søkt akkurat nå." onRetry={refetch} />}
+
+          {!error && loading && wines.length === 0 && <Skeleton rows={6} />}
+
+          {!error && wines.length > 0 && (
+            <div className={loading ? styles.stale : undefined}>
+              <WineList ref={listRef} wines={wines} headingLevel="h2" label="Søkeresultater" />
+            </div>
+          )}
+
+          {noHits && (
+            <div className={styles.empty}>
+              <p>
+                {query
+                  ? `Ingen viner passer til «${query}».`
+                  : 'Ingen viner passer til valgene dine.'}
+              </p>
+              <Link to={buildSearchUrl()}>Se alle viner</Link>
+            </div>
+          )}
+
+          {loadMoreError && (
+            <ErrorNotice message="Vi fikk ikke hentet flere viner." onRetry={handleLoadMore} />
+          )}
+
+          {hasNextPage && !loadMoreError && (
+            <div className={styles.more}>
+              <button type="button" className={styles.moreButton} onClick={handleLoadMore}>
+                Last inn flere
+              </button>
+            </div>
+          )}
         </div>
-      )}
-
-      {noHits && (
-        <div className={styles.empty}>
-          <p>
-            {query ? `Ingen viner passer til «${query}».` : 'Ingen viner passer til valgene dine.'}
-          </p>
-          <Link to={buildSearchUrl()}>Se alle viner</Link>
-        </div>
-      )}
-
-      {loadMoreError && (
-        <ErrorNotice message="Vi fikk ikke hentet flere viner." onRetry={handleLoadMore} />
-      )}
-
-      {hasNextPage && !loadMoreError && (
-        <div className={styles.more}>
-          <button type="button" className={styles.moreButton} onClick={handleLoadMore}>
-            Last inn flere
-          </button>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

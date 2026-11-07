@@ -7,15 +7,17 @@ interface ChipLinkProps {
   children: ReactNode;
   /** `onBrand` brukes på vinrød bakgrunn. */
   tone?: 'default' | 'onBrand';
+  /** Replaces the visible text for screen readers when it says too little on its own. */
+  label?: string;
 }
 
 /**
  * Chip som navigerer (forslag, kategorier, aktive filtre som lenker).
  * Det er en lenke – ikke en knapp – fordi den endrer side/URL.
  */
-export function ChipLink({ to, children, tone = 'default' }: ChipLinkProps) {
+export function ChipLink({ to, children, tone = 'default', label }: ChipLinkProps) {
   return (
-    <Link to={to} className={`${styles.chip} ${styles[tone]}`}>
+    <Link to={to} aria-label={label} className={`${styles.chip} ${styles[tone]}`}>
       {children}
     </Link>
   );

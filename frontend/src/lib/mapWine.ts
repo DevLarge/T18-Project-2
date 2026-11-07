@@ -1,3 +1,4 @@
+import { formatCountry } from './format';
 import type { WineSummary, WineType } from './types';
 
 /** The wine fields the frontend reads from the GraphQL API. */
@@ -7,6 +8,7 @@ export interface ApiWine {
   type: string;
   grapes: string[];
   country: string | null;
+  countryCode: string | null;
   wineryName: string | null;
   communityRating: number | null;
   communityRatingCount: number;
@@ -44,7 +46,9 @@ export function toWineSummary(wine: ApiWine): WineSummary | null {
     name: wine.name,
     type,
     grapes: wine.grapes,
-    country: wine.country ?? 'Ukjent land',
+    country: wine.countryCode
+      ? formatCountry(wine.countryCode, wine.country ?? 'Ukjent land')
+      : (wine.country ?? 'Ukjent land'),
     winery: wine.wineryName ?? 'Ukjent produsent',
     community: { average: wine.communityRating, count: wine.communityRatingCount },
     students: null, // The API has no student reviews yet.

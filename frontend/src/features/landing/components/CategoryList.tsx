@@ -22,7 +22,7 @@ export function CategoryList({ categories }: { categories: CategoryCount[] }) {
         return (
           <li key={type}>
             <Link
-              to={buildSearchUrl({ type })}
+              to={buildSearchUrl({ types: [type] })}
               className={styles.link}
               style={{ ['--cat-bg' as string]: `var(--type-${wineTypeToken(type)}-bg)` }}
             >

@@ -19,6 +19,10 @@ function renderRoute(route: string) {
   );
 }
 
+/** The pages are lazy, and the import takes longer when the whole test suite runs at once. */
+const findHeading = (name: string) =>
+  screen.findByRole('heading', { level: 1, name }, { timeout: 5000 });
+
 describe('AppRoutes', () => {
   it.each([
     ['/finnes-ikke', 'Fant ikke siden'],
@@ -26,13 +30,11 @@ describe('AppRoutes', () => {
     ['/mine', 'Mine anmeldelser'],
   ])('shows the right page for %s', async (route, heading) => {
     renderRoute(route);
-    expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeInTheDocument();
+    expect(await findHeading(heading)).toBeInTheDocument();
   });
 
   it('loads the search page lazily', async () => {
     renderRoute('/sok');
-    expect(
-      await screen.findByRole('heading', { level: 1, name: 'Utforsk viner' }),
-    ).toBeInTheDocument();
+    expect(await findHeading('Utforsk viner')).toBeInTheDocument();
   });
 });

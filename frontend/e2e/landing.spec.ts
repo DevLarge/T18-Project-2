@@ -12,6 +12,7 @@ const wines = Array.from({ length: 6 }, (_, i) => ({
   type: 'Red',
   grapes: ['Pinot Noir'],
   country: 'France',
+  countryCode: 'FR',
   wineryName: 'Testprodusent',
   communityRating: 4.5,
   communityRatingCount: 10,

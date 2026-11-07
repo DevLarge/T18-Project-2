@@ -27,7 +27,10 @@ https://doi.org/10.3390/bdcc7010020
   Returns `totalCount`, `edges { cursor node }` and `pageInfo { hasNextPage endCursor }`.
   Pass `pageInfo.endCursor` as `after` to load the next page. `first` is at most 50.
 - `wine(id)`: one wine, or `null` if it does not exist.
-- `filterOptions`: values for the filter panel with the number of wines per value.
+- `filterOptions(search, filter)`: values for the filter panel with the number of wines per value.
+  The counts follow the search and the filters in the other groups, but not the group's own filter:
+  with `Red` selected, `White` still shows what it would add. `grapes` and `harmonize` return the 40
+  most common values. Only the requested groups are counted.
 
 Search is case and accent insensitive and matches name, winery, region and grapes.
 Several values in one filter list mean OR. Search and different filters are combined with AND.

@@ -19,6 +19,7 @@ export const SEARCH_WINES_QUERY = gql`
           type
           grapes
           country
+          countryCode
           wineryName
           communityRating
           communityRatingCount

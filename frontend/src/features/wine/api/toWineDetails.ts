@@ -1,11 +1,9 @@
-import { formatCountry } from '../../../lib/format';
 import { toWineSummary, type ApiWine } from '../../../lib/mapWine';
 import type { WineDetails } from '../../../lib/types';
 import { acidityLabel, bodyLabel, foodLabel, styleLabel } from '../../../lib/wineLabels';
 
 /** The wine fields WINE_QUERY reads from the API. */
 export interface ApiWineDetails extends ApiWine {
-  countryCode: string | null;
   regionName: string | null;
   website: string | null;
   elaborate: string | null;
@@ -34,7 +32,6 @@ export function toWineDetails(wine: ApiWineDetails): WineDetails | null {
 
   return {
     ...summary,
-    country: wine.countryCode ? formatCountry(wine.countryCode, summary.country) : summary.country,
     region: wine.regionName,
     abv: wine.abv,
     body: wine.body && bodyLabel(wine.body),
