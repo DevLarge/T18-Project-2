@@ -40,7 +40,7 @@
 .moreButton {
   min-height: var(--tap-target);
   padding: 0 var(--space-6);
-  border: 2px solid var(--color-brand);
+  border: 2px solid var(--color-link);
   border-radius: var(--radius-pill);
   background: transparent;
   color: var(--color-text);
