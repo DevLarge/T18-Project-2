@@ -6,6 +6,7 @@ import PlaceholderPage from './PlaceholderPage';
 // Kodesplitting per rute: forsiden laster ikke koden for søk og detaljside.
 const LandingPage = lazy(() => import('../features/landing/LandingPage'));
 const SearchPage = lazy(() => import('../features/search/SearchPage'));
+const WinePage = lazy(() => import('../features/wine/WinePage'));
 
 /** BASE_URL kommer fra `base` i vite.config.ts (f.eks. «/project2/»). */
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
@@ -16,10 +17,7 @@ export function AppRoutes() {
       <Route element={<AppLayout />}>
         <Route index element={<LandingPage />} />
         <Route path="sok" element={<SearchPage />} />
-        <Route
-          path="vin/:id"
-          element={<PlaceholderPage title="Vin" text="Detaljsiden er under utvikling." />}
-        />
+        <Route path="vin/:id" element={<WinePage />} />
         <Route
           path="mine"
           element={

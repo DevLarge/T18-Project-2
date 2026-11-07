@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
+import { useLocation } from 'react-router';
 import { axe } from 'vitest-axe';
 import { renderWithRouter } from '../../test/render';
 import type { WineSummary } from '../../lib/types';
 import { WineCard } from './WineCard';
+
+function StateProbe() {
+  return <span data-testid="state">{JSON.stringify(useLocation().state)}</span>;
+}
 
 const wine: WineSummary = {
   id: '100062',
@@ -24,6 +29,18 @@ describe('WineCard', () => {
     expect(
       screen.getByRole('heading', { level: 3, name: 'Mosel Riesling Kabinett' }),
     ).toBeInTheDocument();
+  });
+
+  it('husker hvor brukeren kom fra, så detaljsiden kan lenke tilbake', async () => {
+    const { user } = renderWithRouter(
+      <>
+        <WineCard wine={wine} />
+        <StateProbe />
+      </>,
+      { route: '/sok?q=riesling' },
+    );
+    await user.click(screen.getByRole('link', { name: 'Mosel Riesling Kabinett' }));
+    expect(screen.getByTestId('state')).toHaveTextContent('{"from":"/sok?q=riesling"}');
   });
 
   it('viser vintype og vurderinger som tekst', () => {

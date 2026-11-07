@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatAbv,
   formatCount,
+  formatCountry,
   formatRating,
   formatRatingSummary,
   formatRelativeTime,
@@ -59,5 +61,23 @@ describe('formatRelativeTime', () => {
 
   it('bruker «i går» for én dag siden', () => {
     expect(formatRelativeTime('2026-10-29T12:00:00Z', now)).toBe('i går');
+  });
+});
+
+describe('formatAbv', () => {
+  it('shows whole numbers without decimals and uses a Norwegian comma', () => {
+    expect(formatAbv(13)).toBe('13 %');
+    expect(formatAbv(12.5)).toBe('12,5 %');
+  });
+});
+
+describe('formatCountry', () => {
+  it('gives the Norwegian name for a country code', () => {
+    expect(formatCountry('IT', 'Italy')).toBe('Italia');
+    expect(formatCountry('de ', 'Germany')).toBe('Tyskland');
+  });
+
+  it('uses the fallback for a code that does not exist', () => {
+    expect(formatCountry('!!', 'Atlantis')).toBe('Atlantis');
   });
 });

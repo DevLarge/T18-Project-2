@@ -1,9 +1,10 @@
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { useWishlist } from '../../hooks/useWishlist';
 import { formatRatingSummary } from '../../lib/format';
 import type { WineSummary } from '../../lib/types';
 import { WINE_TYPES, wineTypeToken } from '../../lib/wineTypes';
 import { Bottle } from './Bottle';
+import { HeartIcon } from './HeartIcon';
 import styles from './WineCard.module.css';
 
 interface WineCardProps {
@@ -20,6 +21,7 @@ interface WineCardProps {
 export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) {
   const { isSaved, toggle } = useWishlist(wine.id);
   const typeMeta = WINE_TYPES[wine.type];
+  const { pathname, search } = useLocation();
 
   return (
     <article
@@ -35,7 +37,7 @@ export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) 
           {typeMeta.label} · {wine.country}
         </p>
         <Heading className={styles.name}>
-          <Link to={`/vin/${wine.id}`} className={styles.link}>
+          <Link to={`/vin/${wine.id}`} state={{ from: pathname + search }} className={styles.link}>
             {wine.name}
           </Link>
         </Heading>
@@ -64,9 +66,7 @@ export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) 
         aria-label={`Vil prøve ${wine.name}`}
         onClick={toggle}
       >
-        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <path d="M12 20.5s-7.5-4.6-9.3-9.4C1.4 7.6 3.6 4 7.2 4c2 0 3.6 1.1 4.8 2.8C13.2 5.1 14.8 4 16.8 4c3.6 0 5.8 3.6 4.5 7.1-1.8 4.8-9.3 9.4-9.3 9.4z" />
-        </svg>
+        <HeartIcon />
       </button>
     </article>
   );
