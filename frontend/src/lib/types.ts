@@ -26,6 +26,20 @@ export interface WineSummary {
   students: RatingSummary | null;
 }
 
+/** Everything the detail page shows. Text is translated, and missing values are `null`. */
+export interface WineDetails extends WineSummary {
+  region: string | null;
+  abv: number | null;
+  body: string | null;
+  acidity: string | null;
+  style: string | null;
+  /** `value` is what the API filters on, `label` is what the user reads. */
+  foods: { value: string; label: string }[];
+  /** «2005–2020». */
+  vintages: string | null;
+  website: string | null;
+}
+
 export interface ReviewPreview {
   id: string;
   /** Terningkast 1–5 (samme skala som X-Wines, så snittene kan sammenlignes). */

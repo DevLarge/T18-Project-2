@@ -22,7 +22,7 @@ function renderRoute(route: string) {
 describe('AppRoutes', () => {
   it.each([
     ['/finnes-ikke', 'Fant ikke siden'],
-    ['/vin/1', 'Vin'],
+    ['/vin/abc', 'Fant ikke vinen'],
     ['/mine', 'Mine anmeldelser'],
   ])('shows the right page for %s', async (route, heading) => {
     renderRoute(route);

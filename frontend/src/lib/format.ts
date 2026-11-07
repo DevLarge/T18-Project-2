@@ -12,6 +12,9 @@ const compactFormatter = new Intl.NumberFormat(LOCALE, {
   maximumFractionDigits: 1,
 });
 
+const abvFormatter = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 });
+const regionNames = new Intl.DisplayNames([LOCALE], { type: 'region', fallback: 'none' });
+
 /** 4.56 → «4,6» */
 export function formatRating(value: number): string {
   return ratingFormatter.format(value);
@@ -25,6 +28,20 @@ export function formatCount(value: number): string {
 /** 21 013 536 → «21 mill.» – for store tall i overskrifter. */
 export function formatCompact(value: number): string {
   return compactFormatter.format(value);
+}
+
+/** 13 → «13 %», 12.5 → «12,5 %» (med hardt mellomrom, som i norsk typografi). */
+export function formatAbv(value: number): string {
+  return `${abvFormatter.format(value)}\u00a0%`;
+}
+
+/** Landnavn på norsk fra landkoden. Ukjente koder gir `fallback`. */
+export function formatCountry(code: string, fallback: string): string {
+  try {
+    return regionNames.of(code.trim().toUpperCase()) ?? fallback;
+  } catch {
+    return fallback; // Intl kaster for koder som ikke har riktig form.
+  }
 }
 
 /** Velger riktig entall/flertall: (1, 'dom', 'dommer') → «1 dom». */
