@@ -117,7 +117,7 @@ function WineDetailsView({ wine }: { wine: WineDetails }) {
               {wine.grapes.map((grape, index) => (
                 <Fragment key={grape}>
                   {index > 0 && ', '}
-                  <Link to={buildSearchUrl({ grape })}>{grape}</Link>
+                  <Link to={buildSearchUrl({ grapes: [grape] })}>{grape}</Link>
                 </Fragment>
               ))}
             </Fact>
@@ -136,7 +136,7 @@ function WineDetailsView({ wine }: { wine: WineDetails }) {
           <ul className={styles.foodList}>
             {wine.foods.map((food) => (
               <li key={food.value}>
-                <ChipLink to={buildSearchUrl({ food: food.value })}>{food.label}</ChipLink>
+                <ChipLink to={buildSearchUrl({ foods: [food.value] })}>{food.label}</ChipLink>
               </li>
             ))}
           </ul>

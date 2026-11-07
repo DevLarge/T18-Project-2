@@ -15,6 +15,7 @@ export const LANDING_QUERY = gql`
           type
           grapes
           country
+          countryCode
           wineryName
           communityRating
           communityRatingCount

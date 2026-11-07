@@ -21,6 +21,7 @@ const result = {
             type: 'White',
             grapes: ['Riesling'],
             country: 'Germany',
+            countryCode: 'DE',
             wineryName: 'Winery',
             communityRating: 4.2,
             communityRatingCount: 12,

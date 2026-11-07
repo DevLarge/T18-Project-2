@@ -7,6 +7,7 @@ const apiWine: ApiWine = {
   type: 'Red',
   grapes: ['Pinot Noir'],
   country: 'United States',
+  countryCode: 'US',
   wineryName: 'Domaine Drouhin',
   communityRating: 4.88,
   communityRatingCount: 8,
@@ -46,7 +47,7 @@ describe('toWineSummary', () => {
       name: 'Lauréne Pinot Noir',
       type: 'RED',
       grapes: ['Pinot Noir'],
-      country: 'United States',
+      country: 'USA',
       winery: 'Domaine Drouhin',
       community: { average: 4.88, count: 8 },
       students: null,
@@ -54,7 +55,12 @@ describe('toWineSummary', () => {
   });
 
   it('uses readable text when country and winery are missing', () => {
-    const wine = toWineSummary({ ...apiWine, country: null, wineryName: null });
+    const wine = toWineSummary({
+      ...apiWine,
+      country: null,
+      countryCode: null,
+      wineryName: null,
+    });
     expect(wine?.country).toBe('Ukjent land');
     expect(wine?.winery).toBe('Ukjent produsent');
   });

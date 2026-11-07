@@ -18,6 +18,7 @@ const wine = (id: number) => ({
   type: 'Red',
   grapes: ['Pinot Noir'],
   country: 'France',
+  countryCode: 'FR',
   wineryName: 'Testprodusent',
   communityRating: 4.5,
   communityRatingCount: 10,

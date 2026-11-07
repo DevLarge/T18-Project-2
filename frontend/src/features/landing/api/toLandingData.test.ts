@@ -8,6 +8,7 @@ const wine = (id: string, type = 'Red'): ApiWine => ({
   type,
   grapes: [],
   country: 'France',
+  countryCode: 'FR',
   wineryName: 'Winery',
   communityRating: 4,
   communityRatingCount: 10,

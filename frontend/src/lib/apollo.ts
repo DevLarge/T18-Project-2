@@ -29,6 +29,8 @@ export function mergeWineConnection(
 export function createApolloCache() {
   return new InMemoryCache({
     typePolicies: {
+      // The landing page and the search page ask for different groups of the same object.
+      FilterOptions: { merge: true },
       Query: {
         fields: {
           wines: {
