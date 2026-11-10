@@ -53,3 +53,41 @@ During development, Vite forwards `/graphql` to the backend. On the VM, Apache f
 ## Tests
 
 `npm test` in `backend/` runs the unit tests for parsing and query building.
+
+## Student reviews
+
+A review is a die roll from 1 to 6 and an optional comment (max 500 characters).
+There is no login yet, so the frontend creates a random UUID once (`crypto.randomUUID()`),
+stores it in localStorage and sends it as `userId`. Treat it like a password: the API never
+returns it, and reviews are shown with a display name such as "Student #8086".
+
+Each user has one review per wine. Saving again replaces the old review, including the comment.
+
+```graphql
+mutation SaveReview($input: ReviewInput!) {
+  saveReview(input: $input) { id rating comment author updatedAt }
+}
+
+query WineReviews($id: ID!) {
+  wine(id: $id) {
+    studentRating { average count }
+    reviews(first: 10) { id rating comment author updatedAt }
+  }
+}
+
+query MyReview($wineId: ID!, $userId: ID!) {
+  myReview(wineId: $wineId, userId: $userId) { rating comment }
+}
+
+query RecentReviews {
+  recentReviews(first: 5) { id rating comment author createdAt wine { id name type } }
+}
+
+mutation DeleteReview($wineId: ID!, $userId: ID!) {
+  deleteReview(wineId: $wineId, userId: $userId)
+}
+```
+
+Invalid input (a rating outside 1–6, a too long comment, an unknown wine) gives an error
+with the code `BAD_USER_INPUT` and a message that can be shown to the user.
+`first` is limited to 50.

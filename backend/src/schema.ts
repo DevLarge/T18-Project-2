@@ -40,6 +40,10 @@ export const typeDefs = `#graphql
     "Average X-Wines rating (1-5), or null if nobody has rated the wine."
     communityRating: Float
     communityRatingCount: Int!
+    "Average die roll from students on Kork & Krone."
+    studentRating: StudentRating!
+    "The newest student reviews of this wine."
+    reviews(first: Int = 10): [Review!]!
     }
 
     type WineEdge {
@@ -74,6 +78,32 @@ export const typeDefs = `#graphql
     harmonize: [FilterOption!]!
     }
 
+    type StudentRating {
+    "Average die roll (1-6), or null if no student has reviewed the wine."
+    average: Float
+    count: Int!
+    }
+
+    type Review {
+    id: ID!
+    "Die roll from 1 to 6."
+    rating: Int!
+    comment: String
+    "Display name such as 'Student #4821'. The user ID is never shown."
+    author: String!
+    createdAt: String!
+    updatedAt: String!
+    wine: Wine!
+    }
+
+    input ReviewInput {
+    wineId: ID!
+    "The anonymous ID stored in the browser."
+    userId: ID!
+    rating: Int!
+    comment: String
+    }
+
     type Query {
     "Search, filter and sort wines. Use pageInfo.endCursor as 'after' to load the next page."
     wines(
@@ -88,5 +118,19 @@ export const typeDefs = `#graphql
 
     "Values for the filter panel. The counts follow the search and the filters in the other groups."
     filterOptions(search: String, filter: WineFilter): FilterOptions!
+
+    "The newest student reviews across all wines."
+    recentReviews(first: Int = 5): [Review!]!
+
+    "The user's own review of a wine, so the form can show it again."
+    myReview(wineId: ID!, userId: ID!): Review
+    }
+
+    type Mutation {
+    "Adds a review, or updates the user's earlier review of the same wine."
+    saveReview(input: ReviewInput!): Review!
+
+    "Deletes the user's review of a wine. Returns false if there was none."
+    deleteReview(wineId: ID!, userId: ID!): Boolean!
     }
 `;
