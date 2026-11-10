@@ -231,6 +231,30 @@ ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
 3. Install the backend dependencies and start it using the `nohup` instructions above.
 4. Check the backend log, API response, and application in the browser.
 
+## Load the Slim dataset
+
+The VM uses the Slim version of X-Wines (1 007 wines, 150 000 ratings).
+The files are not in the repository.
+
+1. Download the Slim version from
+   [Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version) and unzip it.
+2. Copy the two CSV files to the VM. Run this on your own computer:
+
+   ```bash
+   ssh <username>@it2810-18.idi.ntnu.no 'mkdir -p ~/xwines-slim'
+   scp XWines_Slim_1K_wines.csv XWines_Slim_150K_ratings.csv <username>@it2810-18.idi.ntnu.no:~/xwines-slim/
+   ```
+
+3. Import them on the VM:
+
+   ```bash
+   cd ~/ntnuhome/T18-Project-2/backend
+   npx tsx src/scripts/seed-xwines.ts ~/xwines-slim/XWines_Slim_1K_wines.csv ~/xwines-slim/XWines_Slim_150K_ratings.csv
+   ```
+
+The import is safe to run more than once. The Test wines are part of Slim, so they are updated, not duplicated.
+The backend does not need a restart.
+
 ## Command reference
 
 - [GNU nohup manual](https://www.gnu.org/software/coreutils/manual/html_node/nohup-invocation.html)
