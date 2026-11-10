@@ -54,11 +54,21 @@ folder. Existing shell environment variables take priority over the file.
 From `backend/`, create the tables and load the X-Wines test data:
 
 ```bash
-npm run db:schema
+npm run db:migrate
 npm run db:seed:test
 ```
 
 Both commands are safe to run again. See [API](api.md).
+
+The database tables are created by migrations in `backend/migrations/`.
+`npm run db:migrate` runs the migrations that have not been run yet, so run it after every `git pull`.
+
+To change the database, create a new migration instead of editing an old one:
+
+    npm run db:migrate:create -- add-something
+
+Write the SQL under `-- Up Migration`, and how to undo it under `-- Down Migration`.
+Never edit a migration that is already merged, because it has already run on other databases.
 
 ## Run
 
