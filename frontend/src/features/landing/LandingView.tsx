@@ -1,4 +1,6 @@
-import { WineCard } from '../../components/ui/WineCard';
+import { ErrorNotice } from '../../components/ui/ErrorNotice';
+import { Skeleton } from '../../components/ui/Skeleton';
+import { WineList } from '../../components/ui/WineList';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { LandingResult } from './api/useLandingData';
 import { CategoryList } from './components/CategoryList';
@@ -29,7 +31,7 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
 
       {/* Live-region finnes alltid i DOM-en, så endringer annonseres (WCAG 4.1.3). */}
       <p role="status" className="sr-only">
-        {loading ? 'Laster favoritter og nye dommer …' : ''}
+        {loading ? 'Laster viner …' : ''}
       </p>
 
       {data && <StatsBar stats={data.stats} />}
@@ -37,14 +39,11 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
       <HowItWorks />
 
       {error ? (
-        <div className={`container ${styles.error}`} role="alert">
-          <p>Vi fikk ikke hentet favorittene og de nyeste dommene akkurat nå.</p>
-          {refetch && (
-            <button type="button" className={styles.retry} onClick={refetch}>
-              Prøv igjen
-            </button>
-          )}
-        </div>
+        <ErrorNotice
+          className={`container ${styles.error}`}
+          message="Vi fikk ikke hentet vinene akkurat nå."
+          onRetry={refetch}
+        />
       ) : (
         <>
           <Section
@@ -61,50 +60,33 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
 
           <Section
             id="favorites"
-            title="Medstudentenes favoritter"
-            description="Høyest rangert av studenter, blant viner med minst tre dommer."
+            title="Best vurdert"
+            description="Høyest rangert av vinfellesskapet i X-Wines."
             more={{ to: buildSearchUrl({ sort: 'rating' }), label: 'Se hele topplisten' }}
           >
             {data ? (
               data.topRated.length > 0 ? (
-                <ul className={styles.grid}>
-                  {data.topRated.map((wine) => (
-                    <li key={wine.id}>
-                      <WineCard wine={wine} />
-                    </li>
-                  ))}
-                </ul>
+                <WineList wines={data.topRated} />
               ) : (
-                <p className={styles.empty}>Ingen viner har fått nok dommer ennå.</p>
+                <p className={styles.empty}>Vi fant ingen viner å vise akkurat nå.</p>
               )
             ) : (
               <Skeleton rows={6} />
             )}
           </Section>
 
-          <Section
-            id="recent"
-            title="Nylig dømt"
-            description="De siste terningkastene fra studenter på Kork & Krone."
-          >
-            {data ? (
+          {/* Hidden until the API has reviews, so the page does not promise content it lacks. */}
+          {data && data.recentReviews.length > 0 && (
+            <Section
+              id="recent"
+              title="Nylig dømt"
+              description="De siste terningkastene fra studenter på Kork & Krone."
+            >
               <RecentReviews reviews={data.recentReviews} now={now} />
-            ) : (
-              <Skeleton rows={3} tall={false} />
-            )}
-          </Section>
+            </Section>
+          )}
         </>
       )}
     </>
-  );
-}
-
-function Skeleton({ rows, tall = true }: { rows: number; tall?: boolean }) {
-  return (
-    <div className={styles.grid} aria-hidden="true" data-testid="skeleton">
-      {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className={`${styles.skeleton} ${tall ? styles.tall : ''}`} />
-      ))}
-    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { renderWithRouter } from '../../test/render';
@@ -28,6 +28,23 @@ describe('SearchForm', () => {
     const { user } = renderWithRouter(<SearchForm label="Søk" />);
     await user.click(screen.getByRole('button', { name: 'Søk' }));
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/sok$/);
+  });
+
+  it('kan styres utenfra uten å navigere', async () => {
+    const onValueChange = vi.fn();
+    const onSubmit = vi.fn();
+    const { user } = renderWithRouter(
+      <SearchForm label="Søk" value="pinot" onValueChange={onValueChange} onSubmit={onSubmit} />,
+    );
+    const input = screen.getByRole('searchbox', { name: 'Søk' });
+    expect(input).toHaveValue('pinot');
+
+    await user.type(input, 'x');
+    expect(onValueChange).toHaveBeenCalledWith('pinotx');
+
+    await user.click(screen.getByRole('button', { name: 'Søk' }));
+    expect(onSubmit).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
   it('har ingen axe-brudd', async () => {

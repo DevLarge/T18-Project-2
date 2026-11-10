@@ -3,7 +3,7 @@ import styles from './HowItWorks.module.css';
 const STEPS = [
   {
     title: 'Søk',
-    text: 'Finn vin etter navn, drue, land, type eller hva du skal spise.',
+    text: 'Finn vin etter navn, drue, region, type eller hva du skal spise.',
   },
   {
     title: 'Sammenlign',

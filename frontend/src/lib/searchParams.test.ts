@@ -1,10 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { buildSearchUrl, parseSearchParams, toSearchParams } from './searchParams';
+import {
+  activeFilterCount,
+  buildSearchUrl,
+  parseSearchParams,
+  toggleValue,
+  toSearchParams,
+  type SearchState,
+} from './searchParams';
 
 describe('buildSearchUrl', () => {
   it('gir /sok uten parametere når tilstanden er tom', () => {
     expect(buildSearchUrl()).toBe('/sok');
     expect(buildSearchUrl({ q: '   ' })).toBe('/sok');
+    expect(buildSearchUrl({ types: [], grapes: [] })).toBe('/sok');
   });
 
   it('trimmer og slår sammen mellomrom i fritekst', () => {
@@ -12,19 +20,30 @@ describe('buildSearchUrl', () => {
   });
 
   it('bruker norske slugs for vintype', () => {
-    expect(buildSearchUrl({ type: 'RED' })).toBe('/sok?type=rodvin');
-    expect(buildSearchUrl({ type: 'ROSE' })).toBe('/sok?type=rose');
+    expect(buildSearchUrl({ types: ['RED'] })).toBe('/sok?type=rodvin');
+    expect(buildSearchUrl({ types: ['ROSE'] })).toBe('/sok?type=rose');
   });
 
-  it('har fast rekkefølge på parametere uavhengig av input', () => {
-    expect(buildSearchUrl({ food: 'Pizza', q: 'chianti', country: 'Italia', type: 'RED' })).toBe(
-      '/sok?q=chianti&type=rodvin&land=Italia&mat=Pizza',
+  it('gjentar parameteren når flere verdier er valgt', () => {
+    expect(buildSearchUrl({ countries: ['IT', 'FR'] })).toBe('/sok?land=FR&land=IT');
+  });
+
+  it('gir samme URL uansett rekkefølgen brukeren valgte i', () => {
+    expect(buildSearchUrl({ types: ['WHITE', 'RED'] })).toBe(
+      buildSearchUrl({ types: ['RED', 'WHITE'] }),
     );
   });
 
-  it('utelater standardsortering, men tar med andre', () => {
-    expect(buildSearchUrl({ sort: 'relevance' })).toBe('/sok');
-    expect(buildSearchUrl({ sort: 'rating' })).toBe('/sok?sort=rating');
+  it('har fast rekkefølge på parametere uavhengig av input', () => {
+    expect(
+      buildSearchUrl({ foods: ['Pizza'], q: 'chianti', countries: ['IT'], types: ['RED'] }),
+    ).toBe('/sok?q=chianti&type=rodvin&land=IT&mat=Pizza');
+  });
+
+  it('tar med minimumsvurdering, alkohol og sortering', () => {
+    expect(buildSearchUrl({ minRating: 4, alcohol: 'high', sort: 'name' })).toBe(
+      '/sok?vurdering=4&alkohol=hoy&sort=name',
+    );
   });
 
   it('koder spesialtegn', () => {
@@ -34,22 +53,68 @@ describe('buildSearchUrl', () => {
 
 describe('parseSearchParams', () => {
   it('er den omvendte av toSearchParams', () => {
-    const state = {
+    const state: SearchState = {
       q: 'riesling',
-      type: 'WHITE',
-      country: 'Tyskland',
-      grape: 'Riesling',
-      food: 'Fisk',
+      types: ['RED', 'WHITE'],
+      countries: ['DE'],
+      grapes: ['Riesling'],
+      foods: ['Fish'],
+      minRating: 3.5,
+      alcohol: 'low',
       sort: 'rating',
-    } as const;
+    };
     expect(parseSearchParams(toSearchParams(state))).toEqual(state);
   });
 
-  it('ignorerer ukjente vintyper og sorteringer', () => {
-    expect(parseSearchParams(new URLSearchParams('type=oel&sort=pris'))).toEqual({});
+  it('ignorerer ukjente verdier', () => {
+    expect(
+      parseSearchParams(new URLSearchParams('type=oel&sort=pris&vurdering=9&alkohol=mye')),
+    ).toEqual({});
+  });
+
+  it('beholder gyldige verdier når en annen er ugyldig', () => {
+    expect(parseSearchParams(new URLSearchParams('type=oel&type=rodvin'))).toEqual({
+      types: ['RED'],
+    });
+  });
+
+  it('fjerner dubletter', () => {
+    expect(parseSearchParams(new URLSearchParams('land=IT&land=IT'))).toEqual({
+      countries: ['IT'],
+    });
   });
 
   it('ignorerer tomme verdier', () => {
     expect(parseSearchParams(new URLSearchParams('q=%20&land='))).toEqual({});
+  });
+});
+
+describe('toggleValue', () => {
+  it('legger til en verdi som ikke er valgt', () => {
+    expect(toggleValue(['A'], 'B')).toEqual(['A', 'B']);
+    expect(toggleValue(undefined, 'A')).toEqual(['A']);
+  });
+
+  it('fjerner en verdi som er valgt', () => {
+    expect(toggleValue(['A', 'B'], 'A')).toEqual(['B']);
+  });
+});
+
+describe('activeFilterCount', () => {
+  it('teller hver valgte verdi, men ikke søkeord og sortering', () => {
+    expect(
+      activeFilterCount({
+        q: 'pinot',
+        sort: 'name',
+        types: ['RED', 'WHITE'],
+        foods: ['Pizza'],
+        minRating: 4,
+        alcohol: 'low',
+      }),
+    ).toBe(5);
+  });
+
+  it('er null uten filtre', () => {
+    expect(activeFilterCount({ q: 'pinot' })).toBe(0);
   });
 });

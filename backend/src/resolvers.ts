@@ -1,6 +1,12 @@
 // Resolvers: the functions that fetch data for each field in the schema.
 import { pool } from './db';
-import { buildWinesQuery, encodeCursor, type WinesArgs } from './wine-query';
+import {
+    buildFilterOptionsQueries,
+    buildWinesQuery,
+    encodeCursor,
+    type FilterArgs,
+    type WinesArgs,
+} from './wine-query';
 
 // A row from the wine table, as returned by pg.
 interface WineRow {
@@ -46,6 +52,14 @@ function toWine(row: WineRow) {
     };
 }
 
+async function filterOptions(
+    args: FilterArgs,
+    group: keyof ReturnType<typeof buildFilterOptionsQueries>,
+) {
+    const { sql, params } = buildFilterOptionsQueries(args)[group];
+    return (await pool.query(sql, params)).rows;
+}
+
 export const resolvers = {
     Query: {
     async wines(_parent: unknown, args: WinesArgs) {
@@ -78,15 +92,16 @@ export const resolvers = {
         return result.rows[0] ? toWine(result.rows[0]) : null;
     },
 
-    async filterOptions() {
-        const [types, countries] = await Promise.all([
-        pool.query(`SELECT type AS value, type AS label, count(*)::int AS count
-            FROM wine GROUP BY type ORDER BY count DESC, type`),
-        pool.query(`SELECT country_code AS value, max(country) AS label, count(*)::int AS count
-            FROM wine WHERE country_code IS NOT NULL
-            GROUP BY country_code ORDER BY count DESC, label`),
-        ]);
-        return { types: types.rows, countries: countries.rows };
+    // The counts are in the fields below, so a query only pays for the groups it asks for.
+    filterOptions(_parent: unknown, args: FilterArgs) {
+        return args;
     },
+    },
+
+    FilterOptions: {
+    types: (args: FilterArgs) => filterOptions(args, 'types'),
+    countries: (args: FilterArgs) => filterOptions(args, 'countries'),
+    grapes: (args: FilterArgs) => filterOptions(args, 'grapes'),
+    harmonize: (args: FilterArgs) => filterOptions(args, 'harmonize'),
     },
 };

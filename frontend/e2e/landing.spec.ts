@@ -3,11 +3,53 @@ import { expect, test } from '@playwright/test';
 
 /*
  * E2E for forsiden. Kjøres mot `vite preview` (se playwright.config.ts).
- * Når backend er koblet på, kjør mot test-databasen med X-Wines Test.
+ * GraphQL-svaret er stubbet, så testene ikke trenger en kjørende backend.
  */
+const wines = Array.from({ length: 6 }, (_, i) => ({
+  __typename: 'Wine',
+  id: String(i + 1),
+  name: `Testvin ${i + 1}`,
+  type: 'Red',
+  grapes: ['Pinot Noir'],
+  country: 'France',
+  countryCode: 'FR',
+  wineryName: 'Testprodusent',
+  communityRating: 4.5,
+  communityRatingCount: 10,
+}));
+
+const landingResponse = {
+  data: {
+    topRated: {
+      __typename: 'WineConnection',
+      totalCount: 100,
+      edges: wines.map((node) => ({ __typename: 'WineEdge', node })),
+    },
+    filterOptions: {
+      __typename: 'FilterOptions',
+      types: [{ __typename: 'FilterOption', value: 'Red', count: 100 }],
+      countries: [{ __typename: 'FilterOption', value: 'FR' }],
+    },
+  },
+};
+
 test.describe('Forsiden', () => {
+  let graphqlRequests = 0;
+
   test.beforeEach(async ({ page }) => {
+    graphqlRequests = 0;
+    await page.route('**/project2/graphql', (route) => {
+      graphqlRequests += 1;
+      return route.fulfill({ json: landingResponse });
+    });
     await page.goto('./');
+  });
+
+  test('henter hele forsiden i én GraphQL-forespørsel', async ({ page }) => {
+    await expect(
+      page.getByRole('region', { name: 'Best vurdert' }).getByRole('article'),
+    ).toHaveCount(6);
+    expect(graphqlRequests).toBe(1);
   });
 
   test('forklarer hva siden er og har riktig tittel', async ({ page }) => {
@@ -26,13 +68,15 @@ test.describe('Forsiden', () => {
   });
 
   test('kan brukes med bare tastatur: hopp-lenke og søk', async ({ page }) => {
+    const skipLink = page.getByRole('link', { name: 'Hopp til hovedinnhold' });
+    await expect(skipLink).toBeAttached(); // Tab before React has rendered would do nothing.
     await page.keyboard.press('Tab');
-    await expect(page.getByRole('link', { name: 'Hopp til hovedinnhold' })).toBeFocused();
+    await expect(skipLink).toBeFocused();
   });
 
   test('har ingen axe-brudd (WCAG 2.1 AA)', async ({ page }) => {
     await expect(
-      page.getByRole('region', { name: 'Medstudentenes favoritter' }).getByRole('article'),
+      page.getByRole('region', { name: 'Best vurdert' }).getByRole('article'),
     ).toHaveCount(6);
     const results = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

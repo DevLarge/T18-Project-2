@@ -22,8 +22,22 @@ export interface WineSummary {
   grapes: string[];
   /** Vurderinger fra X-Wines-fellesskapet. */
   community: RatingSummary;
-  /** Dommer gitt av studenter på Kork & Krone. */
-  students: RatingSummary;
+  /** Dommer gitt av studenter på Kork & Krone. `null` til API-et støtter dommer. */
+  students: RatingSummary | null;
+}
+
+/** Everything the detail page shows. Text is translated, and missing values are `null`. */
+export interface WineDetails extends WineSummary {
+  region: string | null;
+  abv: number | null;
+  body: string | null;
+  acidity: string | null;
+  style: string | null;
+  /** `value` is what the API filters on, `label` is what the user reads. */
+  foods: { value: string; label: string }[];
+  /** «2005–2020». */
+  vintages: string | null;
+  website: string | null;
 }
 
 export interface ReviewPreview {
@@ -45,11 +59,10 @@ export interface CategoryCount {
 
 export interface LandingStats {
   wineCount: number;
-  communityRatingCount: number;
-  studentReviewCount: number;
+  countryCount: number;
 }
 
-/** Svaret fra `landing`-spørringen (én spørring for hele forsiden). */
+/** Dataene forsiden viser (se `toLandingData`). */
 export interface LandingData {
   stats: LandingStats;
   categories: CategoryCount[];

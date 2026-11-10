@@ -1,22 +1,36 @@
 import { useSearchParams } from 'react-router';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { parseSearchParams } from '../../lib/searchParams';
+import { parseSearchParams, toSearchParams, type SearchState } from '../../lib/searchParams';
+import { useFilterOptions } from './api/useFilterOptions';
+import { useWineSearch } from './api/useWineSearch';
+import { SearchView } from './SearchView';
+import { useSearchText } from './useSearchText';
 
-/*
- * PLASSHOLDER – eies av den som lager søkesiden.
- * Finnes bare så søket på forsiden har et sted å lande.
- * Les alltid tilstanden med parseSearchParams (samme parametere som forsiden lager).
- */
+/** Route component for `/sok`. Connects the URL and the data to the presentation. */
 export default function SearchPage() {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const state = parseSearchParams(params);
+  const { text, setText, submit } = useSearchText();
+  const result = useWineSearch(state);
+  const filters = useFilterOptions(state);
   useDocumentTitle(state.q ? `Søk: ${state.q}` : 'Utforsk viner');
 
+  // A new history entry for each choice, so the back button undoes the last filter.
+  const changeSearch = (changes: Partial<SearchState>) => {
+    setParams(toSearchParams({ ...state, ...changes }));
+  };
+
   return (
-    <div className="container" style={{ paddingBlock: 'var(--space-7)' }}>
-      <h1>{state.q ? `Søk etter «${state.q}»` : 'Utforsk viner'}</h1>
-      <p style={{ marginTop: 'var(--space-3)' }}>Søkesiden er under utvikling.</p>
-      <pre style={{ marginTop: 'var(--space-4)' }}>{JSON.stringify(state, null, 2)}</pre>
-    </div>
+    <SearchView
+      {...result}
+      query={state.q}
+      text={text}
+      onTextChange={setText}
+      onSubmit={submit}
+      state={state}
+      filterGroups={filters.groups}
+      filtersError={filters.error}
+      onChangeSearch={changeSearch}
+    />
   );
 }

@@ -11,7 +11,11 @@ export default defineConfig({
         target: 'http://localhost:3001',
         rewrite: () => '/',
       },
-      '/graphql': 'http://localhost:3001',
+      // BASE_URL is part of the path, so the frontend calls /project2/graphql.
+      '/project2/graphql': {
+        target: 'http://localhost:3001',
+        rewrite: () => '/graphql',
+      },
     },
   },
 });

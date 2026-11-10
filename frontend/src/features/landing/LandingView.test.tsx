@@ -1,13 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
+import { landingFixture } from '../../test/landingFixture';
 import { renderWithRouter } from '../../test/render';
-import { mockLandingData } from './api/mockLanding';
 import { LandingView } from './LandingView';
 
 const now = new Date('2026-10-30T12:00:00Z');
 
-function renderLoaded(data = mockLandingData) {
+function renderLoaded(data = landingFixture) {
   return renderWithRouter(<LandingView data={data} loading={false} error={undefined} now={now} />);
 }
 
@@ -29,7 +29,7 @@ describe('LandingView – innhold', () => {
   it('har ett h1 og seksjoner med h2', () => {
     renderLoaded();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    for (const name of ['Utforsk etter type', 'Medstudentenes favoritter', 'Nylig dømt']) {
+    for (const name of ['Utforsk etter type', 'Best vurdert', 'Nylig dømt']) {
       expect(screen.getByRole('region', { name })).toBeInTheDocument();
     }
   });
@@ -52,7 +52,7 @@ describe('LandingView – innhold', () => {
     );
     expect(within(list).getByRole('link', { name: 'Italiensk rødvin' })).toHaveAttribute(
       'href',
-      '/sok?type=rodvin&land=Italia',
+      '/sok?type=rodvin&land=IT',
     );
   });
 
@@ -66,7 +66,7 @@ describe('LandingView – innhold', () => {
 
   it('skjuler kategorier uten viner', () => {
     renderLoaded({
-      ...mockLandingData,
+      ...landingFixture,
       categories: [
         { type: 'RED', count: 10 },
         { type: 'FORTIFIED', count: 0 },
@@ -78,7 +78,7 @@ describe('LandingView – innhold', () => {
 
   it('viser seks favoritter som vinkort', () => {
     renderLoaded();
-    const region = screen.getByRole('region', { name: 'Medstudentenes favoritter' });
+    const region = screen.getByRole('region', { name: 'Best vurdert' });
     expect(within(region).getAllByRole('article')).toHaveLength(6);
     expect(within(region).getByRole('link', { name: 'Se hele topplisten' })).toHaveAttribute(
       'href',
@@ -103,14 +103,14 @@ describe('LandingView – innhold', () => {
   it('viser nøkkeltall', () => {
     renderLoaded();
     expect(screen.getByText('viner å utforske')).toBeInTheDocument();
-    expect(screen.getByText('dommer fra studenter')).toBeInTheDocument();
+    expect(screen.getByText('land representert')).toBeInTheDocument();
   });
 });
 
 describe('LandingView – tilstander', () => {
   it('viser lastetilstand i en live-region, men hero og søk med én gang', () => {
     renderWithRouter(<LandingView data={undefined} loading error={undefined} />);
-    expect(screen.getByRole('status')).toHaveTextContent('Laster favoritter og nye dommer');
+    expect(screen.getByRole('status')).toHaveTextContent('Laster viner');
     expect(
       screen.getByRole('searchbox', { name: 'Hva har du lyst til å smake?' }),
     ).toBeInTheDocument();
@@ -127,15 +127,24 @@ describe('LandingView – tilstander', () => {
         refetch={refetch}
       />,
     );
-    expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke hentet favorittene');
+    expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke hentet vinene');
     await user.click(screen.getByRole('button', { name: 'Prøv igjen' }));
     expect(refetch).toHaveBeenCalledOnce();
   });
 
-  it('har tomtilstander når det ikke finnes data ennå', () => {
-    renderLoaded({ ...mockLandingData, topRated: [], recentReviews: [] });
-    expect(screen.getByText('Ingen viner har fått nok dommer ennå.')).toBeInTheDocument();
-    expect(screen.getByText('Ingen har gitt en dom ennå. Bli den første!')).toBeInTheDocument();
+  it('har tomtilstand når det ikke finnes viner', () => {
+    renderLoaded({ ...landingFixture, topRated: [] });
+    expect(screen.getByText('Vi fant ingen viner å vise akkurat nå.')).toBeInTheDocument();
+  });
+
+  it('skjuler «Nylig dømt» når det ikke finnes dommer', () => {
+    renderLoaded({ ...landingFixture, recentReviews: [] });
+    expect(screen.queryByRole('region', { name: 'Nylig dømt' })).not.toBeInTheDocument();
+  });
+
+  it('viser ikke skjelett for «Nylig dømt» mens data lastes', () => {
+    renderWithRouter(<LandingView data={undefined} loading error={undefined} />);
+    expect(screen.queryByRole('region', { name: 'Nylig dømt' })).not.toBeInTheDocument();
   });
 });
 

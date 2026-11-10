@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { buildWinesQuery, decodeCursor, encodeCursor, MAX_PAGE_SIZE } from './wine-query';
+import {
+    buildFilterOptionsQueries,
+    buildWinesQuery,
+    decodeCursor,
+    encodeCursor,
+    MAX_FACET_VALUES,
+    MAX_PAGE_SIZE,
+} from './wine-query';
 
 describe('buildWinesQuery', () => {
     it('returns all wines sorted by top rating when there are no arguments', () => {
@@ -47,6 +54,62 @@ describe('buildWinesQuery', () => {
     it('fetches one extra row to know if there is a next page', () => {
     const query = buildWinesQuery({ first: 10, after: encodeCursor(20) });
     expect(query.listParams.slice(-2)).toEqual([11, 20]);
+    });
+});
+
+describe('buildFilterOptionsQueries', () => {
+    const args = {
+    search: 'pinot',
+    filter: {
+        types: ['Red'],
+        countryCodes: ['FR'],
+        grapes: ['Merlot'],
+        harmonize: ['Beef'],
+        minRating: 4,
+    },
+    };
+
+    it('counts all wines when there is no search or filter', () => {
+    const { types } = buildFilterOptionsQueries({});
+    expect(types.sql).not.toContain('WHERE');
+    expect(types.params).toEqual([]);
+    });
+
+    it('leaves out its own filter, so the other values in the group still have a count', () => {
+    const { types, countries, grapes, harmonize } = buildFilterOptionsQueries(args);
+    expect(types.params).toEqual(['%pinot%', ['FR'], ['Merlot'], ['Beef'], 4]);
+    expect(countries.params).toEqual(['%pinot%', ['Red'], ['Merlot'], ['Beef'], 4]);
+    expect(grapes.params).toEqual(['%pinot%', ['Red'], ['FR'], ['Beef'], 4]);
+    expect(harmonize.params).toEqual(['%pinot%', ['Red'], ['FR'], ['Merlot'], 4]);
+    });
+
+    it('keeps the search and the other filters', () => {
+    const { types } = buildFilterOptionsQueries(args);
+    expect(types.sql).toContain('search_text ILIKE $1');
+    expect(types.sql).toContain('country_code = ANY($2)');
+    expect(types.sql).not.toContain('type = ANY');
+    });
+
+    it('leaves out wines without a country', () => {
+    expect(buildFilterOptionsQueries({}).countries.sql).toContain('WHERE country_code IS NOT NULL');
+    expect(buildFilterOptionsQueries(args).countries.sql).toContain('AND country_code IS NOT NULL');
+    });
+
+    it('splits the lists of grapes and food into one row per value', () => {
+    const { grapes, harmonize } = buildFilterOptionsQueries({});
+    expect(grapes.sql).toContain('unnest(grapes)');
+    expect(harmonize.sql).toContain('unnest(harmonize)');
+    });
+
+    it('limits the number of grapes and food values, since there can be thousands', () => {
+    const { grapes, harmonize } = buildFilterOptionsQueries({});
+    expect(grapes.sql).toContain(`LIMIT ${MAX_FACET_VALUES}`);
+    expect(harmonize.sql).toContain(`LIMIT ${MAX_FACET_VALUES}`);
+    });
+
+    it('never puts the search text in the SQL itself', () => {
+    const { grapes } = buildFilterOptionsQueries({ search: "'; DROP TABLE wine; --" });
+    expect(grapes.sql).not.toContain('DROP TABLE');
     });
 });
 

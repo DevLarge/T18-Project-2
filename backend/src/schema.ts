@@ -68,6 +68,10 @@ export const typeDefs = `#graphql
     type FilterOptions {
     types: [FilterOption!]!
     countries: [FilterOption!]!
+    "The most common grapes."
+    grapes: [FilterOption!]!
+    "The most common food pairings."
+    harmonize: [FilterOption!]!
     }
 
     type Query {
@@ -82,7 +86,7 @@ export const typeDefs = `#graphql
 
     wine(id: ID!): Wine
 
-    "Values for the filter panel, with the number of wines for each value."
-    filterOptions: FilterOptions!
+    "Values for the filter panel. The counts follow the search and the filters in the other groups."
+    filterOptions(search: String, filter: WineFilter): FilterOptions!
     }
 `;

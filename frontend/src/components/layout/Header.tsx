@@ -4,7 +4,7 @@ import { LogoMark } from './Logo';
 import styles from './Header.module.css';
 
 interface HeaderProps {
-  /** Forsiden har et stort søkefelt i hero, så headersøket skjules der. */
+  /** Forsiden og søkesiden har egne store søkefelt, så headersøket skjules der. */
   showSearch?: boolean;
 }
 
