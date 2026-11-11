@@ -2,7 +2,7 @@
 import { GraphQLError } from 'graphql';
 
 export const MIN_RATING = 1;
-export const MAX_RATING = 6; // Die roll. Change together with the CHECK in the review migration.
+export const MAX_RATING = 5; // Die roll. Change together with the CHECK in the review migration.
 export const MAX_COMMENT_LENGTH = 500;
 
 export interface ReviewInput {

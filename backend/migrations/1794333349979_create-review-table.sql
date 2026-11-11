@@ -12,7 +12,7 @@ CREATE TABLE review (
     id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     wine_id    integer NOT NULL REFERENCES wine (id) ON DELETE CASCADE,
     student_id integer NOT NULL REFERENCES student (id) ON DELETE CASCADE,
-    rating     smallint NOT NULL CHECK (rating BETWEEN 1 AND 6),   -- die roll
+    rating     smallint NOT NULL CHECK (rating BETWEEN 1 AND 5),
     comment    text CHECK (char_length(comment) <= 500),
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),

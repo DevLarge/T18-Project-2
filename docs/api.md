@@ -88,7 +88,7 @@ mutation DeleteReview($wineId: ID!, $userId: ID!) {
 }
 ```
 
-Invalid input (a rating outside 1–6, a too long comment, an unknown wine) gives an error
+Invalid input (a rating outside 1–5, a too long comment, an unknown wine) gives an error
 with the code `BAD_USER_INPUT` and a message that can be shown to the user.
 `first` is limited to 50.
 
