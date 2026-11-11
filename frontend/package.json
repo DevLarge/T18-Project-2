@@ -13,7 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "node scripts/coverage.mjs",
     "typecheck": "tsc -b --noEmit",
     "e2e": "playwright test"
   },

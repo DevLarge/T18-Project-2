@@ -1,0 +1,11 @@
+{
+  "name": "kork-og-krone",
+  "private": true,
+  "description": "Repository-level scripts. The app lives in frontend/ and backend/.",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "node scripts/check.mjs"
+  }
+}
