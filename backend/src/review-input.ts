@@ -56,8 +56,7 @@ export function validateReviewInput(input: ReviewInput): ValidReview {
     };
 }
 
-/** A stable display name made from the anonymous ID, e.g. "Student #4821". The ID itself is never shown. */
-export function authorName(userId: string): string {
-    const number = (parseInt(userId.replace(/-/g, '').slice(0, 8), 16) % 9000) + 1000;
-    return `Student #${number}`;
+/** The display name, e.g. "Student #4821". Built from the student number, so it is unique. The UUID is never shown. */
+export function authorName(studentId: number): string {
+    return `Student #${studentId}`;
 }

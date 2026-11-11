@@ -59,7 +59,7 @@ During development, Vite forwards `/graphql` to the backend. On the VM, Apache f
 A review is a die roll from 1 to 6 and an optional comment (max 500 characters).
 There is no login yet, so the frontend creates a random UUID once (`crypto.randomUUID()`),
 stores it in localStorage and sends it as `userId`. Treat it like a password: the API never
-returns it, and reviews are shown with a display name such as "Student #8086".
+returns it, reviews are shown with a display name such as "Student #12". Every student gets their own number the first time they save a review, so two students never share a name.
 
 Each user has one review per wine. Saving again replaces the old review, including the comment.
 
@@ -91,3 +91,5 @@ mutation DeleteReview($wineId: ID!, $userId: ID!) {
 Invalid input (a rating outside 1–6, a too long comment, an unknown wine) gives an error
 with the code `BAD_USER_INPUT` and a message that can be shown to the user.
 `first` is limited to 50.
+
+`studentRating`, `reviews` and `Review.wine` are loaded in batches with DataLoader, so a page of wines runs one query per field instead of one per wine.

@@ -56,13 +56,11 @@ describe('validateReviewInput', () => {
 });
 
 describe('authorName', () => {
-    it('gives the same name for the same user', () => {
-        expect(authorName(USER_ID)).toBe(authorName(USER_ID));
+    it('shows the student number', () => {
+        expect(authorName(4821)).toBe('Student #4821');
     });
 
-    it('looks like "Student #" and four digits, and never shows the ID', () => {
-        const name = authorName(USER_ID);
-        expect(name).toMatch(/^Student #\d{4}$/);
-        expect(name).not.toContain(USER_ID.slice(0, 8));
+    it('gives different students different names', () => {
+        expect(authorName(1)).not.toBe(authorName(2));
     });
 });
