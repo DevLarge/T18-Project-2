@@ -25,26 +25,6 @@ Run from the repository root:
 - The output ends with a summary, the coverage numbers and a link to the report.
 - Coverage report: `frontend/coverage/index.html`. 100 % green, 80–99 % yellow, 1–79 % orange, 0 % red.
 
-## CI
-
-`.github/workflows/check.yml` runs `npm run check` on every pull request and push to `main`, and uploads the coverage report.
-
-git.ntnu.no has no shared runners, so it needs a self-hosted runner on the VM with the label `t18`. One-time setup (needs repo admin):
-
-1. git.ntnu.no: **Settings → Actions → Runners → New self-hosted runner** (Linux x64).
-2. On the VM, as a user without sudo, so PR code can't change the server:
-
-   ```bash
-   sudo adduser --disabled-password --gecos "" github-runner
-   sudo -iu github-runner
-   # download commands from the runner page, then:
-   ./config.sh --url https://git.ntnu.no/IT2810-H26/T18-Project-2 --token <TOKEN> --name it2810-18 --labels t18
-   exit
-   cd /home/github-runner/actions-runner && sudo ./svc.sh install github-runner && sudo ./svc.sh start
-   ```
-
-3. The runner shows «Idle» under **Settings → Actions → Runners**. Until then, runs wait as «Queued».
-
 ## Conventions
 
 - **Language:** English in code, commits, PRs and docs. Norwegian (bokmål) in everything users see.
