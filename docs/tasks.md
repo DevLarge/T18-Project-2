@@ -1,47 +1,56 @@
 # Tasks
 
-Kork & Krone will help students search Vinmonopolet products and compare drinks.
-The product catalog will come from a one-time API import into our own PostgreSQL database.
-The application will then read product data through our backend.
+Kork & Krone lets students search wines, compare their own die rolls with what the wine community thinks,
+and keep a list of wines they want to try.
+The catalog comes from the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset, imported into our own PostgreSQL database.
+The frontend reads it through our GraphQL backend.
 
-The planned stack is React/TypeScript with Vite, Apollo Client, GraphQL, Node.js,
-and PostgreSQL. The current backend uses JavaScript, Express, and `pg`.
+We first planned to use Vinmonopolet's product data, but the API gave too little data.
+See the [API documentation](api.md) for why we switched.
+
+The stack is React/TypeScript with Vite and Apollo Client, and a Node.js/TypeScript backend with
+Apollo Server and PostgreSQL.
 
 ## Catalog
 
-- [ ] Import product data from Vinmonopolet into PostgreSQL.
-- [ ] Add a GraphQL API and Apollo Client.
-- [ ] Add search results and a product page with details and reviews.
-- [ ] Support case-insensitive searches for words and product names.
-- [ ] Debounce search requests and avoid repeated requests.
-- [ ] Return a limited number of results with offset or cursor pagination.
-- [ ] Cache results so users can move between pages efficiently.
-- [ ] Filter search results by categories and ranges.
-- [ ] Show available result counts for each category and avoid filters that produce empty results.
-- [ ] Keep pagination consistent with search and filters.
-- [ ] Sort the complete result set by price, name, alcohol percentage, and other relevant fields.
-- [ ] Perform search, filtering, sorting, and pagination in the backend/database.
-- [ ] Support searches across millions of rows without loading all rows into the frontend.
+- [x] Import the X-Wines dataset into PostgreSQL.
+- [x] Add a GraphQL API and Apollo Client.
+- [x] Add search results and a wine page with details.
+- [x] Support case-insensitive searches for words and wine names.
+- [x] Debounce search requests and avoid repeated requests.
+- [x] Return a limited number of results at a time, with "load more".
+- [x] Cache results so users can move between pages efficiently.
+- [x] Filter search results by categories and ranges.
+- [x] Show result counts for each filter value.
+- [x] Keep pagination consistent with search and filters.
+- [x] Sort the complete result set by rating, name and alcohol percentage.
+- [x] Perform search, filtering, sorting and pagination in the backend/database.
+- [ ] Test with the Full dataset (100 000 wines, 21 million ratings) to show that it scales.
 
 ## Reviews and usability
 
-- [ ] Let users submit reviews or ratings through the backend.
-- [ ] Store submissions persistently and show updated results in the frontend.
-- [ ] Keep search, filter, and sorting choices after a page reload.
-- [ ] Make the interface accessible.
-- [ ] Limit unnecessary requests and resource use.
+- [x] Let users submit reviews through the backend (die roll 1–6 and an optional comment).
+- [x] Store reviews persistently in the database.
+- [ ] Show reviews and the student average in the frontend, updated right after saving.
+- [x] Keep search, filter and sorting choices after a page reload.
+- [x] Make the interface accessible (WCAG 2.1 AA).
+- [x] Limit unnecessary requests and resource use.
 
 ## Optional ideas
 
-- Alcohol per krone (APK), calculated from price, volume, and alcohol percentage.
-- Semantic search.
+- A "Har prøvd" list for wines the user has tasted, next to the "Vil prøve" list.
+- Search suggestions while typing.
 
 ## Sketches
 
-Product page with reviews:
+These are early drafts from before we switched to X-Wines, so they show Vinmonopolet prices, beer and spirits,
+and a different colour scheme. The app has since got its own design, but the layout of the search results
+and the wine page still follows them.
 
-![Product page with reviews](../Produktside%20med%20anmeldelser.png)
+Wine page with reviews:
+
+![Wine page with reviews](sketches/product-page.png)
 
 Search results:
 
-![Search results](../S%C3%B8keresultat.png)
+![Search results](sketches/search-results.png)
