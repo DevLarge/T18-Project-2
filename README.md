@@ -262,7 +262,7 @@ Vitest enforces a minimum of 80 % for lines, functions and statements and 75 % f
 We will add the missing tests before raising the limits further, and we do not lower the limits to make the run pass.
 
 We leave out `main.tsx`, test files, test helpers and mock data, because they contain no application logic.
-Run `npm run test:coverage` in `frontend/` to see the full report.
+Run `npm run test:coverage` in `frontend/` to see the full report. It prints a link to an HTML report in `frontend/coverage/`, coloured green at 100 %, yellow from 80 %, orange below 80 % and red at 0 %.
 
 ### Run the tests
 
@@ -282,7 +282,7 @@ npm test
 - One issue per task and one branch per issue. Changes go through a pull request.
 - Make tests and preferably update documentation as you go.
 - Another group member must review every pull request (`.github/CODEOWNERS`).
-- Before a pull request, run lint, Prettier, type checking, tests and build. See [workflow](docs/workflow.md).
+- Before a pull request, run `npm run check` from the repository root. It runs Prettier, ESLint, type checking, tests with coverage and the build, and links to the coverage report. See [workflow](docs/workflow.md).
 
 ### Tools
 

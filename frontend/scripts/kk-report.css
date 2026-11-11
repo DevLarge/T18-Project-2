@@ -1,0 +1,337 @@
+/*
+ * Overrides for Istanbul's coverage report (loaded after base.css).
+ * Levels set by coverage-report.mjs: full 100 %, partial 80–99 %, low 1–79 %, none 0 %.
+ */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --text: #1f2328;
+  --muted: #656d76;
+  --border: #d8dee4;
+  --link: #0969da;
+  --brand: #6b1d2f;
+
+  --full: #1a7f37;
+  --full-bar: #2da44e;
+  --full-bg: #dafbe1;
+  --partial: #7d5800;
+  --partial-bar: #d4a72c;
+  --partial-bg: #fff8c5;
+  --low: #a14000;
+  --low-bar: #e16f24;
+  --low-bg: #ffead6;
+  --none: #c21c2c;
+  --none-bar: #cf222e;
+  --none-bg: #ffebe9;
+
+  --line-hit: #dafbe1;
+  --line-miss: #ffd7d5;
+  --code-bg: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --text: #e6edf3;
+    --muted: #8d96a0;
+    --border: #30363d;
+    --link: #4493f8;
+    --brand: #c9506b;
+
+    --full: #3fb950;
+    --full-bg: rgba(46, 160, 67, 0.18);
+    --partial: #d29922;
+    --partial-bg: rgba(210, 153, 34, 0.18);
+    --low: #f0883e;
+    --low-bg: rgba(240, 136, 62, 0.18);
+    --none: #ff7b72;
+    --none-bg: rgba(248, 81, 73, 0.2);
+
+    --line-hit: rgba(46, 160, 67, 0.25);
+    --line-miss: rgba(248, 81, 73, 0.35);
+    --code-bg: #0d1117;
+  }
+}
+
+/* Page */
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+}
+.wrapper {
+  max-width: 1200px;
+  margin: 0 auto;
+  min-height: auto;
+  height: auto;
+}
+.pad1 {
+  padding: 24px 24px 12px;
+}
+a {
+  color: var(--link);
+}
+.quiet,
+.quiet a {
+  color: var(--muted);
+}
+h1 {
+  font-size: 22px;
+  font-weight: 650;
+  margin-bottom: 16px;
+  padding-left: 12px;
+  border-left: 4px solid var(--brand);
+}
+h1 a {
+  color: var(--link);
+}
+
+/* Metric tiles at the top */
+.clearfix {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.clearfix::after {
+  display: none;
+}
+.kk-metric {
+  float: none;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: baseline;
+  min-width: 170px;
+  margin: 0;
+  padding: 12px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--level-bar);
+  border-radius: 10px;
+}
+.kk-metric .strong {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--level-text);
+}
+.kk-metric .quiet {
+  color: var(--text);
+  font-weight: 600;
+}
+.kk-metric .fraction {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* Level colours, shared by tiles, table cells, bars and the status line */
+.kk-full {
+  --level-text: var(--full);
+  --level-bar: var(--full-bar, var(--full));
+  --level-bg: var(--full-bg);
+}
+.kk-partial {
+  --level-text: var(--partial);
+  --level-bar: var(--partial-bar, var(--partial));
+  --level-bg: var(--partial-bg);
+}
+.kk-low {
+  --level-text: var(--low);
+  --level-bar: var(--low-bar, var(--low));
+  --level-bg: var(--low-bg);
+}
+.kk-none {
+  --level-text: var(--none);
+  --level-bar: var(--none-bar, var(--none));
+  --level-bg: var(--none-bg);
+}
+
+.status-line {
+  height: 4px;
+  margin: 0 24px;
+  border-radius: 2px;
+  background: var(--level-bar);
+}
+
+/* Summary table: scrolls sideways on narrow windows instead of being cut off */
+.pad1:has(> .coverage-summary) {
+  overflow-x: auto;
+}
+.coverage-summary {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.coverage-summary th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.coverage-summary td {
+  padding: 8px 12px;
+  border-top: 1px solid var(--border);
+  border-right: 0;
+}
+.coverage-summary tbody tr:first-child td {
+  border-top: 0;
+}
+.coverage-summary tbody tr:hover td {
+  filter: brightness(0.97);
+}
+.coverage-summary td.file a {
+  font-weight: 600;
+}
+.coverage-summary td.pct {
+  font-weight: 700;
+  text-align: right;
+}
+.coverage-summary td.pct,
+.coverage-summary td.abs {
+  color: var(--level-text);
+  background: var(--level-bg);
+}
+.coverage-summary td.abs {
+  color: var(--muted);
+  font-size: 12px;
+}
+.coverage-summary td.file,
+.coverage-summary td.pic {
+  background: var(--surface);
+}
+.coverage-summary .sorter {
+  filter: grayscale(1) opacity(0.6);
+}
+
+/* Bars */
+td.pic .chart {
+  width: 120px;
+  height: 8px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--border);
+}
+.chart .cover-fill {
+  height: 8px;
+  border: 0;
+  background: var(--level-bar);
+}
+.chart .cover-empty {
+  height: 8px;
+  background: transparent;
+}
+
+/* Search box above the table */
+#fileSearch {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Source view */
+table.coverage {
+  width: 100%;
+  margin-top: 16px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+table.coverage td {
+  color: var(--text);
+}
+table.coverage td.line-count,
+table.coverage td.line-coverage {
+  color: var(--muted);
+  background: var(--surface);
+}
+.cline-yes {
+  background: var(--line-hit);
+}
+.cline-no {
+  background: var(--line-miss);
+}
+span.cline-neutral {
+  background: transparent;
+}
+.cstat-no,
+.fstat-no,
+.cbranch-no {
+  background: var(--line-miss);
+  border-radius: 2px;
+}
+.missing-if-branch,
+.skip-if-branch {
+  border-radius: 3px;
+}
+pre.prettyprint {
+  border: 0 !important;
+  padding: 0 8px !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pln,
+  .pun,
+  .opn,
+  .clo {
+    color: #e6edf3;
+  }
+  .str,
+  .atv {
+    color: #a5d6ff;
+  }
+  .kwd,
+  .tag {
+    color: #ff7b72;
+  }
+  .com {
+    color: #8b949e;
+  }
+  .typ,
+  .atn,
+  .dec,
+  .var {
+    color: #ffa657;
+  }
+  .lit {
+    color: #79c0ff;
+  }
+  .fun {
+    color: #d2a8ff;
+  }
+}
+
+/* Footer */
+.footer {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px 24px 32px;
+  color: var(--muted);
+  background: transparent;
+}
+.push {
+  display: none;
+}
