@@ -1,6 +1,6 @@
 # Kork & Krone
 
-**Last updated:** 7 November 2026
+**Last updated:** 10. November 2026
 **Submission:** 3 (first complete prototype, beta)
 **Status:** In progress. See [Status for submission 3](#status-for-submission-3).
 
@@ -52,8 +52,8 @@ Submission 3 should be the first complete prototype, with search, browsing, sort
 | Filtering and sorting in the user interface | Done | Filter panel, active filters and sorting on `/sok`. Needs the new backend on the VM |
 | Wine detail page | Done | Facts, food pairing and rating at `/vin/:id`. Student reviews are added with the reviews feature |
 | Student reviews (stored in the database) | Planned | |
-| Larger dataset on the VM | Planned | |
-| Continuous integration (CI) | Not yet started | |
+| Larger dataset on the VM | Done | |
+| Continuous integration (CI) | Not yet started | Slim version: 1 007 wines and 150 000 ratings |
 
 <!--
 Update the backend row when it runs on the VM: "Done. Try it in Apollo Sandbox at /project2/graphql".
@@ -160,8 +160,11 @@ We use the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset. It is re
 | Slim | 1 007 | 150 000 | Planned for the VM |
 | Full | 100 646 | about 21 million | Planned for load testing and to show that the solution scales |
 
-The VM and local development currently use the Test version. We plan to load Slim on the VM, because it gives
-enough wines to make search, filters and pagination meaningful, and it imports quickly.
+Local development uses the Test version. The VM uses the Slim version, because it gives
+enough wines to make search, filters and pagination meaningful, and it imports in a few seconds.
+The Slim files are not in the repository. Download them from
+[Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version) and see the
+[VM guide](docs/vm.md) for how to load them.
 
 We plan to use Full locally to show that the solution scales. Search, filtering, sorting and pagination run in
 PostgreSQL with indexes (a trigram index for text search and B-tree and GIN indexes for sorting and filters),
@@ -343,13 +346,14 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 3. [x] Filter panel with counts from `filterOptions`, and sorting. All choices stored in the URL.
 4. [x] Connect the landing page to the backend.
 5. [x] Wine detail page.
-6. [ ] Start the backend on the VM and load the dataset.
+6. [x] Start the backend on the VM and load the dataset.
 
 ### Then: towards the next submission
 
 - [ ] Student reviews: GraphQL mutation, database table, validation, and the new rating shown at once.
 - [ ] Wishlist stored in the backend.
-- [ ] Larger dataset on the VM, and a load test with the full dataset.
+- [x] Larger dataset on the VM.
+- [ ] Load test with the Full dataset.
 - [ ] CI, an enforced coverage threshold, and eslint-plugin-jsx-a11y.
 - [ ] Measure sustainability and fill in the budget table.
 - [ ] Screen reader test and a written reflection on the use of AI.
