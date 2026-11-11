@@ -77,7 +77,7 @@ cd T18-Project-2
 npm ci --prefix backend
 npm ci --prefix frontend
 cp backend/.env.example backend/.env    # then set your database password
-npm run db:schema --prefix backend
+npm run db:migrate --prefix backend
 npm run db:seed:test --prefix backend
 ```
 

@@ -1,3 +1,4 @@
+-- Up Migration
 -- Database schema for the X-Wines catalog. Safe to run more than once.
 
 -- pg_trgm makes ILIKE '%text%' searches fast, also with many rows.
@@ -42,3 +43,6 @@ CREATE TABLE IF NOT EXISTS community_rating (
 );
 
 CREATE INDEX IF NOT EXISTS community_rating_wine ON community_rating (wine_id);
+-- Down Migration
+DROP TABLE IF EXISTS community_rating;
+DROP TABLE IF EXISTS wine;

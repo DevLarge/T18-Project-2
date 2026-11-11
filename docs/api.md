@@ -8,12 +8,12 @@ in a browser to try queries in Apollo Sandbox.
 
 The catalog uses the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset (CC0).
 `backend/data/xwines-test` holds the Test version (100 wines, 1000 ratings) for local
-development and tests. The tables are defined in `backend/sql/schema.sql`.
+development and tests. The tables are defined in the migrations in `backend/migrations/`.
 
 From `backend/`:
 
 ```bash
-npm run db:schema      # create tables and indexes (safe to run again)
+npm run db:migrate      # create tables and indexes (safe to run again)
 npm run db:seed:test   # load the Test version (safe to run again)
 ```
 
