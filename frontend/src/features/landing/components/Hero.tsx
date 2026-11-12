@@ -16,7 +16,7 @@ export function Hero() {
           </h1>
           <p className={styles.lead}>
             Kork &amp; Krone samler over 100 000 viner med vurderinger fra et stort vinfellesskap –
-            og dommene fra studenter som deg. Søk, se hva andre mener, og gi din egen terning.
+            og dommene fra studenter som deg. Søk, se hva andre mener, og gi din egen dom.
           </p>
 
           <div className={styles.search}>
