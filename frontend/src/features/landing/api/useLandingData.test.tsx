@@ -34,6 +34,7 @@ const result = {
       types: [{ __typename: 'FilterOption', value: 'White', count: 1 }],
       countries: [{ __typename: 'FilterOption', value: 'DE' }],
     },
+    recentReviews: [],
   },
 };
 

@@ -31,5 +31,17 @@ export const LANDING_QUERY = gql`
         value
       }
     }
+    recentReviews(first: 5) {
+      id
+      rating
+      comment
+      author
+      createdAt
+      wine {
+        id
+        name
+        type
+      }
+    }
   }
 `;

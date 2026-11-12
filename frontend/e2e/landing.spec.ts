@@ -30,6 +30,7 @@ const landingResponse = {
       types: [{ __typename: 'FilterOption', value: 'Red', count: 100 }],
       countries: [{ __typename: 'FilterOption', value: 'FR' }],
     },
+    recentReviews: [],
   },
 };
 

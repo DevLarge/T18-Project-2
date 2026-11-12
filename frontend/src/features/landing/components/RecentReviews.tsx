@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
-import { DiceFace } from '../../../components/ui/DiceFace';
-import { formatRelativeTime } from '../../../lib/format';
+import { Stars } from '../../../components/ui/Stars';import { formatRelativeTime } from '../../../lib/format';
 import type { ReviewPreview } from '../../../lib/types';
 import { WINE_TYPES } from '../../../lib/wineTypes';
 import styles from './RecentReviews.module.css';
@@ -22,7 +21,7 @@ export function RecentReviews({ reviews, now }: RecentReviewsProps) {
       {reviews.map((review) => (
         <li key={review.id} className={styles.item}>
           <article className={styles.review} aria-labelledby={`review-${review.id}`}>
-            <DiceFace value={review.rating} size={40} />
+            <Stars value={review.rating} size={20} />
             <div className={styles.body}>
               <h3 id={`review-${review.id}`} className={styles.wine}>
                 <Link to={`/vin/${review.wine.id}`}>{review.wine.name}</Link>
