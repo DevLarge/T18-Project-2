@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { createMemoryUserStore } from '../test/memory-user-store';
+import { createAuthService, type AuthServiceOptions } from './auth-service';
+import { createAttemptLimiter } from './rate-limit';
+import { hashSessionToken } from './session-token';
+
+const FAST = { N: 1024, r: 8, p: 1 };
+const CREDENTIALS = { username: 'Kari', password: 'langt-nok-passord' };
+
+function setup(options: AuthServiceOptions = {}) {
+    let time = new Date('2026-11-12T12:00:00Z');
+    const now = () => time;
+    const memory = createMemoryUserStore(now);
+    const service = createAuthService(memory.store, { scryptParams: FAST, now, ...options });
+    return { ...memory, service, advanceDays: (days: number) => (time = new Date(time.getTime() + days * 86_400_000)) };
+}
+
+/** The error code, so tests do not depend on the developer message. */
+async function codeOf(promise: Promise<unknown>) {
+    try {
+        await promise;
+    } catch (error) {
+        return (error as { extensions?: { code?: string } }).extensions?.code;
+    }
+    return undefined;
+}
+
+describe('register', () => {
+    it('creates a user with a generated id and a lowercase username', async () => {
+        const { service } = setup();
+        const { user } = await service.register(CREDENTIALS);
+        expect(user).toMatchObject({ id: expect.any(Number), username: 'kari' });
+    });
+
+    it('stores a hash, never the password', async () => {
+        const { service, users } = setup();
+        await service.register(CREDENTIALS);
+        expect(users[0].passwordHash).toMatch(/^scrypt\$/);
+        expect(users[0].passwordHash).not.toContain(CREDENTIALS.password);
+    });
+
+    it('does not return the password hash', async () => {
+        const { service } = setup();
+        const { user } = await service.register(CREDENTIALS);
+        expect(Object.keys(user).sort()).toEqual(['createdAt', 'id', 'username']);
+    });
+
+    it('logs the user in, and only the token hash is stored', async () => {
+        const { service, sessions } = setup();
+        const { user, session } = await service.register(CREDENTIALS);
+        expect(await service.userForToken(session.token)).toEqual(user);
+        expect([...sessions.keys()]).toEqual([hashSessionToken(session.token).toString('hex')]);
+    });
+
+    it('rejects a taken username, also with other casing', async () => {
+        const { service } = setup();
+        await service.register(CREDENTIALS);
+        expect(await codeOf(service.register({ ...CREDENTIALS, username: 'KARI' }))).toBe('USERNAME_TAKEN');
+    });
+
+    it('validates the input before anything is stored', async () => {
+        const { service, users } = setup();
+        expect(await codeOf(service.register({ username: 'k', password: 'kort' }))).toBe('BAD_USER_INPUT');
+        expect(users).toHaveLength(0);
+    });
+});
+
+describe('login', () => {
+    it('logs in with the right password, ignoring the casing of the username', async () => {
+        const { service } = setup();
+        const registered = await service.register(CREDENTIALS);
+        const { user } = await service.login({ ...CREDENTIALS, username: ' KARI ' });
+        expect(user).toEqual(registered.user);
+    });
+
+    it('gives the same error for a wrong password and an unknown username', async () => {
+        const { service } = setup();
+        await service.register(CREDENTIALS);
+        expect(await codeOf(service.login({ ...CREDENTIALS, password: 'feil-passord' }))).toBe('INVALID_CREDENTIALS');
+        expect(await codeOf(service.login({ ...CREDENTIALS, username: 'finnes_ikke' }))).toBe('INVALID_CREDENTIALS');
+    });
+
+    it('rejects a password that is too long without hashing it', async () => {
+        const { service } = setup();
+        await service.register(CREDENTIALS);
+        expect(await codeOf(service.login({ ...CREDENTIALS, password: 'a'.repeat(10_000) }))).toBe('INVALID_CREDENTIALS');
+    });
+
+    it('gives each login its own session', async () => {
+        const { service } = setup();
+        await service.register(CREDENTIALS);
+        const first = await service.login(CREDENTIALS);
+        const second = await service.login(CREDENTIALS);
+        expect(first.session.token).not.toBe(second.session.token);
+    });
+
+    it('pauses a username after too many failures, and the right password is also refused', async () => {
+        const loginLimiter = createAttemptLimiter({ maxAttempts: 2, windowMs: 60_000 });
+        const { service } = setup({ loginLimiter });
+        await service.register(CREDENTIALS);
+        await codeOf(service.login({ ...CREDENTIALS, password: 'feil-1-passord' }));
+        await codeOf(service.login({ ...CREDENTIALS, password: 'feil-2-passord' }));
+        expect(await codeOf(service.login(CREDENTIALS))).toBe('TOO_MANY_ATTEMPTS');
+    });
+
+    it('removes expired sessions', async () => {
+        const { service, sessions, advanceDays } = setup({ sessionDays: 1 });
+        await service.register(CREDENTIALS);
+        advanceDays(2);
+        await service.login(CREDENTIALS);
+        expect(sessions.size).toBe(1);
+    });
+});
+
+describe('sessions', () => {
+    it('stop working after logout', async () => {
+        const { service } = setup();
+        const { session } = await service.register(CREDENTIALS);
+        await service.logout(session.token);
+        expect(await service.userForToken(session.token)).toBeNull();
+    });
+
+    it('expire after the configured number of days', async () => {
+        const { service, advanceDays } = setup({ sessionDays: 30 });
+        const { session } = await service.register(CREDENTIALS);
+        advanceDays(29);
+        expect(await service.userForToken(session.token)).not.toBeNull();
+        advanceDays(2);
+        expect(await service.userForToken(session.token)).toBeNull();
+    });
+
+    it('ignore missing and malformed tokens', async () => {
+        const { service } = setup();
+        expect(await service.userForToken(undefined)).toBeNull();
+        expect(await service.userForToken('not-a-token')).toBeNull();
+        await expect(service.logout('not-a-token')).resolves.toBeUndefined();
+    });
+});
