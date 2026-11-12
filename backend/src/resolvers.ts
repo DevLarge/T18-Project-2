@@ -1,7 +1,8 @@
 // Resolvers: the functions that fetch data for each field in the schema.
 import { GraphQLError } from 'graphql';
 import { pool } from './db';
-import { type Context, type ReviewRow, type WineRow } from './loaders';
+import type { Context } from './context';
+import { type ReviewRow, type WineRow } from './loaders';
 import {
     authorName,
     validateReviewInput,

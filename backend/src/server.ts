@@ -1,8 +1,12 @@
 import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@as-integrations/express5';
 import express from 'express';
+import { createAuthService } from './auth/auth-service';
+import { authResolvers } from './auth/resolvers';
+import { authTypeDefs } from './auth/schema';
+import { createPgUserStore } from './auth/user-store';
+import { createContextFactory, type Context } from './context';
 import { pool } from './db';
-import { createLoaders, type Context } from './loaders';
 import { resolvers } from './resolvers';
 import { typeDefs } from './schema';
 
@@ -10,7 +14,12 @@ const PORT = Number(process.env.PORT ?? 3001);
 
 async function main() {
     const app = express();
-    const apollo = new ApolloServer<Context>({ typeDefs, resolvers });
+    // Each feature adds its own types and resolvers. Apollo merges the lists.
+    const apollo = new ApolloServer<Context>({
+        typeDefs: [typeDefs, authTypeDefs],
+        resolvers: [resolvers, authResolvers],
+    });
+    const createContext = createContextFactory(createAuthService(createPgUserStore(pool)));
     await apollo.start();
 
     // Database check, same as before: shows that the backend can reach PostgreSQL.
@@ -29,12 +38,10 @@ async function main() {
         }
     });
 
-    // Fresh loaders for every request, so batched data is never shared between requests.
-    app.use(
-        '/graphql',
-        express.json(),
-        expressMiddleware(apollo, { context: async () => ({ loaders: createLoaders() }) }),
-    );
+    // The context reads the session cookie and gets fresh loaders for every request (see context.ts).
+    // Apollo's CSRF protection is on by default: it rejects simple cross-site requests, and the
+    // SameSite=Lax cookie is not sent with cross-site POSTs. Together they protect the login cookie.
+    app.use('/graphql', express.json(), expressMiddleware(apollo, { context: createContext }));
 
     app.listen(PORT, () => {
         console.log(`Backend listening on http://localhost:${PORT}`);
