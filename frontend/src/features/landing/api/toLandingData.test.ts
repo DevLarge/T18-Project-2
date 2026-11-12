@@ -25,6 +25,7 @@ const query = (wines: ApiWine[] = [wine('1')]): LandingQueryData => ({
     ],
     countries: [{ value: 'FR' }, { value: 'IT' }],
   },
+  recentReviews: [],
 });
 
 describe('toLandingData', () => {
@@ -45,7 +46,20 @@ describe('toLandingData', () => {
     expect(topRated.map((w) => w.id)).toEqual(['1', '3']);
   });
 
-  it('has no recent reviews until the API supports them', () => {
-    expect(toLandingData(query()).recentReviews).toEqual([]);
+  it('maps recent reviews and leaves out wines with an unknown type', () => {
+    const review = (id: string, type: string) => ({
+      id,
+      rating: 4,
+      comment: null,
+      author: 'Student #1',
+      createdAt: '2026-11-12T10:00:00.000Z',
+      wine: { id: '1', name: 'Wine 1', type },
+    });
+    const { recentReviews } = toLandingData({
+      ...query(),
+      recentReviews: [review('a', 'Red'), review('b', 'Orange')],
+    });
+    expect(recentReviews.map((r) => r.id)).toEqual(['a']);
+    expect(recentReviews[0].wine.type).toBe('RED');
   });
 });

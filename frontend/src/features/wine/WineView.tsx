@@ -11,6 +11,7 @@ import { buildSearchUrl } from '../../lib/searchParams';
 import type { WineDetails } from '../../lib/types';
 import { WINE_TYPES, wineTypeToken } from '../../lib/wineTypes';
 import type { WineResult } from './api/useWine';
+import { StudentReviews } from './components/StudentReviews';
 import styles from './WineView.module.css';
 
 type WineViewProps = WineResult & { notFound: boolean };
@@ -142,6 +143,8 @@ function WineDetailsView({ wine }: { wine: WineDetails }) {
           </ul>
         </section>
       )}
+
+      <StudentReviews wineId={wine.id} />
     </article>
   );
 }

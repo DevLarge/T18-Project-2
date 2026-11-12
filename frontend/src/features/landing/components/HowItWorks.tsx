@@ -11,7 +11,7 @@ const STEPS = [
   },
   {
     title: 'Gi din dom',
-    text: 'Trill terningen fra 1 til 5, skriv en kort kommentar og hjelp neste student.',
+    text: 'Gi vinen 1 til 5 stjerner, skriv en kort kommentar og hjelp neste student.',
   },
 ];
 

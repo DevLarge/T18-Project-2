@@ -1,0 +1,104 @@
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.legend {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+.stars {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.option:hover {
+  background: var(--color-surface-muted);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The radio button is invisible but still focusable and readable. The die face is what you see. */
+.option {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: var(--tap-target);
+  min-height: var(--tap-target);
+  padding: var(--space-1);
+  border: 2px solid transparent;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.option:has(.radio:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.comment {
+  width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  resize: vertical;
+}
+
+.count {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.primary,
+.secondary {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-5);
+  border: 2px solid var(--color-link);
+  border-radius: var(--radius-pill);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.primary {
+  background: var(--color-link);
+  color: var(--color-surface, #fff);
+}
+
+.secondary {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.primary:disabled,
+.secondary:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}

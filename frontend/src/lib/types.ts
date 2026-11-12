@@ -42,7 +42,7 @@ export interface WineDetails extends WineSummary {
 
 export interface ReviewPreview {
   id: string;
-  /** Terningkast 1–5 (samme skala som X-Wines, så snittene kan sammenlignes). */
+  /** Stjerner 1–5 (samme skala som X-Wines, så snittene kan sammenlignes). */
   rating: number;
   comment: string | null;
   /** Visningsnavn, f.eks. «Student #4821». Ingen personopplysninger. */

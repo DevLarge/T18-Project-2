@@ -80,7 +80,7 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
             <Section
               id="recent"
               title="Nylig dømt"
-              description="De siste terningkastene fra studenter på Kork & Krone."
+              description="De siste dommene fra studenter på Kork & Krone."
             >
               <RecentReviews reviews={data.recentReviews} now={now} />
             </Section>

@@ -86,13 +86,13 @@ describe('LandingView – innhold', () => {
     );
   });
 
-  it('viser nye dommer med terningkast, kommentar og tidspunkt', () => {
+  it('viser nye dommer med stjerner, kommentar og tidspunkt', () => {
     renderLoaded();
     const region = screen.getByRole('region', { name: 'Nylig dømt' });
     const items = within(region).getAllByRole('listitem');
     expect(items).toHaveLength(5);
     const first = items[0];
-    expect(within(first).getByText('Terningkast 5 av 5')).toBeInTheDocument();
+    expect(within(first).getByText('5 av 5 stjerner')).toBeInTheDocument();
     expect(within(first).getByRole('link', { name: 'Chianti Classico Riserva' })).toHaveAttribute(
       'href',
       '/vin/111427',

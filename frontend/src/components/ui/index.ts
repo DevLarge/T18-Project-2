@@ -1,6 +1,6 @@
 export { Bottle } from './Bottle';
 export { ChipLink } from './Chip';
-export { DiceFace } from './DiceFace';
+export { StarIcon, Stars } from './Stars';
 export { ErrorNotice } from './ErrorNotice';
 export { HeartIcon } from './HeartIcon';
 export { SearchForm } from './SearchForm';

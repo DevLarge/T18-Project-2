@@ -86,7 +86,7 @@ export const typeDefs = `#graphql
 
     type Review {
     id: ID!
-    "Rating 0 to 5."
+    "Rating 1 to 5."
     rating: Int!
     comment: String
     "Display name such as 'Student #4821'. The user ID is never shown."
