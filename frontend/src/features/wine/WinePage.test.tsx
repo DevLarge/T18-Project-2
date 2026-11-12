@@ -5,8 +5,10 @@ import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { axe } from 'vitest-axe';
+import { USER_ID_KEY } from '../../hooks/useUserId';
 import { createApolloCache } from '../../lib/apollo';
 import { LocationProbe } from '../../test/LocationProbe';
+import { WINE_REVIEWS_QUERY } from './api/reviewQueries';
 import { WINE_QUERY } from './api/wineQuery';
 import WinePage from './WinePage';
 
@@ -44,13 +46,33 @@ const failed: MockLink.MockedResponse = {
   error: new Error('Nede'),
 };
 
+/** A fixed user ID, so the reviews query always has the same variables in these tests. */
+const USER_ID = '3f2a9c1e-8b4d-4e2a-9f1c-2b7d6e5a4c3b';
+
+/** The reviews section asks for its own data. These tests are about the rest of the page, so it gets no reviews. */
+const noReviews = (): MockLink.MockedResponse => ({
+  request: { query: WINE_REVIEWS_QUERY, variables: { id: '100062', userId: USER_ID } },
+  result: {
+    data: {
+      wine: {
+        __typename: 'Wine',
+        id: '100062',
+        studentRating: { __typename: 'StudentRating', average: null, count: 0 },
+        reviews: [],
+      },
+      myReview: null,
+    },
+  },
+});
+
 function renderPage(
   mocks: MockLink.MockedResponse[],
   entry: string | { pathname: string; state: unknown } = '/vin/100062',
 ) {
+  window.localStorage.setItem(USER_ID_KEY, USER_ID);
   const user = userEvent.setup();
   const result = render(
-    <MockedProvider mocks={mocks} cache={createApolloCache()}>
+    <MockedProvider mocks={[...mocks, noReviews()]} cache={createApolloCache()}>
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="vin/:id" element={<WinePage />} />
