@@ -1,0 +1,33 @@
+.stars {
+  display: inline-flex;
+  align-items: center;
+}
+
+.icons {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.filled,
+.empty {
+  flex-shrink: 0;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.filled {
+  fill: var(--color-brand);
+  stroke: var(--color-brand);
+}
+
+.empty {
+  fill: none;
+  stroke: var(--color-text-muted);
+}
+
+@media (prefers-color-scheme: dark) {
+  .filled {
+    fill: var(--cork-300);
+    stroke: var(--cork-300);
+  }
+}
