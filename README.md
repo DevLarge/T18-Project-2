@@ -16,7 +16,7 @@ Kork & Krone is a wine review site for students, inspired by Vivino. It is a gro
 
 The app is in Norwegian, because its users are Norwegian students. The code and the documentation are in English, as is common in software projects.
 
-Students can search, filter and sort a catalogue of wines. Each wine shows two ratings side by side: the community rating from the X-Wines dataset and the rating from other students. Students give their own verdict as 1 to 5 stars.
+Students can search, filter and sort a catalogue of wines. Each wine shows one average of all ratings, from the X-Wines dataset and from other students, and how many gave each score. Students give their own verdict as 0.5 to 5 stars, in half stars.
 
 - **Application:** [it2810-18.idi.ntnu.no/project2/](http://it2810-18.idi.ntnu.no/project2/). Requires the NTNU network or VPN.
 - **GraphQL API:** `/project2/graphql` on the VM, `localhost:3001/graphql` locally.
@@ -53,7 +53,7 @@ Submission 3 should be the first complete prototype, with search, browsing, sort
 | Search page with results | Done | Search with debounce, number of hits and "Last inn flere" at `/sok` |
 | Filtering and sorting in the user interface | Done | Filter panel, active filters and sorting on `/sok`. Needs the new backend on the VM |
 | Wine detail page | Done | Facts, food pairing, the community rating and student reviews at `/vin/:id`. Student reviews are added with the reviews feature |
-| Student reviews (stored in the database) | Done | 1–5 stars and an optional comment, saved and shown at once on the wine page |
+| Student reviews (stored in the database) | Done | 0.5–5 stars and an optional comment, saved and shown at once on the wine page. They count in the shared average |
 | Larger dataset on the VM | Done | Slim version: 1 007 wines and 150 000 ratings |
 | Continuous integration (CI) | Not yet started | |
 
@@ -106,7 +106,8 @@ This section describes what users can do. "Backend" means the API supports the f
 | Pagination | Done | Done | Pages behind an opaque cursor that holds an offset. The user loads more results with a button, not with infinite scroll. Focus moves to the first new wine |
 | Search state in the URL | Not needed | Done | `?q=&type=&land=&drue=&mat=&vurdering=&alkohol=&sort=`. Survives reloads. Typing replaces the history entry, so the back button leaves the search instead of stepping through every word |
 | Wine detail page | Done (`wine(id)`) | Done | Name, winery, region, grapes, alcohol, body, acidity, vintages and food pairing in Norwegian. Grapes and food link to the search. |
-| Student reviews | Done | Done | 1–5 stars and an optional comment, stored in PostgreSQL. The average and the list update at once without a reload. One review per student per wine |
+| Student reviews | Done | Done | 0.5–5 stars in half stars and an optional comment, stored in PostgreSQL. Hover the left half of a star for half a star, or use the arrow keys. The page updates at once without a reload. One review per student per wine |
+| Shared average and distribution | Done | Done | Student reviews count in the average together with X-Wines, also when sorting and filtering. The wine page shows how many gave each score |
 | Wishlist ("Vil prøve") | Planned | Done, stored in the browser | Moves to the backend when users and reviews are in place |
 | User | Done (Anonymous ID) | Done | An anonymous ID stored in browser until we have login (#29) |
 
