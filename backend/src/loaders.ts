@@ -117,8 +117,3 @@ export function createLoaders() {
 }
 
 export type Loaders = ReturnType<typeof createLoaders>;
-
-/** What every resolver gets as its third argument. */
-export interface Context {
-    loaders: Loaders;
-}
