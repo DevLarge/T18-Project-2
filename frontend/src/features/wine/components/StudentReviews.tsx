@@ -4,6 +4,7 @@ import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { formatRatingSummary, formatRelativeTime } from '../../../lib/format';
 import { useWineReviews, type ReviewDraft } from '../api/useWineReviews';
+import { RatingDistribution } from './RatingDistribution';
 import { ReviewForm } from './ReviewForm';
 import styles from './StudentReviews.module.css';
 
@@ -13,9 +14,9 @@ interface StudentReviewsProps {
   now?: Date;
 }
 
-/** The students' average, the user's own review and the newest reviews of one wine. */
+/** All ratings of one wine, the students' average, the user's own review and the newest reviews. */
 export function StudentReviews({ wineId, now }: StudentReviewsProps) {
-  const { students, reviews, myReview, loading, error, refetch, save, remove, saving } =
+  const { students, reviews, distribution, myReview, loading, error, refetch, save, remove, saving } =
     useWineReviews(wineId);
   const [message, setMessage] = useState('');
 
@@ -33,7 +34,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
 
   return (
     <section className={styles.section} aria-labelledby="students-title">
-      <h2 id="students-title">Studentenes dommer</h2>
+      <h2 id="students-title">Vurderinger</h2>
 
       {loading && <Skeleton rows={1} tall={false} />}
 
@@ -41,6 +42,9 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
 
       {!loading && !error && (
         <>
+          <RatingDistribution distribution={distribution} />
+          <h3 className={styles.subtitle}>Studentenes dommer</h3>
+
           <p className={styles.summary}>
             {formatRatingSummary(students ?? { average: null, count: 0 }, {
               singular: 'dom',

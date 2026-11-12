@@ -3,40 +3,50 @@
   gap: var(--space-4);
 }
 
-.legend {
-  margin-bottom: var(--space-2);
-  font-weight: 700;
-}
-
 .stars {
   margin: 0;
   padding: 0;
   border: 0;
 }
 
-.option:hover {
-  background: var(--color-surface-muted);
+.legend {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
 }
 
 .options {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-2);
 }
 
-/* The radio button is invisible but still focusable and readable. The die face is what you see. */
-.option {
+/* One star, 48 px wide, so each half is at least 24 × 24 px to click (WCAG 2.5.8). */
+.slot {
   position: relative;
   display: grid;
   place-items: center;
-  min-width: var(--tap-target);
-  min-height: var(--tap-target);
-  padding: var(--space-1);
-  border: 2px solid transparent;
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-lg);
+}
+
+.left,
+.right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
   cursor: pointer;
 }
 
+.left {
+  left: 0;
+}
+
+.right {
+  right: 0;
+}
+
+/* The radio button is invisible, but still focusable and readable. */
 .radio {
   position: absolute;
   inset: 0;
@@ -45,9 +55,15 @@
   cursor: pointer;
 }
 
-.option:has(.radio:focus-visible) {
+.slot:has(.radio:focus-visible) {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.chosen {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .field {

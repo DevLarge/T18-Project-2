@@ -48,3 +48,7 @@
 .empty {
   color: var(--color-text-muted);
 }
+
+.subtitle {
+  font-size: var(--text-lg);
+}

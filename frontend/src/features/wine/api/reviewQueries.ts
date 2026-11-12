@@ -9,22 +9,33 @@ export interface ApiReview {
   updatedAt: string;
 }
 
+/** How many gave one score (0.5–5), from X-Wines and students together. */
+export interface RatingCount {
+  rating: number;
+  count: number;
+}
+
 export interface WineReviewsData {
   wine: {
     id: string;
     studentRating: { average: number | null; count: number };
+    ratingDistribution: RatingCount[];
     reviews: ApiReview[];
   } | null;
   myReview: Pick<ApiReview, 'id' | 'rating' | 'comment'> | null;
 }
 
-/** The student part of the wine page, and the user's own review, in one request. */
+/** The reviews part of the wine page, and the user's own review, in one request. */
 export const WINE_REVIEWS_QUERY = gql`
   query WineReviews($id: ID!, $userId: ID!) {
     wine(id: $id) {
       id
       studentRating {
         average
+        count
+      }
+      ratingDistribution {
+        rating
         count
       }
       reviews(first: 10) {
