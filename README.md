@@ -1,6 +1,6 @@
 # Kork & Krone
 
-**Last updated:** 11 November 2026
+**Last updated:** 12 November 2026
 **Submission:** 3 (first complete prototype, beta)
 **Status:** In progress. See [Status for submission 3](#status-for-submission-3).
 
@@ -16,7 +16,7 @@ Kork & Krone is a wine review site for students, inspired by Vivino. It is a gro
 
 The app is in Norwegian, because its users are Norwegian students. The code and the documentation are in English, as is common in software projects.
 
-Students can search, filter and sort a catalogue of wines. Each wine shows two ratings side by side: the community rating from the X-Wines dataset and the rating from other students. Students give their own verdict as a die roll from 1 to 6.
+Students can search, filter and sort a catalogue of wines. Each wine shows two ratings side by side: the community rating from the X-Wines dataset and the rating from other students. Students give their own verdict as 1 to 5 stars.
 
 - **Application:** [it2810-18.idi.ntnu.no/project2/](http://it2810-18.idi.ntnu.no/project2/). Requires the NTNU network or VPN.
 - **GraphQL API:** `/project2/graphql` on the VM, `localhost:3001/graphql` locally.
@@ -44,7 +44,7 @@ Submission 3 should be the first complete prototype, with search, browsing, sort
 
 | Area | Status | Note |
 |---|---|---|
-| Landing page | Done | Shows real data from the API. Reviews are hidden until the API supports them |
+| Landing page | Done | Shows real data from the API, including the newest student reviews under «Nylig dømt» |
 | GraphQL API: search, filter, sort, pagination | Done | Queries `wines`, `wine` and `filterOptions` |
 | Database schema and X-Wines Test import | Done | 100 wines and 1 000 ratings |
 | Frontend deployed on the VM | Done | Deep links such as `/project2/sok` work on reload |
@@ -52,8 +52,8 @@ Submission 3 should be the first complete prototype, with search, browsing, sort
 | Apollo Client in the frontend | Done | |
 | Search page with results | Done | Search with debounce, number of hits and "Last inn flere" at `/sok` |
 | Filtering and sorting in the user interface | Done | Filter panel, active filters and sorting on `/sok`. Needs the new backend on the VM |
-| Wine detail page | Done | Facts, food pairing and rating at `/vin/:id`. Student reviews are added with the reviews feature |
-| Student reviews (stored in the database) | Planned | |
+| Wine detail page | Done | Facts, food pairing, the community rating and student reviews at `/vin/:id`. Student reviews are added with the reviews feature |
+| Student reviews (stored in the database) | Done | 1–5 stars and an optional comment, saved and shown at once on the wine page |
 | Larger dataset on the VM | Done | Slim version: 1 007 wines and 150 000 ratings |
 | Continuous integration (CI) | Not yet started | |
 
@@ -105,10 +105,10 @@ This section describes what users can do. "Backend" means the API supports the f
 | Sorting | Done | Done | Top rated, most rated, name and alcohol. Always sorts the whole result, not only the loaded page |
 | Pagination | Done | Done | Pages behind an opaque cursor that holds an offset. The user loads more results with a button, not with infinite scroll. Focus moves to the first new wine |
 | Search state in the URL | Not needed | Done | `?q=&type=&land=&drue=&mat=&vurdering=&alkohol=&sort=`. Survives reloads. Typing replaces the history entry, so the back button leaves the search instead of stepping through every word |
-| Wine detail page | Done (`wine(id)`) | Done | Name, winery, region, grapes, alcohol, body, acidity, vintages and food pairing in Norwegian. Grapes and food link to the search. Student reviews are planned |
-| Student reviews | Planned | Planned | Die roll from 1 to 6 and an optional comment, stored in PostgreSQL, the new rating is shown at once without a reload (Apollo cache update) |
+| Wine detail page | Done (`wine(id)`) | Done | Name, winery, region, grapes, alcohol, body, acidity, vintages and food pairing in Norwegian. Grapes and food link to the search. |
+| Student reviews | Done | Done | 1–5 stars and an optional comment, stored in PostgreSQL. The average and the list update at once without a reload. One review per student per wine |
 | Wishlist ("Vil prøve") | Planned | Done, stored in the browser | Moves to the backend when users and reviews are in place |
-| User | Planned | Planned | Login or anonymous ID stored in browser |
+| User | Done (Anonymous ID) | Done | An anonymous ID stored in browser until we have login (#29) |
 
 
 ## Architecture and technology choices
@@ -354,7 +354,7 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 
 ### Then: towards the next submission
 
-- [ ] Student reviews: GraphQL mutation, database table, validation, and the new rating shown at once.
+- [x] Student reviews: GraphQL mutation, database table, validation, and the new rating shown at once.
 - [ ] Wishlist stored in the backend.
 - [x] Larger dataset on the VM.
 - [ ] Load test with the Full dataset.
