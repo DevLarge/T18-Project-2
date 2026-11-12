@@ -37,9 +37,12 @@ export const typeDefs = `#graphql
     wineryName: String
     website: String
     vintages: [Int!]!
-    "Average X-Wines rating (1-5), or null if nobody has rated the wine."
+    "Average of all ratings (0.5-5), from X-Wines and from students, or null if nobody has rated the wine."
     communityRating: Float
+    "Number of ratings, from X-Wines and from students."
     communityRatingCount: Int!
+    "How many gave each score, from X-Wines and students together. Only scores someone has given, highest first."
+    ratingDistribution: [RatingCount!]!
     "Average die roll from students on Kork & Krone."
     studentRating: StudentRating!
     "The newest student reviews of this wine."
@@ -78,16 +81,21 @@ export const typeDefs = `#graphql
     harmonize: [FilterOption!]!
     }
 
+    type RatingCount {
+    rating: Float!
+    count: Int!
+    }
+
     type StudentRating {
-    "Average die roll (1-6), or null if no student has reviewed the wine."
+    "Average stars (0.5-5), or null if no student has reviewed the wine."
     average: Float
     count: Int!
     }
 
     type Review {
     id: ID!
-    "Rating 1 to 5."
-    rating: Int!
+    "Stars 0.5 to 5 in half stars."
+    rating: Float!
     comment: String
     "Display name such as 'Student #4821'. The user ID is never shown."
     author: String!
@@ -100,7 +108,7 @@ export const typeDefs = `#graphql
     wineId: ID!
     "The anonymous ID stored in the browser."
     userId: ID!
-    rating: Int!
+    rating: Float!
     comment: String
     }
 

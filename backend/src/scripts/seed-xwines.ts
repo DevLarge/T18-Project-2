@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { parseCsv } from '../csv';
 import { pool } from '../db';
 import { parseNumber, parseTextList, parseYearList, toSearchText } from '../xwines-parse';
+import { UPDATE_ALL_RATING_STATS } from '../rating-stats';
 
 const BATCH_SIZE = 1000;
 
@@ -37,19 +38,6 @@ const INSERT_RATINGS = `
     id integer, wine_id integer, user_id integer, vintage integer,
     rating numeric, rated_at timestamp)
     ON CONFLICT (id) DO NOTHING
-`;
-
-// Calculated once here, so sorting by rating never has to count all ratings.
-const UPDATE_COMMUNITY_STATS = `
-    UPDATE wine SET
-    community_avg = stats.avg_rating,
-    community_count = stats.rating_count
-    FROM (
-    SELECT wine_id, round(avg(rating), 2) AS avg_rating, count(*) AS rating_count
-    FROM community_rating
-    GROUP BY wine_id
-    ) AS stats
-    WHERE wine.id = stats.wine_id
 `;
 
 function toWineRow(row: Record<string, string>) {
@@ -106,7 +94,7 @@ async function main() {
     console.log(`Saved ${wines.length} wines.`);
     await insertInBatches(INSERT_RATINGS, ratings);
     console.log(`Saved ${ratings.length} ratings.`);
-    await pool.query(UPDATE_COMMUNITY_STATS);
+    await pool.query(UPDATE_ALL_RATING_STATS);
     console.log('Updated average ratings.');
 }
 

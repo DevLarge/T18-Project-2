@@ -56,12 +56,14 @@ During development, Vite forwards `/graphql` to the backend. On the VM, Apache f
 
 ## Student reviews
 
-A review is 1 to 5 stars and an optional comment (max 500 characters).
+A review is 0.5 to 5 in half stars and an optional comment (max 500 characters).
 There is no login yet, so the frontend creates a random UUID once (`crypto.randomUUID()`, or random bytes on plain HTTP, where `randomUUID` does not exist),
 stores it in localStorage and sends it as `userId`. Treat it like a password: the API never
 returns it, reviews are shown with a display name such as "Student #12". Every student gets their own number the first time they save a review, so two students never share a name.
 
 Each user has one review per wine. Saving again replaces the old review, including the comment.
+
+ Student reviews count in `communityRating` and `communityRatingCount` on every wine, together with the X-Wines ratings. The average is calculated again every time a review is saved or deleted, so sorting and filtering by rating also follow the students. `ratingDistribution` gives how many gave each score, for example to draw a bar chart on the wine page.
 
 ```graphql
 mutation SaveReview($input: ReviewInput!) {
@@ -71,6 +73,7 @@ mutation SaveReview($input: ReviewInput!) {
 query WineReviews($id: ID!) {
   wine(id: $id) {
     studentRating { average count }
+    ratingDistribution { rating count }
     reviews(first: 10) { id rating comment author updatedAt }
   }
 }

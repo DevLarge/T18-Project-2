@@ -9,14 +9,14 @@ describe('validateReviewInput', () => {
         expect(review).toEqual({ wineId: 100062, userId: USER_ID, rating: 5, comment: 'Godt!' });
     });
 
-    it('accepts', () => {
-        for (const rating of [1, 2, 3, 4, 5]) {
+    it('accepts whole and half stars from 0.5 to 5', () => {
+        for (const rating of [0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5]) {
             expect(validateReviewInput({ wineId: '1', userId: USER_ID, rating }).rating).toBe(rating);
         }
     });
 
-    it('rejects ratings outside the range and half values', () => {
-        for (const rating of [0, 6, -1, 3.5]) {
+    it('rejects ratings outside the range and values that are not half stars', () => {
+        for (const rating of [0, 5.5, 6, -1, 1.25, 3.3]) {
             expect(() => validateReviewInput({ wineId: '1', userId: USER_ID, rating })).toThrow('rating');
         }
     });

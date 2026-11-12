@@ -16,6 +16,7 @@ import {
     type FilterArgs,
     type WinesArgs,
 } from './wine-query';
+import { UPDATE_WINE_RATING_STATS } from './rating-stats';
 
 // The most reviews one query can ask for.
 const MAX_REVIEWS = 50;
@@ -48,7 +49,7 @@ function toReview(row: ReviewRow) {
     return {
         id: String(row.id),
         wineId: row.wine_id,
-        rating: row.rating,
+        rating: Number(row.rating),
         comment: row.comment,
         author: authorName(row.student_id),
         createdAt: row.created_at.toISOString(),
@@ -145,6 +146,8 @@ export const resolvers = {
                     RETURNING *`,
                     [review.wineId, review.userId, review.rating, review.comment],
                 );
+                                   // The new review counts in the wine's average right away.
+                await pool.query(UPDATE_WINE_RATING_STATS, [review.wineId]);
                 return toReview(result.rows[0]);
             } catch (error) {
                 // 23503 = foreign key violation: the wine does not exist.
@@ -156,13 +159,16 @@ export const resolvers = {
         },
 
         async deleteReview(_parent: unknown, args: { wineId: string; userId: string }) {
-            const result = await pool.query(
-                `DELETE FROM review
-                USING student
-                WHERE review.student_id = student.id AND review.wine_id = $1 AND student.user_id = $2`,
-                [validateWineId(args.wineId), validateUserId(args.userId)],
+            const wineId = validateWineId(args.wineId);
+                const result = await pool.query(
+                    `DELETE FROM review
+                    USING student
+                    WHERE review.student_id = student.id AND review.wine_id = $1 AND student.user_id = $2`,
+                [wineId, validateUserId(args.userId)],
             );
-            return (result.rowCount ?? 0) > 0;
+            const deleted = (result.rowCount ?? 0) > 0;
+            if (deleted) await pool.query(UPDATE_WINE_RATING_STATS, [wineId]);
+            return deleted;
         },
     },
 
@@ -178,6 +184,10 @@ export const resolvers = {
     Wine: {
         studentRating(wine: { id: string }, _args: unknown, { loaders }: Context) {
             return loaders.studentRatings.load(Number(wine.id));
+        },
+
+        ratingDistribution(wine: { id: string }, _args: unknown, { loaders }: Context) {
+            return loaders.ratingDistributions.load(Number(wine.id));
         },
 
         async reviews(wine: { id: string }, args: { first?: number | null }, { loaders }: Context) {
