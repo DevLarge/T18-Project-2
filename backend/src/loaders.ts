@@ -29,7 +29,7 @@ export interface ReviewRow {
     id: number;
     wine_id: number;
     student_id: number;
-    rating: number;
+    rating: string; // pg returns numeric columns as strings
     comment: string | null;
     created_at: Date;
     updated_at: Date;
@@ -37,6 +37,11 @@ export interface ReviewRow {
 
 export interface StudentRating {
     average: number | null;
+    count: number;
+}
+
+export interface RatingCount {
+    rating: number;
     count: number;
 }
 
@@ -61,6 +66,25 @@ export function createLoaders() {
             const row = byWine.get(id);
             return row ? { average: row.average, count: row.count } : { average: null, count: 0 };
         });
+    });
+
+        const ratingDistributions = new DataLoader<number, RatingCount[]>(async (wineIds) => {
+        const result = await pool.query<{ wine_id: number; rating: number; count: number }>(
+            `SELECT wine_id, rating::float AS rating, count(*)::int AS count
+            FROM (
+                SELECT wine_id, rating FROM community_rating WHERE wine_id = ANY($1)
+                UNION ALL
+                SELECT wine_id, rating FROM review WHERE wine_id = ANY($1)
+            ) AS all_ratings
+            GROUP BY wine_id, rating
+            ORDER BY rating DESC`,
+            [[...wineIds]],
+        );
+        return wineIds.map((id) =>
+            result.rows
+                .filter((row) => row.wine_id === id)
+                .map(({ rating, count }) => ({ rating, count })),
+        );
     });
 
     // One loader per page size, because "first" is part of the query.
@@ -89,7 +113,7 @@ export function createLoaders() {
         return loader;
     }
 
-    return { wines, studentRatings, reviews };
+    return { wines, studentRatings, ratingDistributions, reviews };
 }
 
 export type Loaders = ReturnType<typeof createLoaders>;
