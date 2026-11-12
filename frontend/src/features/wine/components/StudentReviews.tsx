@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Stars } from '../../../components/ui/Stars';import { ErrorNotice } from '../../../components/ui/ErrorNotice';
+import { Stars } from '../../../components/ui/Stars';
+import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { formatRatingSummary, formatRelativeTime } from '../../../lib/format';
 import { useWineReviews, type ReviewDraft } from '../api/useWineReviews';
@@ -65,7 +66,8 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
             <ol className={styles.list}>
               {reviews.map((review) => (
                 <li key={review.id} className={styles.review}>
-                    <Stars value={review.rating} size={18} />                  <div className={styles.body}>
+                  <Stars value={review.rating} size={18} />{' '}
+                  <div className={styles.body}>
                     <p className={styles.meta}>
                       {review.author} ·{' '}
                       <time dateTime={review.updatedAt}>
@@ -78,7 +80,9 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
               ))}
             </ol>
           ) : (
-            <p className={styles.empty}>Ingen studenter har dømt denne vinen ennå. Bli den første!</p>
+            <p className={styles.empty}>
+              Ingen studenter har dømt denne vinen ennå. Bli den første!
+            </p>
           )}
         </>
       )}

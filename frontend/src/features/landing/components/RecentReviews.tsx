@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { Stars } from '../../../components/ui/Stars';import { formatRelativeTime } from '../../../lib/format';
+import { Stars } from '../../../components/ui/Stars';
+import { formatRelativeTime } from '../../../lib/format';
 import type { ReviewPreview } from '../../../lib/types';
 import { WINE_TYPES } from '../../../lib/wineTypes';
 import styles from './RecentReviews.module.css';

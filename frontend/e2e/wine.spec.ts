@@ -45,6 +45,21 @@ async function stubApi(page: Page) {
         json: { data: { wine: variables.id === wine.id ? wine : null } },
       });
     }
+    if (operationName === 'WineReviews') {
+      return route.fulfill({
+        json: {
+          data: {
+            wine: {
+              __typename: 'Wine',
+              id: wine.id,
+              studentRating: { __typename: 'StudentRating', average: null, count: 0 },
+              reviews: [],
+            },
+            myReview: null,
+          },
+        },
+      });
+    }
     return route.fulfill({ json: searchResult });
   });
 }
