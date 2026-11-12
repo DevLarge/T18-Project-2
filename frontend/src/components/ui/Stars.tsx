@@ -1,21 +1,9 @@
 import { useId } from 'react';
+import { formatStars, starFill, type StarFill } from '../../lib/stars';
 import styles from './Stars.module.css';
 
 const STAR_PATH =
   'M12 2.5l2.94 5.96 6.56.95-4.75 4.63 1.12 6.54L12 17.5l-5.87 3.08 1.12-6.54L2.5 9.41l6.56-.95z';
-
-export type StarFill = 'full' | 'half' | 'empty';
-
-/** How much of star number `star` (1–5) is filled for a rating. */
-export function starFill(star: number, rating: number | null): StarFill {
-  if (rating === null || rating < star - 0.5) return 'empty';
-  return rating >= star ? 'full' : 'half';
-}
-
-/** «3,5» or «4»: one decimal only when needed. */
-export function formatStars(rating: number): string {
-  return new Intl.NumberFormat('nb-NO', { maximumFractionDigits: 1 }).format(rating);
-}
 
 /** One star. Hidden from screen readers, so the text next to it is what they read. */
 export function StarIcon({ fill, size = 20 }: { fill: StarFill; size?: number }) {

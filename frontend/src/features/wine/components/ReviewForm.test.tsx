@@ -18,7 +18,7 @@ function renderForm(props: Partial<ComponentProps<typeof ReviewForm>> = {}) {
 const commentField = () => screen.getByLabelText('Kommentar (valgfritt)');
 
 describe('ReviewForm', () => {
-    it('has ten choices from half a star to five stars in one group', () => {
+  it('has ten choices from half a star to five stars in one group', () => {
     renderForm();
     const group = screen.getByRole('group', { name: 'Gi din dom' });
     const radios = within(group).getAllByRole('radio');

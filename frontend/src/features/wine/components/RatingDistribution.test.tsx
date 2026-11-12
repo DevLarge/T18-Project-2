@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { axe } from 'vitest-axe';
-import { groupByStars, RatingDistribution } from './RatingDistribution';
-
+import { groupByStars } from '../../../lib/stars';
+import { RatingDistribution } from './RatingDistribution';
 describe('groupByStars', () => {
   it('counts half stars with the star above, from five stars to one', () => {
     expect(

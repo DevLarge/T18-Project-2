@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { formatStars, Stars, starFill } from './Stars';
+import { formatStars, starFill } from '../../lib/stars';
+import { Stars } from './Stars';
 
 const ALL_STARS = [1, 2, 3, 4, 5];
 

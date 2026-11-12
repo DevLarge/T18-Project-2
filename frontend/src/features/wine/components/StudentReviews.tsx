@@ -16,8 +16,18 @@ interface StudentReviewsProps {
 
 /** All ratings of one wine, the students' average, the user's own review and the newest reviews. */
 export function StudentReviews({ wineId, now }: StudentReviewsProps) {
-  const { students, reviews, distribution, myReview, loading, error, refetch, save, remove, saving } =
-    useWineReviews(wineId);
+  const {
+    students,
+    reviews,
+    distribution,
+    myReview,
+    loading,
+    error,
+    refetch,
+    save,
+    remove,
+    saving,
+  } = useWineReviews(wineId);
   const [message, setMessage] = useState('');
 
   async function handleSave(draft: ReviewDraft) {

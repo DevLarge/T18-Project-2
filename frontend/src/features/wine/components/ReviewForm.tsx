@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
-import { formatStars, StarIcon, starFill } from '../../../components/ui/Stars';
+import { StarIcon } from '../../../components/ui/Stars';
+import { formatStars, starFill } from '../../../lib/stars';
 import type { ReviewDraft } from '../api/useWineReviews';
 import styles from './ReviewForm.module.css';
 
