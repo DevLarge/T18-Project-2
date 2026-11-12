@@ -1,8 +1,9 @@
 // Checks and cleans the input to saveReview. Kept separate from the database so it is easy to test.
 import { GraphQLError } from 'graphql';
 
-export const MIN_RATING = 1;
-export const MAX_RATING = 5; // Die roll. Change together with the CHECK in the review migration.
+   // Half stars from 0.5 to 5. Change together with the CHECK in the review migrations.
+export const MIN_RATING = 0.5;
+export const MAX_RATING = 5;
 export const MAX_COMMENT_LENGTH = 500;
 
 export interface ReviewInput {
@@ -38,8 +39,9 @@ export function validateUserId(value: string): string {
 
 export function validateReviewInput(input: ReviewInput): ValidReview {
     const { rating } = input;
-    if (!Number.isInteger(rating) || rating < MIN_RATING || rating > MAX_RATING) {
-        throw badInput(`The rating must be a whole number from ${MIN_RATING} to ${MAX_RATING}.`);
+       // Whole or half stars: the rating times two must be a whole number.
+    if (!Number.isInteger(rating * 2) || rating < MIN_RATING || rating > MAX_RATING) {
+    throw badInput(`The rating must be from ${MIN_RATING} to ${MAX_RATING} in half stars.`);
     }
 
     // An empty or blank comment is stored as no comment.
