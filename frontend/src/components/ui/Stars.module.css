@@ -8,25 +8,28 @@
   gap: 2px;
 }
 
-.filled,
-.empty {
+.star {
   flex-shrink: 0;
+}
+
+.outline,
+.fill {
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
 
-.filled {
-  fill: var(--color-brand);
-  stroke: var(--color-brand);
-}
-
-.empty {
+.outline {
   fill: none;
   stroke: var(--color-text-muted);
 }
 
+.fill {
+  fill: var(--color-brand);
+  stroke: var(--color-brand);
+}
+
 @media (prefers-color-scheme: dark) {
-  .filled {
+  .fill {
     fill: var(--cork-300);
     stroke: var(--cork-300);
   }

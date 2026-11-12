@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { StarIcon } from '../../../components/ui/Stars';
+import { formatStars, starFill } from '../../../lib/stars';
 import type { ReviewDraft } from '../api/useWineReviews';
 import styles from './ReviewForm.module.css';
 
@@ -14,12 +15,20 @@ interface ReviewFormProps {
   onDelete: () => void;
 }
 
-/** Stars and an optional comment. The stars are radio buttons, so they work with keyboard and screen readers. */
+/**
+ * Half stars and an optional comment. Each star has two invisible radio buttons:
+ * the left half gives half a star, the right half a whole star. The arrow keys move
+ * through all ten values, and screen readers read «3,5 av 5 stjerner».
+ */
 export function ReviewForm({ myReview, saving, onSave, onDelete }: ReviewFormProps) {
   const [rating, setRating] = useState<number | null>(myReview?.rating ?? null);
+  const [hovered, setHovered] = useState<number | null>(null);
   const [comment, setComment] = useState(myReview?.comment ?? '');
   const commentId = useId();
   const countId = useId();
+
+  // While the mouse is over the stars, they show what a click would give.
+  const shown = hovered ?? rating;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,24 +39,34 @@ export function ReviewForm({ myReview, saving, onSave, onDelete }: ReviewFormPro
     <form className={styles.form} onSubmit={handleSubmit}>
       <fieldset className={styles.stars}>
         <legend className={styles.legend}>{myReview ? 'Din dom' : 'Gi din dom'}</legend>
-        <div className={styles.options}>
-          {STARS.map((value) => (
-            <label key={value} className={styles.option}>
-              <input
-                type="radio"
-                name="rating"
-                value={value}
-                checked={rating === value}
-                onChange={() => setRating(value)}
-                className={styles.radio}
-                required
-              />
-              {/* All stars up to the chosen one are filled, as users expect from a star rating. */}
-              <StarIcon filled={rating !== null && value <= rating} size={32} />
-              <span className="sr-only">{value} av 5 stjerner</span>
-            </label>
+        <div className={styles.options} onMouseLeave={() => setHovered(null)}>
+          {STARS.map((star) => (
+            <span key={star} className={styles.slot}>
+              <StarIcon fill={starFill(star, shown)} size={32} />
+              {[star - 0.5, star].map((value) => (
+                <label
+                  key={value}
+                  className={value === star ? styles.right : styles.left}
+                  onMouseEnter={() => setHovered(value)}
+                >
+                  <input
+                    type="radio"
+                    name="rating"
+                    value={value}
+                    checked={rating === value}
+                    onChange={() => setRating(value)}
+                    className={styles.radio}
+                    required
+                  />
+                  <span className="sr-only">{formatStars(value)} av 5 stjerner</span>
+                </label>
+              ))}
+            </span>
           ))}
         </div>
+        <p className={styles.chosen} aria-hidden="true">
+          {shown === null ? 'Velg antall stjerner' : `${formatStars(shown)} av 5`}
+        </p>
       </fieldset>
 
       <div className={styles.field}>

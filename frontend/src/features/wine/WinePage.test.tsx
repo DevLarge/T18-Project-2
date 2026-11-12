@@ -58,6 +58,7 @@ const noReviews = (): MockLink.MockedResponse => ({
         __typename: 'Wine',
         id: '100062',
         studentRating: { __typename: 'StudentRating', average: null, count: 0 },
+        ratingDistribution: [],
         reviews: [],
       },
       myReview: null,

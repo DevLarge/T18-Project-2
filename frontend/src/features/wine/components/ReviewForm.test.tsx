@@ -18,11 +18,27 @@ function renderForm(props: Partial<ComponentProps<typeof ReviewForm>> = {}) {
 const commentField = () => screen.getByLabelText('Kommentar (valgfritt)');
 
 describe('ReviewForm', () => {
-  it('has five stars as radio buttons in one group', () => {
+  it('has ten choices from half a star to five stars in one group', () => {
     renderForm();
     const group = screen.getByRole('group', { name: 'Gi din dom' });
-    expect(within(group).getAllByRole('radio')).toHaveLength(5);
-    expect(screen.getByRole('radio', { name: '4 av 5 stjerner' })).toBeInTheDocument();
+    const radios = within(group).getAllByRole('radio');
+    expect(radios).toHaveLength(10);
+    expect(radios[0]).toHaveAccessibleName('0,5 av 5 stjerner');
+    expect(radios[9]).toHaveAccessibleName('5 av 5 stjerner');
+  });
+
+  it('saves half stars', async () => {
+    const { user, onSave } = renderForm();
+    await user.click(screen.getByRole('radio', { name: '3,5 av 5 stjerner' }));
+    await user.click(screen.getByRole('button', { name: 'Lagre dommen' }));
+    expect(onSave).toHaveBeenCalledWith({ rating: 3.5, comment: '' });
+  });
+
+  it('shows the chosen score as text', async () => {
+    const { user } = renderForm();
+    expect(screen.getByText('Velg antall stjerner')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: '2,5 av 5 stjerner' }));
+    expect(screen.getByText('2,5 av 5')).toBeInTheDocument();
   });
 
   it('saves the chosen stars and the comment', async () => {

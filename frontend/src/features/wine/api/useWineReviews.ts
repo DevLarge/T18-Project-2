@@ -6,6 +6,7 @@ import {
   SAVE_REVIEW_MUTATION,
   WINE_REVIEWS_QUERY,
   type ApiReview,
+  type RatingCount,
   type WineReviewsData,
 } from './reviewQueries';
 
@@ -17,6 +18,7 @@ export interface ReviewDraft {
 export interface WineReviewsResult {
   students: RatingSummary | null;
   reviews: ApiReview[];
+  distribution: RatingCount[];
   myReview: WineReviewsData['myReview'];
   loading: boolean;
   error: Error | undefined;
@@ -38,7 +40,7 @@ export function useWineReviews(wineId: string): WineReviewsResult {
   // After a change: fetch this wine's reviews again, and remove «Nylig dømt» from the cache,
   // so the landing page asks for the new list the next time it is shown.
   const afterChange = {
-    refetchQueries: ['WineReviews'],
+    refetchQueries: ['WineReviews', 'Wine'],
     awaitRefetchQueries: true,
   };
 
@@ -79,6 +81,7 @@ export function useWineReviews(wineId: string): WineReviewsResult {
   return {
     students: data?.wine?.studentRating ?? null,
     reviews: data?.wine?.reviews ?? [],
+    distribution: data?.wine?.ratingDistribution ?? [],
     myReview: data?.myReview ?? null,
     loading,
     error,

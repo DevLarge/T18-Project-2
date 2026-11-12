@@ -53,6 +53,7 @@ async function stubApi(page: Page) {
               __typename: 'Wine',
               id: wine.id,
               studentRating: { __typename: 'StudentRating', average: null, count: 0 },
+              ratingDistribution: [],
               reviews: [],
             },
             myReview: null,
