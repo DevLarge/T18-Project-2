@@ -61,3 +61,9 @@ export function useWishlist(wineId: string) {
 
   return { isSaved, toggle };
 }
+
+/** The whole «Vil prøve» list, newest first. Updates when a heart is clicked. */
+export function useWishlistIds(): string[] {
+  const ids = useSyncExternalStore(subscribe, getSnapshot, () => '');
+  return ids ? ids.split(',').reverse() : [];
+}

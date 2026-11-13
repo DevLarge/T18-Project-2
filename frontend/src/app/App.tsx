@@ -7,6 +7,7 @@ import PlaceholderPage from './PlaceholderPage';
 const LandingPage = lazy(() => import('../features/landing/LandingPage'));
 const SearchPage = lazy(() => import('../features/search/SearchPage'));
 const WinePage = lazy(() => import('../features/wine/WinePage'));
+const MyPage = lazy(() => import('../features/my/MyPage'));
 
 /** BASE_URL kommer fra `base` i vite.config.ts (f.eks. «/project2/»). */
 const basename = import.meta.env.BASE_URL.replace(/\/$/, '') || '/';
@@ -18,12 +19,7 @@ export function AppRoutes() {
         <Route index element={<LandingPage />} />
         <Route path="sok" element={<SearchPage />} />
         <Route path="vin/:id" element={<WinePage />} />
-        <Route
-          path="mine"
-          element={
-            <PlaceholderPage title="Mine anmeldelser" text="Her kommer dommene og listene dine." />
-          }
-        />
+        <Route path="mine" element={<MyPage />} />
         <Route
           path="*"
           element={
