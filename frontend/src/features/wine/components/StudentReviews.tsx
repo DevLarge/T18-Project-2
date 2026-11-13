@@ -77,7 +77,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
           </p>
 
           {reviews.length > 0 ? (
-            <ol className={styles.list}>
+            <ol className={styles.list} aria-label="Studentenes dommer">
               {reviews.map((review) => (
                 <li key={review.id} className={styles.review}>
                   <Stars value={review.rating} size={18} />{' '}

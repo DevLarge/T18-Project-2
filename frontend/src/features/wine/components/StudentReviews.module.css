@@ -10,10 +10,6 @@
   font-weight: 600;
 }
 
-.message:empty {
-  display: none;
-}
-
 .list {
   display: grid;
   gap: var(--space-3);
