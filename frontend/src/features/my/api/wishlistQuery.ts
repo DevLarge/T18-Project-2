@@ -12,6 +12,15 @@ export interface WishlistData {
  * wines the user has already seen.
  */
 export function wishlistQuery(ids: string[]) {
+  // With an empty list the page asks for nothing, but the query still has to be valid GraphQL.
+  if (ids.length === 0) {
+    return gql`
+      query Wishlist {
+        __typename
+      }
+    `;
+  }
+
   const fields = ids
     .map(
       (_, index) => `

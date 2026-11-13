@@ -17,9 +17,11 @@ export interface WishlistResult {
 /** The wines on the «Vil prøve» list, fetched in one request. */
 export function useWishlistWines(): WishlistResult {
   const ids = useWishlistIds();
+  // useWishlistIds gives a new array every render, so the query is rebuilt from the ids as text.
+  const key = ids.join(',');
 
   // A new query object on every render would make Apollo fetch again in a loop.
-  const query = useMemo(() => wishlistQuery(ids), [ids.join(',')]);
+  const query = useMemo(() => wishlistQuery(key ? key.split(',') : []), [key]);
 
   const { data, loading, error, refetch } = useQuery<WishlistData>(query, {
     variables: wishlistVariables(ids),
