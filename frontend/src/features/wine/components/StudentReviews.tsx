@@ -21,6 +21,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
     reviews,
     distribution,
     myReview,
+    hasData,
     loading,
     error,
     refetch,
@@ -46,14 +47,28 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
     <section className={styles.section} aria-labelledby="students-title">
       <h2 id="students-title">Vurderinger</h2>
 
-      {loading && <Skeleton rows={1} tall={false} />}
+      {/*
+       * Outside every condition, so this element is never replaced. A live region that
+       * is removed and built again is not announced by screen readers.
+       */}
+      <p role="status" className={styles.message}>
+        {message}
+      </p>
 
-      {error && <ErrorNotice message="Vi fikk ikke hentet dommene akkurat nå." onRetry={refetch} />}
+      {/* Only on the first load. A later fetch keeps the content, so focus stays where it is. */}
+      {loading && !hasData && <Skeleton rows={1} tall={false} />}
 
-      {!loading && !error && (
+      {/* A failed fetch after the first one keeps the content; the live region reports the failure. */}
+      {error && !hasData && (
+        <ErrorNotice message="Vi fikk ikke hentet dommene akkurat nå." onRetry={refetch} />
+      )}
+
+      {hasData && (
         <>
           <RatingDistribution distribution={distribution} />
-          <h3 className={styles.subtitle}>Studentenes dommer</h3>
+          <h3 id="student-reviews-title" className={styles.subtitle}>
+            Studentenes dommer
+          </h3>
 
           <p className={styles.summary}>
             {formatRatingSummary(students ?? { average: null, count: 0 }, {
@@ -71,13 +86,8 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
             onDelete={handleDelete}
           />
 
-          {/* Always in the DOM, so screen readers announce the message when it changes. */}
-          <p role="status" className={styles.message}>
-            {message}
-          </p>
-
           {reviews.length > 0 ? (
-            <ol className={styles.list} aria-label="Studentenes dommer">
+            <ol className={styles.list} aria-labelledby="student-reviews-title">
               {reviews.map((review) => (
                 <li key={review.id} className={styles.review}>
                   <Stars value={review.rating} size={18} />{' '}

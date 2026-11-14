@@ -20,6 +20,8 @@ export interface WineReviewsResult {
   reviews: ApiReview[];
   distribution: RatingCount[];
   myReview: WineReviewsData['myReview'];
+  /** True once the reviews have been fetched. Stays true while they are fetched again. */
+  hasData: boolean;
   loading: boolean;
   error: Error | undefined;
   refetch: () => void;
@@ -83,6 +85,7 @@ export function useWineReviews(wineId: string): WineReviewsResult {
     reviews: data?.wine?.reviews ?? [],
     distribution: data?.wine?.ratingDistribution ?? [],
     myReview: data?.myReview ?? null,
+    hasData: data !== undefined,
     loading,
     error,
     // A failed retry already shows up in `error`, so the rejected promise needs no handling.
