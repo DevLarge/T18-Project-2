@@ -1,4 +1,5 @@
 import { Link, NavLink } from 'react-router';
+import { useAuth } from '../../features/auth/AuthProvider';
 import { SearchForm } from '../ui/SearchForm';
 import { LogoMark } from './Logo';
 import styles from './Header.module.css';
@@ -9,6 +10,8 @@ interface HeaderProps {
 }
 
 export function Header({ showSearch = true }: HeaderProps) {
+  const { user, loading } = useAuth();
+
   return (
     <header className={styles.header}>
       <div className={`container ${styles.inner}`}>
@@ -35,6 +38,14 @@ export function Header({ showSearch = true }: HeaderProps) {
                 Mine anmeldelser
               </NavLink>
             </li>
+            {/* Nothing until we know who is logged in, so the menu does not flicker. */}
+            {!loading && (
+              <li>
+                <NavLink to="/konto" className={styles.navLink}>
+                  {user ? user.username : 'Logg inn'}
+                </NavLink>
+              </li>
+            )}
           </ul>
         </nav>
       </div>
