@@ -161,7 +161,7 @@ We use the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset. It is re
 |---|---|---|---|
 | Test | 100 | 1 000 | Local development and automated tests |
 | Slim | 1 007 | 150 000 | The VM |
-| Full | 100 646 | about 21 million | Planned for load testing and to show that the solution scales |
+| Full | 100 646 | 21 013 536 | Load test locally, see the numbers below |
 
 Local development uses the Test version. The VM uses the Slim version, because it gives
 enough wines to make search, filters and pagination meaningful, and it imports in a few seconds.
@@ -169,10 +169,34 @@ The Slim files are not in the repository. Download them from
 [Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version) and see the
 [VM guide](docs/vm.md) for how to load them.
 
-We plan to use Full locally to show that the solution scales. Search, filtering, sorting and pagination run in
-PostgreSQL with indexes (a trigram index for text search and B-tree and GIN indexes for sorting and filters),
-so the frontend never loads more than one page of results. When Full is loaded, we will add the import time,
-the database size and the measured search time (with `EXPLAIN ANALYZE`) here. 
+### Load test with the Full dataset
+
+We loaded the Full version locally to show that the solution scales. Search, filtering, sorting and
+pagination run in PostgreSQL with indexes (a trigram index for text search and B-tree and GIN indexes
+for sorting and filters), and the average and count are stored on the wine, so no query ever counts
+21 million rows. The frontend never loads more than one page of results.
+
+Measured on 16 November 2026, on a MacBook Air M4 with PostgreSQL 17:
+
+| Step | Rows | Time |
+|---|---|---|
+| Import of wines | 100 646 | 4.8 s |
+| Import of ratings | 21 013 536 | 228.8 s |
+| Recalculating every average | 100 646 wines | 15.3 s |
+
+| Request | Time |
+|---|---|
+| First page, sorted by rating | 55 ms |
+| Search for "pinot noir" | 49 ms |
+| Red wine from Italy, rating 4+, sorted by name | 23 ms |
+| Counts for every filter group | 57 ms |
+
+The database is 2.4 GB in total: 2.2 GB of ratings and 156 MB of wines.
+
+The ratings file is 1 GB, which is larger as one string than Node allows, so the import reads it line
+by line and writes it in batches of 5 000. That keeps the memory use flat, whichever version is loaded.
+
+The VM uses the Slim version, because the Full dataset needs more disk than the VM has to spare.
 
 This is subject to change as needed.
 
