@@ -23,6 +23,21 @@ describe('classifyError', () => {
 
   it('treats a request that never got an answer as a network problem', () => {
     expect(classifyError(new TypeError('Failed to fetch'), true)).toBe('network');
+    expect(classifyError(new TypeError('Load failed'), true)).toBe('network');
+    expect(
+      classifyError(new TypeError('NetworkError when attempting to fetch resource.'), true),
+    ).toBe('network');
+  });
+
+  it('treats a page whose code could not be loaded as a network problem', () => {
+    const chrome = 'Failed to fetch dynamically imported module: /project2/assets/SearchPage.js';
+    expect(classifyError(new TypeError(chrome), true)).toBe('network');
+    expect(classifyError(new TypeError('Importing a module script failed.'), true)).toBe('network');
+  });
+
+  it('does not blame the network for a bug in our own code', () => {
+    const bug = new TypeError("Cannot read properties of undefined (reading 'name')");
+    expect(classifyError(bug, true)).toBe('unknown');
   });
 
   it('sorts HTTP status codes from the server', () => {

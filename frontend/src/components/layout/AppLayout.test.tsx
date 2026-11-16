@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
@@ -11,6 +11,10 @@ import { ME_QUERY } from '../../features/auth/api/authQueries';
 /** The header shows who is logged in, so the layout needs Apollo and AuthProvider. */
 const notLoggedIn = { request: { query: ME_QUERY }, result: { data: { me: null } } };
 
+function Broken(): never {
+  throw new TypeError('Failed to fetch dynamically imported module: /project2/assets/Feil.js');
+}
+
 function renderApp(route = '/') {
   return render(
     <MockedProvider mocks={[notLoggedIn]}>
@@ -21,6 +25,7 @@ function renderApp(route = '/') {
               <Route index element={<h1>Forside</h1>} />
               <Route path="sok" element={<h1>Søk</h1>} />
               <Route path="mine" element={<h1>Mine</h1>} />
+              <Route path="feil" element={<Broken />} />
             </Route>
           </Routes>
         </AuthProvider>
@@ -74,5 +79,22 @@ describe('AppLayout', () => {
     renderApp('/');
     await user.click(screen.getByRole('link', { name: 'Utforsk' }));
     expect(screen.getByRole('heading', { level: 1, name: 'Søk' })).toHaveFocus();
+  });
+
+  it('viser en feilside i stedet for en blank side når en side ikke lastes', async () => {
+    // React logs the caught error. That is expected here, so it is kept out of the test output.
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    renderApp('/feil');
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Siden kunne ikke vises' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke kontakt med serveren');
+    expect(screen.getByRole('banner')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Utforsk' }));
+    expect(screen.getByRole('heading', { level: 1, name: 'Søk' })).toBeInTheDocument();
+    vi.restoreAllMocks();
   });
 });

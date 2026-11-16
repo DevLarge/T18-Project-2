@@ -24,6 +24,13 @@ const GRAPHQL_CODES: Record<string, ErrorKind> = {
   INTERNAL_SERVER_ERROR: 'server',
 };
 
+/**
+ * How browsers word a request that failed: «Failed to fetch» (Chrome), «NetworkError when
+ * attempting to fetch resource» (Firefox), «Load failed» (Safari), and the variants for a
+ * module that could not be loaded.
+ */
+const NETWORK_MESSAGE = /fetch|network|load failed|dynamically imported module|importing a module/i;
+
 function fromStatusCode(status: number): ErrorKind {
   if (status === 429) return 'rateLimited';
   if (status === 401 || status === 403) return 'unauthenticated';
@@ -51,8 +58,9 @@ export function classifyError(error: unknown, online = isOnline()): ErrorKind {
   if (ServerError.is(error)) return fromStatusCode(error.statusCode);
   // A reply that is not JSON, such as an error page from Apache in front of a stopped backend.
   if (ServerParseError.is(error)) return 'server';
-  // fetch rejects with a TypeError when the request never got an answer.
-  if (error instanceof TypeError) return 'network';
+  // fetch, and import() of a page's code, reject with a TypeError when the request never got
+  // an answer. A bug in our own code can also throw a TypeError, so the message decides.
+  if (error instanceof TypeError && NETWORK_MESSAGE.test(error.message)) return 'network';
 
   return 'unknown';
 }

@@ -65,6 +65,8 @@ async function stubApi(page: Page) {
 
 const searchbox = (page: Page) => page.getByRole('searchbox', { name: 'Søk etter vin' });
 const results = (page: Page) => page.getByRole('list', { name: 'Søkeresultater' });
+// Scoped to <main>: the layout has its own live region for the connection banner.
+const searchStatus = (page: Page) => page.getByRole('main').getByRole('status');
 
 test.describe('Søkesiden', () => {
   test('søk, last inn flere, last siden på nytt og gå tilbake', async ({ page }) => {
@@ -74,7 +76,7 @@ test.describe('Søkesiden', () => {
 
     await searchbox(page).pressSequentially('pinot', { delay: 30 });
     await expect(page).toHaveURL(/\/sok\?q=pinot$/);
-    await expect(page.getByRole('status')).toHaveText('Viser 24 av 30 viner for «pinot»');
+    await expect(searchStatus(page)).toHaveText('Viser 24 av 30 viner for «pinot»');
 
     await page.getByRole('button', { name: 'Last inn flere' }).click();
     await expect(results(page).getByRole('article')).toHaveCount(30);
@@ -83,7 +85,7 @@ test.describe('Søkesiden', () => {
 
     await page.reload();
     await expect(searchbox(page)).toHaveValue('pinot');
-    await expect(page.getByRole('status')).toHaveText('Viser 24 av 30 viner for «pinot»');
+    await expect(searchStatus(page)).toHaveText('Viser 24 av 30 viner for «pinot»');
 
     await page.getByRole('link', { name: 'Pinot 1', exact: true }).click();
     await expect(page).toHaveURL(/\/vin\/1$/);
@@ -98,7 +100,7 @@ test.describe('Søkesiden', () => {
 
     await searchbox(page).pressSequentially('riesling', { delay: 30 });
     await expect(page).toHaveURL(/\/sok\?q=riesling$/);
-    await expect(page.getByRole('status')).toContainText('riesling');
+    await expect(searchStatus(page)).toContainText('riesling');
 
     expect(searches.map((variables) => variables.search)).toEqual([undefined, 'riesling']);
   });

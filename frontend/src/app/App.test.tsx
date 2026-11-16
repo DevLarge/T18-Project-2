@@ -40,6 +40,14 @@ describe('AppRoutes', () => {
     expect(await findHeading(heading)).toBeInTheDocument();
   });
 
+  it('gives the 404 page a way back to the front page and the search', async () => {
+    renderRoute('/finnes-ikke');
+    expect(await findHeading('Fant ikke siden')).toBeInTheDocument();
+    expect(document.title).toBe('Fant ikke siden – Kork & Krone');
+    expect(screen.getByRole('link', { name: 'Til forsiden' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Utforsk viner' })).toHaveAttribute('href', '/sok');
+  });
+
   it('loads the search page lazily', async () => {
     renderRoute('/sok');
     expect(await findHeading('Utforsk viner')).toBeInTheDocument();

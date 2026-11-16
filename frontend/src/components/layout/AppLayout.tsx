@@ -1,8 +1,10 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
+import { ConnectionBanner } from './ConnectionBanner';
 import { Footer } from './Footer';
 import { Header } from './Header';
 import { focusHeadingWhenReady } from '../../lib/focus';
+import { RouteErrorBoundary } from './RouteErrorBoundary';
 import styles from './AppLayout.module.css';
 
 /**
@@ -32,16 +34,19 @@ export function AppLayout() {
         Hopp til hovedinnhold
       </a>
       <Header showSearch={pathname !== '/' && pathname !== '/sok'} />
+      <ConnectionBanner />
       <main id="main" ref={mainRef} tabIndex={-1} className={styles.main}>
-        <Suspense
-          fallback={
-            <p className={`container ${styles.loading}`} role="status">
-              Laster …
-            </p>
-          }
-        >
-          <Outlet />
-        </Suspense>
+        <RouteErrorBoundary resetKey={pathname}>
+          <Suspense
+            fallback={
+              <p className={`container ${styles.loading}`} role="status">
+                Laster …
+              </p>
+            }
+          >
+            <Outlet />
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
       <Footer />
     </>
