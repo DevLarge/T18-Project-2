@@ -11,6 +11,7 @@ import { LocationProbe } from '../../test/LocationProbe';
 import { WINE_REVIEWS_QUERY } from './api/reviewQueries';
 import { WINE_QUERY } from './api/wineQuery';
 import WinePage from './WinePage';
+import { SEARCH_WINES_QUERY } from '../search/api/searchQuery';
 
 const wine = {
   __typename: 'Wine',
@@ -66,6 +67,15 @@ const noReviews = (): MockLink.MockedResponse => ({
   },
 });
 
+/** The similar wines section asks for its own data. These tests are about the rest of the page. */
+const noSimilar = (): MockLink.MockedResponse => ({
+  request: {
+    query: SEARCH_WINES_QUERY,
+    variables: { filter: { grapes: ['Merlot'] }, sort: 'TOP_RATED', first: 5 },
+  },
+  result: { data: { wines: { __typename: 'WineConnection', edges: [] } } },
+});
+
 function renderPage(
   mocks: MockLink.MockedResponse[],
   entry: string | { pathname: string; state: unknown } = '/vin/100062',
@@ -73,7 +83,7 @@ function renderPage(
   window.localStorage.setItem(USER_ID_KEY, USER_ID);
   const user = userEvent.setup();
   const result = render(
-    <MockedProvider mocks={[...mocks, noReviews()]} cache={createApolloCache()}>
+    <MockedProvider mocks={[...mocks, noReviews(), noSimilar()]} cache={createApolloCache()}>
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="vin/:id" element={<WinePage />} />
