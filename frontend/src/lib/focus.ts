@@ -25,3 +25,23 @@ export function focusHeadingWhenReady(container: HTMLElement, timeoutMs = 5000):
   observer.observe(container, { childList: true, subtree: true });
   return stop;
 }
+
+/** True when nothing has focus, which is what happens when the focused element is removed. */
+export function isFocusLost(): boolean {
+  const active = document.activeElement;
+  return !active || active === document.body || !active.isConnected;
+}
+
+/**
+ * Moves focus to `target` if the focused element has just been removed from the page,
+ * for example a link that disappears when the user clicks it. Without this the focus
+ * falls back to `<body>`, and screen reader and keyboard users lose their place.
+ * Does nothing if the user is still focused on something that exists.
+ */
+export function focusIfLost(target: HTMLElement | null | undefined): void {
+  if (!target || !isFocusLost()) return;
+  if (!target.hasAttribute('tabindex') && !target.matches('a[href], button, input, select, textarea')) {
+    target.setAttribute('tabindex', '-1');
+  }
+  target.focus();
+}

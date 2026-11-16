@@ -37,6 +37,8 @@ function backLink(state: unknown) {
 export function WineView({ wine, loading, error, refetch, notFound }: WineViewProps) {
   const location = useLocation();
   const back = backLink(location.state);
+  // Saving a review fetches the wine again. Only the first load is shown and announced.
+  const firstLoad = loading && !wine;
 
   return (
     <div className={`container ${styles.page}`}>
@@ -45,10 +47,10 @@ export function WineView({ wine, loading, error, refetch, notFound }: WineViewPr
       </Link>
 
       <p role="status" className="sr-only">
-        {loading ? 'Laster vin …' : ''}
+        {firstLoad ? 'Laster vin …' : ''}
       </p>
 
-      {loading && <Skeleton rows={2} />}
+      {firstLoad && <Skeleton rows={2} />}
 
       {error && (
         <>

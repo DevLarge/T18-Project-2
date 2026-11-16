@@ -26,6 +26,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (working) return;
     setError('');
     setWorking(true);
     const message = await onSubmit({ username: username.trim().toLowerCase(), password });
@@ -78,7 +79,12 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
         {error}
       </p>
 
-      <button type="submit" className={styles.submit} disabled={working}>
+      {/*
+       * aria-disabled instead of disabled: a disabled button loses focus, and after a
+       * failed login the user would have to find the form again. handleSubmit ignores
+       * clicks while a request is running.
+       */}
+      <button type="submit" className={styles.submit} aria-disabled={working}>
         {working ? TEXTS[mode].working : TEXTS[mode].submit}
       </button>
     </form>

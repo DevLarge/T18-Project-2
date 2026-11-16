@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AuthForm } from './components/AuthForm';
@@ -17,10 +17,22 @@ function nextPage(state: unknown): string {
 export default function AccountPage() {
   const [logoutError, setLogoutError] = useState('');
   const [mode, setMode] = useState<'login' | 'register'>('login');
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const previousMode = useRef(mode);
   const { user, loading, login, register, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  useDocumentTitle(user ? 'Min konto' : 'Logg inn');
+  useDocumentTitle(user ? 'Min konto' : mode === 'login' ? 'Logg inn' : 'Lag bruker');
+
+  // Switching between logging in and creating a user replaces the form, like a new page.
+  // Focus moves to the new heading, so screen reader users hear which form they are in.
+  useEffect(() => {
+    if (previousMode.current === mode) return;
+    previousMode.current = mode;
+    const heading = headingRef.current;
+    heading?.setAttribute('tabindex', '-1');
+    heading?.focus();
+  }, [mode]);
 
   async function handleSubmit(credentials: Credentials): Promise<string | null> {
     const message = await (mode === 'login' ? login : register)(credentials);
@@ -63,7 +75,7 @@ export default function AccountPage() {
 
   return (
     <div className={`container ${styles.page}`}>
-      <h1>{mode === 'login' ? 'Logg inn' : 'Lag bruker'}</h1>
+      <h1 ref={headingRef}>{mode === 'login' ? 'Logg inn' : 'Lag bruker'}</h1>
       <p className={styles.intro}>
         {mode === 'login'
           ? 'Logg inn for å ta vare på dommene og listene dine.'

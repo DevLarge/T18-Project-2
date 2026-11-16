@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Stars } from '../../../components/ui/Stars';
 import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { classifyError, ERROR_DETAILS } from '../../../lib/errors';
+import { focusIfLost } from '../../../lib/focus';
 import { formatRatingSummary, formatRelativeTime } from '../../../lib/format';
 import { useWineReviews, type ReviewChange, type ReviewDraft } from '../api/useWineReviews';
 import { RatingDistribution } from './RatingDistribution';
@@ -36,8 +37,20 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
     saving,
   } = useWineReviews(wineId);
   const [message, setMessage] = useState('');
+  const formArea = useRef<HTMLDivElement>(null);
+  const changed = useRef(false);
+
+  // The buttons are disabled while saving, and the form is built again after the first
+  // save and after a delete. Both drop the focus, so it goes back to the submit button
+  // once the result is in the live region.
+  useEffect(() => {
+    if (saving || !message || !changed.current) return;
+    changed.current = false;
+    focusIfLost(formArea.current?.querySelector<HTMLElement>('button[type="submit"]'));
+  }, [saving, message]);
 
   async function handleSave(draft: ReviewDraft) {
+    changed.current = true;
     setMessage('');
     setMessage(
       describeChange(await save(draft), 'Dommen er lagret.', 'Vi fikk ikke lagret dommen.'),
@@ -45,6 +58,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
   }
 
   async function handleDelete() {
+    changed.current = true;
     setMessage('');
     setMessage(
       describeChange(await remove(), 'Dommen er slettet.', 'Vi fikk ikke slettet dommen.'),
@@ -90,13 +104,15 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
           </p>
 
           {/* A new key resets the form when the review is first saved or deleted. */}
-          <ReviewForm
-            key={myReview?.id ?? 'new'}
-            myReview={myReview}
-            saving={saving}
-            onSave={handleSave}
-            onDelete={handleDelete}
-          />
+          <div ref={formArea}>
+            <ReviewForm
+              key={myReview?.id ?? 'new'}
+              myReview={myReview}
+              saving={saving}
+              onSave={handleSave}
+              onDelete={handleDelete}
+            />
+          </div>
 
           {reviews.length > 0 ? (
             <ol className={styles.list} aria-labelledby="student-reviews-title">

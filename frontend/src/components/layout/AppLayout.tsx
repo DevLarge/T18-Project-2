@@ -14,15 +14,15 @@ import styles from './AppLayout.module.css';
  */
 export function AppLayout() {
   const { pathname } = useLocation();
-  const isFirstRender = useRef(true);
+  // Compared with the previous path instead of counting renders. StrictMode runs effects
+  // twice in development, and a counter would then move focus on the very first load.
+  const previousPathname = useRef(pathname);
 
   const mainRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
+    if (previousPathname.current === pathname) return;
+    previousPathname.current = pathname;
     const main = mainRef.current;
     if (!main) return;
     return focusHeadingWhenReady(main);
