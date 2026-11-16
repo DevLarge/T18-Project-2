@@ -52,10 +52,13 @@ function similar(wines: { id: string; name: string }[]): MockLink.MockedResponse
       data: {
         wines: {
           __typename: 'WineConnection',
+          totalCount: wines.length,
           edges: wines.map(({ id, name }) => ({
-            __typename: 'WineEdge',
-            node: apiWine(id, name),
-          })),
+          __typename: 'WineEdge',
+          cursor: id,
+          node: apiWine(id, name),
+        })),
+        pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
         },
       },
     },
