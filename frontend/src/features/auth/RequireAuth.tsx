@@ -1,7 +1,6 @@
 import { Navigate, useLocation } from 'react-router';
 import type { ReactNode } from 'react';
-import { useAuth } from './AuthProvider';
-
+import { useAuth } from './useAuth';
 /**
  * Pages that need a logged-in user. Sends the user to /konto with the page they
  * wanted, so they come back here after logging in.

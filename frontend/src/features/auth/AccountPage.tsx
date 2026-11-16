@@ -2,13 +2,16 @@ import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import { AuthForm } from './components/AuthForm';
-import { useAuth, type Credentials } from './AuthProvider';
+import type { Credentials } from './AuthContext';
+import { useAuth } from './useAuth';
 import styles from './AccountPage.module.css';
 
 /** Where to go after logging in: back where the user came from, or to «Mine anmeldelser». */
 function nextPage(state: unknown): string {
   const from = (state as { from?: unknown } | null)?.from;
-  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//') ? from : '/mine';
+  return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')
+    ? from
+    : '/mine';
 }
 
 export default function AccountPage() {

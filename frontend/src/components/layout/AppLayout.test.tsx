@@ -4,18 +4,28 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { focusHeadingWhenReady } from '../../lib/focus';
 import { AppLayout } from './AppLayout';
+import { MockedProvider } from '@apollo/client/testing/react';
+import { AuthProvider } from '../../features/auth/AuthProvider';
+import { ME_QUERY } from '../../features/auth/api/authQueries';
+
+/** The header shows who is logged in, so the layout needs Apollo and AuthProvider. */
+const notLoggedIn = { request: { query: ME_QUERY }, result: { data: { me: null } } };
 
 function renderApp(route = '/') {
   return render(
-    <MemoryRouter initialEntries={[route]}>
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route index element={<h1>Forside</h1>} />
-          <Route path="sok" element={<h1>Søk</h1>} />
-          <Route path="mine" element={<h1>Mine</h1>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>,
+    <MockedProvider mocks={[notLoggedIn]}>
+      <MemoryRouter initialEntries={[route]}>
+        <AuthProvider>
+          <Routes>
+            <Route element={<AppLayout />}>
+              <Route index element={<h1>Forside</h1>} />
+              <Route path="sok" element={<h1>Søk</h1>} />
+              <Route path="mine" element={<h1>Mine</h1>} />
+            </Route>
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    </MockedProvider>,
   );
 }
 

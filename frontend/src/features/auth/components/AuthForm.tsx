@@ -1,6 +1,6 @@
 import { useId, useState, type FormEvent } from 'react';
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, USERNAME_PATTERN } from '../api/authMessages';
-import type { Credentials } from '../AuthProvider';
+import type { Credentials } from '../AuthContext';
 import styles from './AuthForm.module.css';
 
 interface AuthFormProps {
@@ -70,9 +70,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           maxLength={PASSWORD_MAX_LENGTH}
           required
         />
-        {mode === 'register' && (
-          <p className={styles.help}>Minst {PASSWORD_MIN_LENGTH} tegn.</p>
-        )}
+        {mode === 'register' && <p className={styles.help}>Minst {PASSWORD_MIN_LENGTH} tegn.</p>}
       </div>
 
       {/* Always in the DOM, so screen readers announce the message when it appears. */}

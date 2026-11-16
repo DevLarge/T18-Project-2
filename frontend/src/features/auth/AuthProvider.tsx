@@ -1,4 +1,4 @@
-import { createContext, use, useCallback, type ReactNode } from 'react';
+import { useCallback, type ReactNode } from 'react';
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import {
   LOGIN_MUTATION,
@@ -9,24 +9,7 @@ import {
   type User,
 } from './api/authQueries';
 import { authErrorMessage } from './api/authMessages';
-
-export interface Credentials {
-  username: string;
-  password: string;
-}
-
-export interface AuthContextValue {
-  /** null when nobody is logged in. */
-  user: User | null;
-  /** True until we know whether anyone is logged in. */
-  loading: boolean;
-  /** Returns a Norwegian message when it fails, and null when it worked. */
-  register: (credentials: Credentials) => Promise<string | null>;
-  login: (credentials: Credentials) => Promise<string | null>;
-  logout: () => Promise<void>;
-}
-
-const AuthContext = createContext<AuthContextValue | null>(null);
+import { AuthContext, type AuthContextValue, type Credentials } from './AuthContext';
 
 /**
  * Keeps the logged-in user for the whole app. The session itself lives in an httpOnly
@@ -70,24 +53,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Whatever the server said, this browser is logged out. Everything cached
         // was fetched as the old user, so the store starts over.
         client.writeQuery({ query: ME_QUERY, data: { me: null } });
-        await client.resetStore();
+        // resetStore rejects if a query fails to refetch. The user is logged out either way.
+        await client.resetStore().catch(() => undefined);
       }
     },
   };
 
   return <AuthContext value={value}>{children}</AuthContext>;
-}
-
-/** The logged-in user, or null. */
-export function useAuth(): AuthContextValue {
-  const value = use(AuthContext);
-  if (!value) throw new Error('useAuth must be used inside AuthProvider');
-  return value;
-}
-
-/** For pages behind RequireAuth, where there is always a user. */
-export function useAuthenticatedUser(): User {
-  const { user } = useAuth();
-  if (!user) throw new Error('useAuthenticatedUser must be used inside RequireAuth');
-  return user;
 }

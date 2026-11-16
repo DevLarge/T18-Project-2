@@ -6,14 +6,21 @@ import { MemoryRouter } from 'react-router';
 import { createApolloCache } from '../lib/apollo';
 import { searchMock } from '../test/searchMocks';
 import { AppRoutes } from './App';
+import { AuthProvider } from '../features/auth/AuthProvider';
+import { ME_QUERY } from '../features/auth/api/authQueries';
+
+/** The header shows who is logged in, so the routes need AuthProvider. */
+const notLoggedIn = { request: { query: ME_QUERY }, result: { data: { me: null } } };
 
 function renderRoute(route: string) {
   render(
-    <MockedProvider mocks={[searchMock(() => 1).mock]} cache={createApolloCache()}>
+    <MockedProvider mocks={[searchMock(() => 1).mock, notLoggedIn]} cache={createApolloCache()}>
       <MemoryRouter initialEntries={[route]}>
-        <Suspense fallback={null}>
-          <AppRoutes />
-        </Suspense>
+        <AuthProvider>
+          <Suspense fallback={null}>
+            <AppRoutes />
+          </Suspense>
+        </AuthProvider>
       </MemoryRouter>
     </MockedProvider>,
   );

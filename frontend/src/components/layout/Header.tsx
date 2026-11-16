@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router';
-import { useAuth } from '../../features/auth/AuthProvider';
+import { useAuth } from '../../features/auth/useAuth';
 import { SearchForm } from '../ui/SearchForm';
 import { LogoMark } from './Logo';
 import styles from './Header.module.css';
