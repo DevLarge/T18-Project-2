@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
+import type { AuthFailure } from './api/authMessages';
 import { AuthForm } from './components/AuthForm';
 import type { Credentials } from './AuthContext';
 import { useAuth } from './useAuth';
@@ -22,10 +23,10 @@ export default function AccountPage() {
   const location = useLocation();
   useDocumentTitle(user ? 'Min konto' : 'Logg inn');
 
-  async function handleSubmit(credentials: Credentials): Promise<string | null> {
-    const message = await (mode === 'login' ? login : register)(credentials);
-    if (!message) await navigate(nextPage(location.state), { replace: true });
-    return message;
+  async function handleSubmit(credentials: Credentials): Promise<AuthFailure | null> {
+    const failure = await (mode === 'login' ? login : register)(credentials);
+    if (!failure) await navigate(nextPage(location.state), { replace: true });
+    return failure;
   }
 
   if (loading) {

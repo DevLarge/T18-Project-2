@@ -104,8 +104,11 @@ describe('AccountPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Lag bruker' }));
     await signIn(user, 'Lag bruker');
 
+    // A broken rule is shown next to the field it is about, not as a general error.
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('små bokstaver, tall og understrek'),
+      expect(screen.getByLabelText('Brukernavn')).toHaveAccessibleDescription(
+        /bokstavene a–z, tall og understrek\.$/,
+      ),
     );
   });
 
