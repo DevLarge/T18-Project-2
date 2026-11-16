@@ -252,6 +252,9 @@ The files are not in the repository.
    npx tsx src/scripts/seed-xwines.ts ~/xwines-slim/XWines_Slim_1K_wines.csv ~/xwines-slim/XWines_Slim_150K_ratings.csv
    ```
 
+The same script loads the Full version (100 646 wines, 21 million ratings), but that needs about
+2.4 GB of database and more disk than the VM has to spare, so we only use Full locally.
+
 The import is safe to run more than once. The Test wines are part of Slim, so they are updated, not duplicated.
 The backend does not need a restart.
 

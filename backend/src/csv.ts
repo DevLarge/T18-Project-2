@@ -47,3 +47,38 @@ function parseRows(text: string): string[][] {
     }
     return rows;
 }
+
+/**
+ * Splits one CSV line into cells. Used when the file is read line by line, which
+ * the 21M ratings file has to be: as one string it is larger than Node allows.
+ * Only safe when no field contains a newline, which is true for the ratings file.
+ */
+export function splitCsvLine(line: string): string[] {
+    const cells: string[] = [];
+    let cell = '';
+    let quoted = false;
+
+    for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+    if (quoted) {
+        if (char === '"' && line[i + 1] === '"') {
+        cell += '"';
+        i += 1;
+        } else if (char === '"') {
+        quoted = false;
+        } else {
+        cell += char;
+        }
+    } else if (char === '"') {
+        quoted = true;
+    } else if (char === ',') {
+        cells.push(cell);
+        cell = '';
+    } else {
+        cell += char;
+    }
+    }
+
+    cells.push(cell);
+    return cells;
+}

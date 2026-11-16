@@ -1,13 +1,21 @@
-// Loads X-Wines CSV files into the database. Meant for the Test and Slim versions.
+// Loads X-Wines CSV files into the database: the Test, Slim or Full version.
 // Usage: tsx src/scripts/seed-xwines.ts <wines.csv> <ratings.csv>
 // Safe to run more than once: existing wines are updated, existing ratings are skipped.
-import { readFileSync } from 'node:fs';
-import { parseCsv } from '../csv';
+//
+// The wines file is small enough to read at once. The ratings file is not: the Full
+// version has 21 million rows and is larger as one string than Node allows, so it is
+// read line by line and sent to the database in batches.
+import { createReadStream, readFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { parseCsv, splitCsvLine } from '../csv';
 import { pool } from '../db';
 import { parseNumber, parseTextList, parseYearList, toSearchText } from '../xwines-parse';
 import { UPDATE_ALL_RATING_STATS } from '../rating-stats';
 
-const BATCH_SIZE = 1000;
+const WINE_BATCH_SIZE = 1000;
+const RATING_BATCH_SIZE = 5000;
+/** How often the import reports progress, in rows. */
+const PROGRESS_EVERY = 500_000;
 
 const UPSERT_WINES = `
     INSERT INTO wine (id, name, type, elaborate, grapes, harmonize, abv, body, acidity,
@@ -75,10 +83,57 @@ function toRatingRow(row: Record<string, string>) {
     };
 }
 
-async function insertInBatches(sql: string, rows: object[]) {
-    for (let start = 0; start < rows.length; start += BATCH_SIZE) {
-    await pool.query(sql, [JSON.stringify(rows.slice(start, start + BATCH_SIZE))]);
+async function insertInBatches(sql: string, rows: object[], size: number) {
+    for (let start = 0; start < rows.length; start += size) {
+    await pool.query(sql, [JSON.stringify(rows.slice(start, start + size))]);
     }
+}
+
+/** Reads the ratings file line by line, so only one batch is in memory at a time. */
+async function importRatings(file: string): Promise<number> {
+    const lines = createInterface({
+    input: createReadStream(file, 'utf8'),
+    crlfDelay: Infinity,
+    });
+
+    let header: string[] | null = null;
+    let batch: object[] = [];
+    let total = 0;
+    let reported = 0;
+
+    for await (const line of lines) {
+    if (line.trim() === '') continue;
+
+    const cells = splitCsvLine(line);
+    if (!header) {
+        header = cells.map((name) => name.replace(/^\uFEFF/, ''));
+        continue;
+    }
+
+    batch.push(toRatingRow(Object.fromEntries(header.map((name, i) => [name, cells[i] ?? '']))));
+
+    if (batch.length >= RATING_BATCH_SIZE) {
+        await pool.query(INSERT_RATINGS, [JSON.stringify(batch)]);
+        total += batch.length;
+        batch = [];
+        if (total - reported >= PROGRESS_EVERY) {
+        reported = total;
+        console.log(`  ${total.toLocaleString('en')} ratings …`);
+        }
+    }
+    }
+
+    if (batch.length > 0) {
+    await pool.query(INSERT_RATINGS, [JSON.stringify(batch)]);
+    total += batch.length;
+    }
+
+    return total;
+}
+
+/** Seconds since `start`, with one decimal. */
+function secondsSince(start: number): string {
+    return `${((Date.now() - start) / 1000).toFixed(1)} s`;
 }
 
 async function main() {
@@ -87,15 +142,18 @@ async function main() {
     throw new Error('Usage: seed-xwines <wines.csv> <ratings.csv>');
     }
 
+    const wineStart = Date.now();
     const wines = parseCsv(readFileSync(winesFile, 'utf8')).map(toWineRow);
-    const ratings = parseCsv(readFileSync(ratingsFile, 'utf8')).map(toRatingRow);
+    await insertInBatches(UPSERT_WINES, wines, WINE_BATCH_SIZE);
+    console.log(`Saved ${wines.length} wines in ${secondsSince(wineStart)}.`);
 
-    await insertInBatches(UPSERT_WINES, wines);
-    console.log(`Saved ${wines.length} wines.`);
-    await insertInBatches(INSERT_RATINGS, ratings);
-    console.log(`Saved ${ratings.length} ratings.`);
+    const ratingStart = Date.now();
+    const ratings = await importRatings(ratingsFile);
+    console.log(`Saved ${ratings} ratings in ${secondsSince(ratingStart)}.`);
+
+    const statsStart = Date.now();
     await pool.query(UPDATE_ALL_RATING_STATS);
-    console.log('Updated average ratings.');
+    console.log(`Updated average ratings in ${secondsSince(statsStart)}.`);
 }
 
 main()
