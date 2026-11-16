@@ -13,6 +13,7 @@ import { WINE_TYPES, wineTypeToken } from '../../lib/wineTypes';
 import type { WineResult } from './api/useWine';
 import { StudentReviews } from './components/StudentReviews';
 import styles from './WineView.module.css';
+import { SimilarWines } from './components/SimilarWines';
 
 type WineViewProps = WineResult & { notFound: boolean };
 
@@ -145,6 +146,7 @@ function WineDetailsView({ wine }: { wine: WineDetails }) {
       )}
 
       <StudentReviews wineId={wine.id} />
+      <SimilarWines wine={wine} />
     </article>
   );
 }
