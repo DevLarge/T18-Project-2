@@ -104,6 +104,24 @@ export const typeDefs = `#graphql
     wine: Wine!
     }
 
+    type ReviewEdge {
+    cursor: String!
+    node: Review!
+    }
+
+    type ReviewConnection {
+    "Number of reviews across all pages."
+    totalCount: Int!
+    edges: [ReviewEdge!]!
+    pageInfo: PageInfo!
+    }
+
+    # User is defined in auth/schema.ts. Reviews are public, so this works for any user.
+    extend type User {
+    "The user's reviews, newest first. Use pageInfo.endCursor as 'after' to load more."
+    reviews(first: Int = 10, after: String): ReviewConnection!
+    }
+
     "The author is always the logged-in user, so it is not part of the input."
     input ReviewInput {
     wineId: ID!

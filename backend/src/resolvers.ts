@@ -7,6 +7,7 @@ import { validateReviewInput, validateWineId, type ReviewInput } from './review-
 import {
     buildFilterOptionsQueries,
     buildWinesQuery,
+    decodeCursor,
     encodeCursor,
     type FilterArgs,
     type WinesArgs,
@@ -52,6 +53,26 @@ function toReview(row: ReviewRow) {
     };
 }
 
+/**
+ * A page in the GraphQL connection format. `rows` holds one row more than `first`
+ * when there is a next page; that row is only used to set hasNextPage.
+ */
+function toConnection<Row, Node>(
+    rows: Row[],
+    { first, offset, totalCount }: { first: number; offset: number; totalCount: number },
+    toNode: (row: Row) => Node,
+) {
+    const edges = rows.slice(0, first).map((row, i) => ({
+        cursor: encodeCursor(offset + i + 1),
+        node: toNode(row),
+    }));
+    return {
+        totalCount,
+        edges,
+        pageInfo: { hasNextPage: rows.length > first, endCursor: edges.at(-1)?.cursor ?? null },
+    };
+}
+
 /** Keeps "first" between 1 and MAX_REVIEWS, whatever the frontend sends. */
 function limitReviews(first: number | null | undefined, fallback: number): number {
     return Math.min(Math.max(first ?? fallback, 1), MAX_REVIEWS);
@@ -74,20 +95,11 @@ export const resolvers = {
                 pool.query<{ total: number }>(query.countSql, query.countParams),
             ]);
 
-            const rows = list.rows.slice(0, query.first);
-            const edges = rows.map((row, i) => ({
-                cursor: encodeCursor(query.offset + i + 1),
-                node: toWine(row),
-            }));
-
-            return {
-                totalCount: count.rows[0].total,
-                edges,
-                pageInfo: {
-                    hasNextPage: list.rows.length > query.first,
-                    endCursor: edges.at(-1)?.cursor ?? null,
-                },
-            };
+            return toConnection(
+                list.rows,
+                { first: query.first, offset: query.offset, totalCount: count.rows[0].total },
+                toWine,
+            );
         },
 
         async wine(_parent: unknown, args: { id: string }) {
@@ -185,6 +197,29 @@ export const resolvers = {
         async reviews(wine: { id: string }, args: { first?: number | null }, { loaders }: Context) {
             const rows = await loaders.reviews(limitReviews(args.first, 10)).load(Number(wine.id));
             return rows.map(toReview);
+        },
+    },
+
+    // User comes from auth/resolvers.ts. Fields that belong to other features are added here.
+    User: {
+        async reviews(user: { id: string }, args: { first?: number | null; after?: string | null }) {
+            const userId = Number(user.id);
+            const first = limitReviews(args.first, 10);
+            const offset = decodeCursor(args.after);
+            // The index review_user_updated covers both queries.
+            const [list, count] = await Promise.all([
+                pool.query<ReviewRow>(
+                    `SELECT * FROM review
+                    WHERE user_id = $1
+                    ORDER BY updated_at DESC, id DESC
+                    LIMIT $2 OFFSET $3`,
+                    [userId, first + 1, offset],
+                ),
+                pool.query<{ total: number }>('SELECT count(*)::int AS total FROM review WHERE user_id = $1', [
+                    userId,
+                ]),
+            ]);
+            return toConnection(list.rows, { first, offset, totalCount: count.rows[0].total }, toReview);
         },
     },
 

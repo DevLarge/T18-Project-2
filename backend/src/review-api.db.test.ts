@@ -21,6 +21,13 @@ const url = process.env.TEST_DATABASE_URL;
 const SAVE = `mutation Save($input: ReviewInput!) { saveReview(input: $input) { id rating comment author } }`;
 const DELETE = `mutation Delete($wineId: ID!) { deleteReview(wineId: $wineId) }`;
 const MINE = `query Mine($wineId: ID!) { myReview(wineId: $wineId) { id rating comment author } }`;
+const MY_REVIEWS = `query MyReviews($first: Int, $after: String) {
+    me { reviews(first: $first, after: $after) {
+        totalCount
+        edges { node { rating wine { id } } }
+        pageInfo { hasNextPage endCursor }
+    } }
+}`;
 const WINE = `query Wine($id: ID!) {
     wine(id: $id) { studentRating { average count } reviews(first: 10) { rating author } }
 }`;
@@ -36,19 +43,21 @@ describe.skipIf(!url)('reviews API (PostgreSQL)', () => {
 
     // A wine of our own with an id far above the X-Wines ids, so the tests never touch real data.
     const wineId = String(900_000_000 + Math.floor(Math.random() * 1_000_000));
+    const otherWineId = String(Number(wineId) + 1);
     const userIds: number[] = [];
     const studentIds: number[] = [];
 
     beforeAll(async () => {
         await pool.query(
-            `INSERT INTO wine (id, name, type, search_text) VALUES ($1, 'Testvin', 'Red', 'testvin')`,
-            [wineId],
+            `INSERT INTO wine (id, name, type, search_text)
+            VALUES ($1, 'Testvin', 'Red', 'testvin'), ($2, 'Testvin 2', 'White', 'testvin 2')`,
+            [wineId, otherWineId],
         );
     });
 
     // Reviews go with the wine and the users (ON DELETE CASCADE).
     afterAll(async () => {
-        await pool.query('DELETE FROM wine WHERE id = $1', [wineId]);
+        await pool.query('DELETE FROM wine WHERE id = ANY($1)', [[wineId, otherWineId]]);
         await pool.query('DELETE FROM app_user WHERE id = ANY($1)', [userIds]);
         await pool.query('DELETE FROM student WHERE id = ANY($1)', [studentIds]);
         await pool.end();
@@ -153,5 +162,46 @@ describe.skipIf(!url)('reviews API (PostgreSQL)', () => {
             'BAD_USER_INPUT',
         );
         expect(codeOf(await kim.request(SAVE, save(4.25)))).toBe('BAD_USER_INPUT');
+    });
+
+    describe('User.reviews', () => {
+        type Page = {
+            totalCount: number;
+            edges: { node: { rating: number; wine: { id: string } } }[];
+            pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        };
+        const pageOf = (result: { data?: Record<string, unknown> | null }) =>
+            (result.data?.me as { reviews: Page }).reviews;
+
+        it('is empty for a user without reviews', async () => {
+            const lise = await createBrowser('lise');
+            expect(pageOf(await lise.request(MY_REVIEWS))).toEqual({
+                totalCount: 0,
+                edges: [],
+                pageInfo: { hasNextPage: false, endCursor: null },
+            });
+        });
+
+        it('lists only the reviews of this user, newest first, one page at a time', async () => {
+            const tor = await createBrowser('tor');
+            const other = await createBrowser('other');
+            await tor.request(SAVE, save(4));
+            await tor.request(SAVE, { input: { wineId: otherWineId, rating: 2 } });
+            await other.request(SAVE, save(1));
+
+            const first = pageOf(await tor.request(MY_REVIEWS, { first: 1 }));
+            expect(first.totalCount).toBe(2);
+            expect(first.edges.map((edge) => edge.node)).toEqual([{ rating: 2, wine: { id: otherWineId } }]);
+            expect(first.pageInfo.hasNextPage).toBe(true);
+
+            const second = pageOf(await tor.request(MY_REVIEWS, { first: 1, after: first.pageInfo.endCursor }));
+            expect(second.edges.map((edge) => edge.node)).toEqual([{ rating: 4, wine: { id: wineId } }]);
+            expect(second.pageInfo.hasNextPage).toBe(false);
+        });
+
+        it('rejects a cursor that was not made by the API', async () => {
+            const ina = await createBrowser('ina');
+            expect(codeOf(await ina.request(MY_REVIEWS, { after: 'not-a-cursor' }))).toBe('BAD_USER_INPUT');
+        });
     });
 });
