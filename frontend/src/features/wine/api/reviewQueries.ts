@@ -1,11 +1,12 @@
 import { gql } from '@apollo/client';
 
-/** A student review as the API returns it. The author is a display name such as «Student #12». */
+/** A student review as the API returns it. */
 export interface ApiReview {
   id: string;
   rating: number;
   comment: string | null;
-  author: string;
+  /** The author's username, or null for anonymous reviews written before login. */
+  author: string | null;
   updatedAt: string;
 }
 
@@ -22,12 +23,16 @@ export interface WineReviewsData {
     ratingDistribution: RatingCount[];
     reviews: ApiReview[];
   } | null;
+  /** The logged-in user's review. Always null when logged out. */
   myReview: Pick<ApiReview, 'id' | 'rating' | 'comment'> | null;
 }
 
-/** The reviews part of the wine page, and the user's own review, in one request. */
+/**
+ * The reviews part of the wine page, and the user's own review, in one request.
+ * The API finds the user from the session cookie, so no user ID is sent.
+ */
 export const WINE_REVIEWS_QUERY = gql`
-  query WineReviews($id: ID!, $userId: ID!) {
+  query WineReviews($id: ID!) {
     wine(id: $id) {
       id
       studentRating {
@@ -46,7 +51,7 @@ export const WINE_REVIEWS_QUERY = gql`
         updatedAt
       }
     }
-    myReview(wineId: $id, userId: $userId) {
+    myReview(wineId: $id) {
       id
       rating
       comment
@@ -65,7 +70,7 @@ export const SAVE_REVIEW_MUTATION = gql`
 `;
 
 export const DELETE_REVIEW_MUTATION = gql`
-  mutation DeleteReview($wineId: ID!, $userId: ID!) {
-    deleteReview(wineId: $wineId, userId: $userId)
+  mutation DeleteReview($wineId: ID!) {
+    deleteReview(wineId: $wineId)
   }
 `;

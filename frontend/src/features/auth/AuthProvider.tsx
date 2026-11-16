@@ -8,7 +8,7 @@ import {
   type MeData,
   type User,
 } from './api/authQueries';
-import { authErrorMessage } from './api/authMessages';
+import { authErrorMessage, describeAuthError, type AuthFailure } from './api/authMessages';
 import { AuthContext, type AuthContextValue, type Credentials } from './AuthContext';
 
 /**
@@ -28,14 +28,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mutate: typeof loginMutation,
       credentials: Credentials,
       field: 'login' | 'register',
-    ): Promise<string | null> => {
+    ): Promise<AuthFailure | null> => {
       try {
         const result = await mutate({ variables: { input: credentials } });
         const user = (result.data as Record<string, User> | null)?.[field] ?? null;
         client.writeQuery({ query: ME_QUERY, data: { me: user } });
+        // Data such as `myReview` was fetched as a visitor. Starting the cache over, like after
+        // logout, means no page shows another person's (or nobody's) data after a login.
+        await client.resetStore().catch(() => undefined);
         return null;
       } catch (error) {
-        return authErrorMessage(error);
+        return describeAuthError(error);
       }
     },
     [client],

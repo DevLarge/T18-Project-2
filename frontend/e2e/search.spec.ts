@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { stubGraphQL } from './support/graphql';
 
 /*
  * E2E for the search page. Runs against `vite preview` with a stubbed GraphQL API that
@@ -51,14 +52,12 @@ function winesResponse({ search, after, first = 24 }: Variables) {
 
 async function stubApi(page: Page) {
   const searches: Variables[] = [];
-  await page.route('**/project2/graphql', (route) => {
-    const { operationName, variables } = route.request().postDataJSON() as {
-      operationName: string;
-      variables: Variables;
-    };
-    if (operationName !== 'SearchWines') return route.abort();
-    searches.push(variables);
-    return route.fulfill({ json: winesResponse(variables) });
+  // FilterOptions has no stub, so the filter panel shows its error. These tests are about the results.
+  await stubGraphQL(page, {
+    SearchWines: (variables: Variables) => {
+      searches.push(variables);
+      return winesResponse(variables);
+    },
   });
   return searches;
 }

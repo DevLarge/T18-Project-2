@@ -24,11 +24,13 @@ export interface WineRow {
     community_count: number;
 }
 
-// A row from the review table.
+// A row from the review table. Exactly one of user_id and student_id is set:
+// user_id for reviews written with an account, student_id for old anonymous reviews.
 export interface ReviewRow {
     id: number;
     wine_id: number;
-    student_id: number;
+    user_id: number | null;
+    student_id: number | null;
     rating: string; // pg returns numeric columns as strings
     comment: string | null;
     created_at: Date;
@@ -68,7 +70,7 @@ export function createLoaders() {
         });
     });
 
-        const ratingDistributions = new DataLoader<number, RatingCount[]>(async (wineIds) => {
+    const ratingDistributions = new DataLoader<number, RatingCount[]>(async (wineIds) => {
         const result = await pool.query<{ wine_id: number; rating: number; count: number }>(
             `SELECT wine_id, rating::float AS rating, count(*)::int AS count
             FROM (
@@ -96,7 +98,7 @@ export function createLoaders() {
             loader = new DataLoader<number, ReviewRow[]>(async (wineIds) => {
                 // row_number() numbers each wine's reviews, newest first, so we keep the first N per wine.
                 const result = await pool.query<ReviewRow>(
-                    `SELECT id, wine_id, student_id, rating, comment, created_at, updated_at
+                    `SELECT id, wine_id, user_id, student_id, rating, comment, created_at, updated_at
                     FROM (
                         SELECT *, row_number() OVER (PARTITION BY wine_id ORDER BY updated_at DESC, id DESC) AS position
                         FROM review
@@ -113,7 +115,17 @@ export function createLoaders() {
         return loader;
     }
 
-    return { wines, studentRatings, ratingDistributions, reviews };
+    // Only the username is read, never the password hash.
+    const usernames = new DataLoader<number, string | null>(async (userIds) => {
+        const result = await pool.query<{ id: number; username: string }>(
+            'SELECT id, username FROM app_user WHERE id = ANY($1)',
+            [[...userIds]],
+        );
+        const byId = new Map(result.rows.map((row) => [row.id, row.username]));
+        return userIds.map((id) => byId.get(id) ?? null);
+    });
+
+    return { wines, studentRatings, ratingDistributions, reviews, usernames };
 }
 
 export type Loaders = ReturnType<typeof createLoaders>;

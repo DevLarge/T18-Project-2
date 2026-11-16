@@ -1,4 +1,5 @@
 import { createContext } from 'react';
+import type { AuthFailure } from './api/authMessages';
 import type { User } from './api/authQueries';
 
 export interface Credentials {
@@ -11,9 +12,10 @@ export interface AuthContextValue {
   user: User | null;
   /** True until we know whether anyone is logged in. */
   loading: boolean;
+  /** Returns a Norwegian message (and the field it is about) when it fails, and null when it worked. */
+  register: (credentials: Credentials) => Promise<AuthFailure | null>;
+  login: (credentials: Credentials) => Promise<AuthFailure | null>;
   /** Returns a Norwegian message when it fails, and null when it worked. */
-  register: (credentials: Credentials) => Promise<string | null>;
-  login: (credentials: Credentials) => Promise<string | null>;
   logout: () => Promise<string | null>;
 }
 

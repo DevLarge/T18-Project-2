@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatAuthor,
   formatAbv,
   formatCount,
   formatCountry,
@@ -79,5 +80,12 @@ describe('formatCountry', () => {
 
   it('uses the fallback for a code that does not exist', () => {
     expect(formatCountry('!!', 'Atlantis')).toBe('Atlantis');
+  });
+});
+
+describe('formatAuthor', () => {
+  it('shows the username, and «Anonym student» for old reviews without one', () => {
+    expect(formatAuthor('kari')).toBe('kari');
+    expect(formatAuthor(null)).toBe('Anonym student');
   });
 });

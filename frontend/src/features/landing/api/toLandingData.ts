@@ -6,7 +6,8 @@ export interface ApiRecentReview {
   id: string;
   rating: number;
   comment: string | null;
-  author: string;
+  /** Null for anonymous reviews written before login. */
+  author: string | null;
   createdAt: string;
   wine: { id: string; name: string; type: string };
 }

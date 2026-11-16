@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Link, useLocation } from 'react-router';
 import { Stars } from '../../../components/ui/Stars';
 import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { classifyError, ERROR_DETAILS } from '../../../lib/errors';
-import { formatRatingSummary, formatRelativeTime } from '../../../lib/format';
+import { formatAuthor, formatRatingSummary, formatRelativeTime } from '../../../lib/format';
+import { useAuth } from '../../auth/useAuth';
 import { useWineReviews, type ReviewChange, type ReviewDraft } from '../api/useWineReviews';
 import { RatingDistribution } from './RatingDistribution';
 import { ReviewForm } from './ReviewForm';
@@ -35,6 +37,8 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
     remove,
     saving,
   } = useWineReviews(wineId);
+  const { user, loading: checkingLogin } = useAuth();
+  const location = useLocation();
   const [message, setMessage] = useState('');
 
   async function handleSave(draft: ReviewDraft) {
@@ -89,14 +93,25 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
             })}
           </p>
 
-          {/* A new key resets the form when the review is first saved or deleted. */}
-          <ReviewForm
-            key={myReview?.id ?? 'new'}
-            myReview={myReview}
-            saving={saving}
-            onSave={handleSave}
-            onDelete={handleDelete}
-          />
+          {/* Nothing until we know who is logged in, so the login prompt does not flash. */}
+          {!checkingLogin &&
+            (user ? (
+              // A new key resets the form when the review is first saved or deleted.
+              <ReviewForm
+                key={myReview?.id ?? 'new'}
+                myReview={myReview}
+                saving={saving}
+                onSave={handleSave}
+                onDelete={handleDelete}
+              />
+            ) : (
+              <p className={styles.login}>
+                {/* The account page sends the user back here after logging in. */}
+                <Link to="/konto" state={{ from: location.pathname + location.search }}>
+                  Logg inn for å gi din dom
+                </Link>
+              </p>
+            ))}
 
           {reviews.length > 0 ? (
             <ol className={styles.list} aria-labelledby="student-reviews-title">
@@ -105,7 +120,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
                   <Stars value={review.rating} size={18} />{' '}
                   <div className={styles.body}>
                     <p className={styles.meta}>
-                      {review.author} ·{' '}
+                      {formatAuthor(review.author)} ·{' '}
                       <time dateTime={review.updatedAt}>
                         {formatRelativeTime(review.updatedAt, now)}
                       </time>
