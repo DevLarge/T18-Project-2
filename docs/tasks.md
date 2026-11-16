@@ -1,7 +1,6 @@
 # Tasks
 
-Kork & Krone lets students search wines, compare their own die rolls with what the wine community thinks,
-and keep a list of wines they want to try.
+Kork & Krone lets students search wines, compare their own star ratings with what the wine community thinks,and keep a list of wines they want to try.
 The catalog comes from the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset, imported into our own PostgreSQL database.
 The frontend reads it through our GraphQL backend.
 

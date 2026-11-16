@@ -57,7 +57,8 @@ During development, Vite forwards `/graphql` to the backend. On the VM, Apache f
 ## Student reviews
 
 A review is 0.5 to 5 in half stars and an optional comment (max 500 characters).
-There is no login yet, so the frontend creates a random UUID once (`crypto.randomUUID()`, or random bytes on plain HTTP, where `randomUUID` does not exist),
+The frontend has no login yet (the backend part is described under «Users and login» below),
+so it creates a random UUID once (`crypto.randomUUID()`, or random bytes on plain HTTP, where `randomUUID` does not exist),
 stores it in localStorage and sends it as `userId`. Treat it like a password: the API never
 returns it, reviews are shown with a display name such as "Student #12". Every student gets their own number the first time they save a review, so two students never share a name.
 

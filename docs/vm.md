@@ -175,41 +175,51 @@ For a foreground backend started with `npm start`, press **Ctrl+C** in its termi
 `nohup` does not restart the backend after a crash or VM reboot.
 Start it again with the commands above. Use systemd if automatic restarts are needed.
 
-## Apache backend proxy
+## Apache configuration
 
-For the database greeting backend, the frontend requests `/api/hello`.
-Apache must forward that request to the backend's `/` endpoint.
-Vite's development proxy does not run in a production build.
+Apache serves the built frontend and forwards GraphQL requests to the backend.
+The frontend asks for `/project2/graphql`, and Apache passes that on to the backend on port 3001.
+
+`FallbackResource` makes deep links such as `/project2/sok` work on reload: the files do not
+exist on disk, so Apache serves `index.html` and React Router takes over.
+
 Configure this once, after starting the backend:
 
 ```bash
-sudo a2enmod proxy proxy_http
 sudo nano /etc/apache2/conf-available/project2.conf
 ```
 
-Add these directives to the file:
+The file should contain:
 
 ```apache
-ProxyPass "/api/hello" "http://127.0.0.1:3001/"
-ProxyPassReverse "/api/hello" "http://127.0.0.1:3001/"
+ProxyPass "/project2/graphql" "http://127.0.0.1:3001/graphql"
+ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
+
+<Directory /var/www/html/project2>
+    FallbackResource /project2/index.html
+</Directory>
 ```
 
 Enable the configuration and check its syntax:
 
 ```bash
+sudo a2enmod proxy proxy_http
 sudo a2enconf project2
 sudo apache2ctl configtest
 ```
 
-If the check reports `Syntax OK`, reload Apache:
+If the check reports `Syntax OK`, reload Apache and try a query:
 
 ```bash
 sudo systemctl reload apache2
-curl -i http://localhost/api/hello
+curl -s -X POST http://localhost/project2/graphql -H 'Content-Type: application/json' -d '{"query":"{ wines(first: 1) { totalCount } }"}'
 ```
 
-Expect the same database response as the direct backend request.
-If the backend later uses GraphQL, update this mapping to match its endpoint and frontend requests.
+Expect a number of wines back. A `503` means Apache is running but cannot reach the backend,
+so check that the backend process is still up.
+
+The file on the VM also has an older `ProxyPass "/api/hello"` from the first submission.
+It does nothing now and can be removed the next time the configuration is touched.
 See Apache's [reverse proxy documentation](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#examples).
 ProxyPass "/project2/graphql" "http://127.0.0.1:3001/graphql"
 ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
