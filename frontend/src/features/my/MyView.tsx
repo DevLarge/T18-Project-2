@@ -32,7 +32,11 @@ export function MyView({ wines, savedCount, loading, error, refetch }: WishlistR
             {loading && wines.length === 0 && <Skeleton rows={3} />}
 
             {error && (
-              <ErrorNotice message="Vi fikk ikke hentet vinene akkurat nå." onRetry={refetch} />
+              <ErrorNotice
+                message="Vi fikk ikke hentet vinene akkurat nå."
+                error={error}
+                onRetry={refetch}
+              />
             )}
 
             {wines.length > 0 && <WineList wines={wines} label="Viner du vil prøve" />}

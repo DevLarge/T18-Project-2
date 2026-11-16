@@ -122,6 +122,7 @@ test.describe('Søkesiden', () => {
     });
     await page.goto('./sok');
     await expect(page.getByRole('alert')).toContainText('Vi fikk ikke søkt');
+    await expect(page.getByRole('alert')).toContainText('Feilen er hos oss, ikke hos deg.');
 
     down = false;
     await page.getByRole('button', { name: 'Prøv igjen' }).click();

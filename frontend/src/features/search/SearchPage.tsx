@@ -30,6 +30,7 @@ export default function SearchPage() {
       state={state}
       filterGroups={filters.groups}
       filtersError={filters.error}
+      onRetryFilters={filters.refetch}
       onChangeSearch={changeSearch}
     />
   );

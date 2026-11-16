@@ -52,7 +52,11 @@ export function WineView({ wine, loading, error, refetch, notFound }: WineViewPr
       {error && (
         <>
           <h1>Vin</h1>
-          <ErrorNotice message="Vi fikk ikke hentet vinen akkurat nå." onRetry={refetch} />
+          <ErrorNotice
+            message="Vi fikk ikke hentet vinen akkurat nå."
+            error={error}
+            onRetry={refetch}
+          />
         </>
       )}
 

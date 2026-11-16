@@ -15,6 +15,9 @@ export interface ReviewDraft {
   comment: string;
 }
 
+/** How a save or delete went. A failure keeps the error, so the form can say why. */
+export type ReviewChange = { ok: true } | { ok: false; error: unknown };
+
 export interface WineReviewsResult {
   students: RatingSummary | null;
   reviews: ApiReview[];
@@ -25,10 +28,8 @@ export interface WineReviewsResult {
   loading: boolean;
   error: Error | undefined;
   refetch: () => void;
-  /** Returns true when the review was saved. */
-  save: (draft: ReviewDraft) => Promise<boolean>;
-  /** Returns true when the review was deleted. */
-  remove: () => Promise<boolean>;
+  save: (draft: ReviewDraft) => Promise<ReviewChange>;
+  remove: () => Promise<ReviewChange>;
   saving: boolean;
 }
 
@@ -60,23 +61,23 @@ export function useWineReviews(wineId: string): WineReviewsResult {
     },
   });
 
-  async function save({ rating, comment }: ReviewDraft) {
+  async function save({ rating, comment }: ReviewDraft): Promise<ReviewChange> {
     try {
       await saveReview({
         variables: { input: { wineId, userId, rating, comment: comment.trim() || null } },
       });
-      return true;
-    } catch {
-      return false; // The form shows its own message in Norwegian.
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error }; // The form shows its own message in Norwegian.
     }
   }
 
-  async function remove() {
+  async function remove(): Promise<ReviewChange> {
     try {
       await deleteReview({ variables: { wineId, userId } });
-      return true;
-    } catch {
-      return false;
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error };
     }
   }
 

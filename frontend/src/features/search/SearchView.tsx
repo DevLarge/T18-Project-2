@@ -27,6 +27,7 @@ type SearchViewProps = WineSearchResult & {
   state: SearchState;
   filterGroups: FilterGroup[];
   filtersError: Error | undefined;
+  onRetryFilters: () => void;
   onChangeSearch: (changes: Partial<SearchState>) => void;
 };
 
@@ -60,7 +61,7 @@ export function SearchView(props: SearchViewProps) {
   const { wines, totalCount, loading, error, loadMoreError, hasNextPage, loadMore, refetch } =
     props;
   const { query, text, onTextChange, onSubmit } = props;
-  const { state, filterGroups, filtersError, onChangeSearch } = props;
+  const { state, filterGroups, filtersError, onRetryFilters, onChangeSearch } = props;
   const sortId = useId();
   const showSidebar = useMediaQuery('(min-width: 60rem)');
 
@@ -87,6 +88,7 @@ export function SearchView(props: SearchViewProps) {
       state={state}
       groups={filterGroups}
       error={filtersError}
+      onRetry={onRetryFilters}
       onChange={onChangeSearch}
     />
   );
@@ -151,7 +153,9 @@ export function SearchView(props: SearchViewProps) {
 
           <ActiveFilters state={state} groups={filterGroups} />
 
-          {error && <ErrorNotice message="Vi fikk ikke søkt akkurat nå." onRetry={refetch} />}
+          {error && (
+            <ErrorNotice message="Vi fikk ikke søkt akkurat nå." error={error} onRetry={refetch} />
+          )}
 
           {!error && loading && wines.length === 0 && <Skeleton rows={6} />}
 
@@ -173,7 +177,11 @@ export function SearchView(props: SearchViewProps) {
           )}
 
           {loadMoreError && (
-            <ErrorNotice message="Vi fikk ikke hentet flere viner." onRetry={handleLoadMore} />
+            <ErrorNotice
+              message="Vi fikk ikke hentet flere viner."
+              error={loadMoreError}
+              onRetry={handleLoadMore}
+            />
           )}
 
           {hasNextPage && !loadMoreError && (
