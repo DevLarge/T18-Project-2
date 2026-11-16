@@ -262,6 +262,21 @@ describe('SearchPage – tilstander', () => {
     expect(screen.getByRole('link', { name: 'Se alle viner' })).toHaveAttribute('href', '/sok');
   });
 
+  it('flytter fokus til h1 når en lenke uten treff blir borte etter klikket', async () => {
+    const { user } = renderPage([searchMock(({ search }) => (search ? 0 : 3)).mock], '/sok?q=zzz');
+    await user.click(await screen.findByRole('link', { name: 'Se alle viner' }));
+    expect(await results()).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Utforsk viner' })).toHaveFocus();
+  });
+
+  it('lar fokus bli i søkefeltet mens brukeren skriver', async () => {
+    const { user } = renderPage([searchMock(() => 3).mock]);
+    await results();
+    await user.type(searchbox(), 'pinot');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('q=pinot'));
+    expect(searchbox()).toHaveFocus();
+  });
+
   it('viser en egen tekst når filtre uten søkeord ikke gir treff', async () => {
     renderPage([searchMock(() => 0).mock], '/sok?type=rodvin');
     expect(await screen.findByText('Ingen viner passer til valgene dine.')).toBeInTheDocument();

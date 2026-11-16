@@ -18,12 +18,7 @@ interface ChipLinkProps {
  */
 export function ChipLink({ to, children, tone = 'default', label, onClick }: ChipLinkProps) {
   return (
-    <Link
-      to={to}
-      aria-label={label}
-      onClick={onClick}
-      className={`${styles.chip} ${styles[tone]}`}
-    >
+    <Link to={to} aria-label={label} onClick={onClick} className={`${styles.chip} ${styles[tone]}`}>
       {children}
     </Link>
   );

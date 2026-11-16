@@ -40,7 +40,10 @@ export function isFocusLost(): boolean {
  */
 export function focusIfLost(target: HTMLElement | null | undefined): void {
   if (!target || !isFocusLost()) return;
-  if (!target.hasAttribute('tabindex') && !target.matches('a[href], button, input, select, textarea')) {
+  if (
+    !target.hasAttribute('tabindex') &&
+    !target.matches('a[href], button, input, select, textarea')
+  ) {
     target.setAttribute('tabindex', '-1');
   }
   target.focus();

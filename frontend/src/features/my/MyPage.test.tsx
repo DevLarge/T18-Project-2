@@ -88,6 +88,10 @@ describe('MyPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Vil prøve Origem Merlot' }));
 
     expect(screen.getByText(/Du har ikke lagret noen viner ennå/)).toBeInTheDocument();
+    // The button the user clicked is gone. The live region says what happened,
+    // and focus moves to the heading of the list instead of the top of the page.
+    expect(screen.getByRole('status')).toHaveTextContent('Fjernet fra listen. Listen er tom.');
+    expect(screen.getByRole('heading', { level: 2, name: 'Vil prøve' })).toHaveFocus();
   });
 
   it('offers a new attempt when the wines cannot be fetched', async () => {

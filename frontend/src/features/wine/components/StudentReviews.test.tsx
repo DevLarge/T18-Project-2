@@ -112,6 +112,10 @@ describe('StudentReviews', () => {
 
     expect(await screen.findByRole('button', { name: 'Oppdater dommen' })).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent('Dommen er lagret.');
+    // The form is built again after the first save. Focus must not fall back to the page.
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Oppdater dommen' })).toHaveFocus(),
+    );
   });
 
   it('tells the user when saving fails', async () => {
@@ -134,6 +138,7 @@ describe('StudentReviews', () => {
         'Vi fikk ikke lagret dommen. Vi fikk ikke kontakt med serveren.',
       ),
     );
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lagre dommen' })).toHaveFocus());
   });
 
   it('deletes the user\u2019s own review', async () => {
@@ -149,6 +154,8 @@ describe('StudentReviews', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Slett dommen' }));
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Dommen er slettet.'));
+    // The delete button is gone, so focus goes to the button that starts a new review.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Lagre dommen' })).toHaveFocus());
   });
 
   it('offers a new attempt when the reviews cannot be fetched', async () => {
