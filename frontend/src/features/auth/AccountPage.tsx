@@ -15,6 +15,7 @@ function nextPage(state: unknown): string {
 }
 
 export default function AccountPage() {
+  const [logoutError, setLogoutError] = useState('');
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const { user, loading, login, register, logout } = useAuth();
   const navigate = useNavigate();
@@ -46,7 +47,14 @@ export default function AccountPage() {
         <p>
           <Link to="/mine">Gå til Mine anmeldelser</Link>
         </p>
-        <button type="button" className={styles.logout} onClick={() => void logout()}>
+        <p role="alert" className={styles.error}>
+          {logoutError}
+        </p>
+        <button
+          type="button"
+          className={styles.logout}
+          onClick={() => void logout().then((message) => setLogoutError(message ?? ''))}
+        >
           Logg ut
         </button>
       </div>

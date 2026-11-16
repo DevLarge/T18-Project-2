@@ -46,16 +46,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading,
     register: (credentials) => run(registerMutation, credentials, 'register'),
     login: (credentials) => run(loginMutation, credentials, 'login'),
-    logout: async () => {
+    logout: async (): Promise<string | null> => {
       try {
         await logoutMutation();
-      } finally {
-        // Whatever the server said, this browser is logged out. Everything cached
-        // was fetched as the old user, so the store starts over.
-        client.writeQuery({ query: ME_QUERY, data: { me: null } });
-        // resetStore rejects if a query fails to refetch. The user is logged out either way.
-        await client.resetStore().catch(() => undefined);
+      } catch (error) {
+        // The session cookie is httpOnly, so only the server can end the session.
+        // If the request failed, the user is still logged in, and must be told.
+        return authErrorMessage(error);
       }
+
+      // The server has cleared the cookie. Everything cached was fetched as that
+      // user, so the store starts over.
+      client.writeQuery({ query: ME_QUERY, data: { me: null } });
+      await client.resetStore().catch(() => undefined);
+      return null;
     },
   };
 

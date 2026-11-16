@@ -14,7 +14,7 @@ export interface AuthContextValue {
   /** Returns a Norwegian message when it fails, and null when it worked. */
   register: (credentials: Credentials) => Promise<string | null>;
   login: (credentials: Credentials) => Promise<string | null>;
-  logout: () => Promise<void>;
+  logout: () => Promise<string | null>;
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);

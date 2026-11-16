@@ -125,6 +125,23 @@ describe('AccountPage', () => {
     expect(screen.queryByText('student')).not.toBeInTheDocument();
   });
 
+  it('stays logged in and says so when logging out fails', async () => {
+    const { user } = renderPage([
+      me(USER),
+      { request: { query: LOGOUT_MUTATION }, error: new Error('Nede') },
+    ]);
+
+    expect(await screen.findByText('student')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Logg ut' }));
+
+    // Only the server can clear the session cookie, so a failed logout must not look like it worked.
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke kontakt med serveren'),
+    );
+    expect(screen.getByText('student')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Logg ut' })).toBeInTheDocument();
+  });
+
   it('tells the user when the server cannot be reached', async () => {
     const { user } = renderPage([me(null), login(new Error('Nede'))]);
 
