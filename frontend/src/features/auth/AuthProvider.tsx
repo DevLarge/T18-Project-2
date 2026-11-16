@@ -33,6 +33,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const result = await mutate({ variables: { input: credentials } });
         const user = (result.data as Record<string, User> | null)?.[field] ?? null;
         client.writeQuery({ query: ME_QUERY, data: { me: user } });
+        // Data such as `myReview` was fetched as a visitor. Starting the cache over, like after
+        // logout, means no page shows another person's (or nobody's) data after a login.
+        await client.resetStore().catch(() => undefined);
         return null;
       } catch (error) {
         return authErrorMessage(error);

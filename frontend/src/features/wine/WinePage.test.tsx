@@ -5,8 +5,9 @@ import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { axe } from 'vitest-axe';
-import { USER_ID_KEY } from '../../hooks/useUserId';
 import { createApolloCache } from '../../lib/apollo';
+import { ME_QUERY } from '../auth/api/authQueries';
+import { AuthProvider } from '../auth/AuthProvider';
 import { LocationProbe } from '../../test/LocationProbe';
 import { WINE_REVIEWS_QUERY } from './api/reviewQueries';
 import { WINE_QUERY } from './api/wineQuery';
@@ -47,12 +48,9 @@ const failed: MockLink.MockedResponse = {
   error: new Error('Nede'),
 };
 
-/** A fixed user ID, so the reviews query always has the same variables in these tests. */
-const USER_ID = '3f2a9c1e-8b4d-4e2a-9f1c-2b7d6e5a4c3b';
-
 /** The reviews section asks for its own data. These tests are about the rest of the page, so it gets no reviews. */
 const noReviews = (): MockLink.MockedResponse => ({
-  request: { query: WINE_REVIEWS_QUERY, variables: { id: '100062', userId: USER_ID } },
+  request: { query: WINE_REVIEWS_QUERY, variables: { id: '100062' } },
   result: {
     data: {
       wine: {
@@ -65,6 +63,12 @@ const noReviews = (): MockLink.MockedResponse => ({
       myReview: null,
     },
   },
+});
+
+/** Nobody is logged in. These tests are about the wine, not the review form. */
+const visitor = (): MockLink.MockedResponse => ({
+  request: { query: ME_QUERY },
+  result: { data: { me: null } },
 });
 
 /** The similar wines section asks for its own data. These tests are about the rest of the page. */
@@ -80,16 +84,21 @@ function renderPage(
   mocks: MockLink.MockedResponse[],
   entry: string | { pathname: string; state: unknown } = '/vin/100062',
 ) {
-  window.localStorage.setItem(USER_ID_KEY, USER_ID);
   const user = userEvent.setup();
   const result = render(
-    <MockedProvider mocks={[...mocks, noReviews(), noSimilar()]} cache={createApolloCache()}>
+    <MockedProvider
+      mocks={[...mocks, noReviews(), noSimilar(), visitor()]}
+      cache={createApolloCache()}
+    >
       <MemoryRouter initialEntries={[entry]}>
-        <Routes>
-          <Route path="vin/:id" element={<WinePage />} />
-          <Route path="*" element={<p>Annen side</p>} />
-        </Routes>
-        <LocationProbe />
+        {/* The reviews section shows the form or a login link, so it needs to know who is logged in. */}
+        <AuthProvider>
+          <Routes>
+            <Route path="vin/:id" element={<WinePage />} />
+            <Route path="*" element={<p>Annen side</p>} />
+          </Routes>
+          <LocationProbe />
+        </AuthProvider>
       </MemoryRouter>
     </MockedProvider>,
   );

@@ -57,7 +57,8 @@ async function signIn(user: ReturnType<typeof userEvent.setup>, button: string) 
 
 describe('AccountPage', () => {
   it('logs in and goes to «Mine anmeldelser»', async () => {
-    const { user } = renderPage([me(null), login({ data: { login: USER } })]);
+    // After the login, the cache starts over and `me` is fetched again as the new user.
+    const { user } = renderPage([me(null), login({ data: { login: USER } }), me(USER)]);
 
     await signIn(user, 'Logg inn');
 

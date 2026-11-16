@@ -72,3 +72,10 @@
   font-weight: 600;
   order: 1;
 }
+
+.login {
+  padding: var(--space-4);
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  font-weight: 600;
+}

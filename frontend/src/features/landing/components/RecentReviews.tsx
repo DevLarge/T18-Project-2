@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { Stars } from '../../../components/ui/Stars';
-import { formatRelativeTime } from '../../../lib/format';
+import { formatAuthor, formatRelativeTime } from '../../../lib/format';
 import type { ReviewPreview } from '../../../lib/types';
 import { WINE_TYPES } from '../../../lib/wineTypes';
 import styles from './RecentReviews.module.css';
@@ -30,7 +30,7 @@ export function RecentReviews({ reviews, now }: RecentReviewsProps) {
               </h3>
               {review.comment && <p className={styles.comment}>{review.comment}</p>}
               <p className={styles.meta}>
-                {review.author} ·{' '}
+                {formatAuthor(review.author)} ·{' '}
                 <time dateTime={review.createdAt}>{formatRelativeTime(review.createdAt, now)}</time>
               </p>
             </div>

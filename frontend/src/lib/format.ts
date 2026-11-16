@@ -84,3 +84,11 @@ export function formatRelativeTime(iso: string, now: Date = new Date()): string 
   }
   return 'akkurat nå';
 }
+
+/** Shown for reviews written before login, which have no username. */
+export const ANONYMOUS_AUTHOR = 'Anonym student';
+
+/** The username of the author, or «Anonym student» for old reviews without one. */
+export function formatAuthor(author: string | null): string {
+  return author ?? ANONYMOUS_AUTHOR;
+}
