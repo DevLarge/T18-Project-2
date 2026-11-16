@@ -1,4 +1,6 @@
 import { useId, useState, type ChangeEvent } from 'react';
+import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
+import { classifyError, ERROR_DETAILS, isRetryable } from '../../../lib/errors';
 import { pluralize } from '../../../lib/format';
 import {
   RATING_OPTIONS,
@@ -17,14 +19,15 @@ interface FilterPanelProps {
   state: SearchState;
   groups: Group[];
   error: Error | undefined;
+  onRetry?: () => void;
   onChange: (changes: Partial<SearchState>) => void;
 }
 
 /** The filters themselves. The same panel is used in the sidebar and in the mobile dialog. */
-export function FilterPanel({ state, groups, error, onChange }: FilterPanelProps) {
+export function FilterPanel({ state, groups, error, onRetry, onChange }: FilterPanelProps) {
   return (
     <div className={styles.panel}>
-      {error && <p className={styles.error}>Vi fikk ikke hentet filtrene.</p>}
+      {error && <FiltersError error={error} onRetry={onRetry} />}
 
       {groups.map((group) =>
         group.options.length > 0 ? (
@@ -127,6 +130,29 @@ function SelectFilter({ label, value, onChange, children }: SelectFilterProps) {
       <select id={id} value={value} onChange={onChange}>
         {children}
       </select>
+    </div>
+  );
+}
+
+/**
+ * A quiet notice: the search results still work without the filters, and a failing
+ * search already has its own alert, so this one is not announced on its own.
+ */
+function FiltersError({ error, onRetry }: { error: Error; onRetry?: () => void }) {
+  const online = useOnlineStatus();
+  const kind = classifyError(error, online);
+
+  return (
+    <div className={styles.error} data-kind={kind}>
+      <p>
+        <strong>Vi fikk ikke hentet filtrene.</strong> {ERROR_DETAILS[kind]}
+      </p>
+      {onRetry && isRetryable(kind) && (
+        // Its own name, since the search results can have a «Prøv igjen» button at the same time.
+        <button type="button" className={styles.retry} onClick={onRetry}>
+          Hent filtrene igjen
+        </button>
+      )}
     </div>
   );
 }

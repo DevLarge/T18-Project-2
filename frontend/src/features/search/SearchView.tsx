@@ -1,22 +1,17 @@
 import { useEffect, useRef, useId } from 'react';
-import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { SearchForm } from '../../components/ui/SearchForm';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatCount, pluralize } from '../../lib/format';
-import {
-  activeFilterCount,
-  buildSearchUrl,
-  type SearchState,
-  type SortOption,
-} from '../../lib/searchParams';
+import { activeFilterCount, type SearchState, type SortOption } from '../../lib/searchParams';
 import type { FilterGroup } from './api/toFilterGroups';
 import type { WineSearchResult } from './api/useWineSearch';
 import { ActiveFilters } from './components/ActiveFilters';
 import { FilterDialog } from './components/FilterDialog';
 import { FilterPanel } from './components/FilterPanel';
+import { NoResults } from './components/NoResults';
 import styles from './SearchView.module.css';
 
 type SearchViewProps = WineSearchResult & {
@@ -27,6 +22,7 @@ type SearchViewProps = WineSearchResult & {
   state: SearchState;
   filterGroups: FilterGroup[];
   filtersError: Error | undefined;
+  onRetryFilters: () => void;
   onChangeSearch: (changes: Partial<SearchState>) => void;
 };
 
@@ -59,8 +55,8 @@ function describeStatus({
 export function SearchView(props: SearchViewProps) {
   const { wines, totalCount, loading, error, loadMoreError, hasNextPage, loadMore, refetch } =
     props;
-  const { query, text, onTextChange, onSubmit } = props;
-  const { state, filterGroups, filtersError, onChangeSearch } = props;
+  const { text, onTextChange, onSubmit } = props;
+  const { state, filterGroups, filtersError, onRetryFilters, onChangeSearch } = props;
   const sortId = useId();
   const showSidebar = useMediaQuery('(min-width: 60rem)');
 
@@ -87,6 +83,7 @@ export function SearchView(props: SearchViewProps) {
       state={state}
       groups={filterGroups}
       error={filtersError}
+      onRetry={onRetryFilters}
       onChange={onChangeSearch}
     />
   );
@@ -151,7 +148,9 @@ export function SearchView(props: SearchViewProps) {
 
           <ActiveFilters state={state} groups={filterGroups} />
 
-          {error && <ErrorNotice message="Vi fikk ikke søkt akkurat nå." onRetry={refetch} />}
+          {error && (
+            <ErrorNotice message="Vi fikk ikke søkt akkurat nå." error={error} onRetry={refetch} />
+          )}
 
           {!error && loading && wines.length === 0 && <Skeleton rows={6} />}
 
@@ -161,19 +160,14 @@ export function SearchView(props: SearchViewProps) {
             </div>
           )}
 
-          {noHits && (
-            <div className={styles.empty}>
-              <p>
-                {query
-                  ? `Ingen viner passer til «${query}».`
-                  : 'Ingen viner passer til valgene dine.'}
-              </p>
-              <Link to={buildSearchUrl()}>Se alle viner</Link>
-            </div>
-          )}
+          {noHits && <NoResults state={state} />}
 
           {loadMoreError && (
-            <ErrorNotice message="Vi fikk ikke hentet flere viner." onRetry={handleLoadMore} />
+            <ErrorNotice
+              message="Vi fikk ikke hentet flere viner."
+              error={loadMoreError}
+              onRetry={handleLoadMore}
+            />
           )}
 
           {hasNextPage && !loadMoreError && (
