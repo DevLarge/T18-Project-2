@@ -1,7 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
+import { focusIfLost } from '../../lib/focus';
 import { pluralize } from '../../lib/format';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { WishlistResult } from './api/useWishlistWines';
@@ -9,15 +11,40 @@ import styles from './MyView.module.css';
 
 /** Presentation of «Mine anmeldelser». The list lives in the browser until we have login. */
 export function MyView({ wines, savedCount, loading, error, refetch }: WishlistResult) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const [previousCount, setPreviousCount] = useState(savedCount);
+  const [message, setMessage] = useState('');
+
+  // A wine removed with its heart disappears from the list, and the button with it.
+  // Saying so in the live region tells screen reader users that the click worked.
+  if (savedCount !== previousCount) {
+    setPreviousCount(savedCount);
+    setMessage(
+      savedCount < previousCount
+        ? `Fjernet fra listen. ${savedCount === 0 ? 'Listen er tom.' : `${pluralize(savedCount, 'vin', 'viner')} igjen.`}`
+        : '',
+    );
+  }
+
+  // The removed card had focus, so it moves to the heading of the list.
+  const countBefore = useRef(savedCount);
+  useEffect(() => {
+    const removed = savedCount < countBefore.current;
+    countBefore.current = savedCount;
+    if (removed) focusIfLost(headingRef.current);
+  }, [savedCount]);
+
   return (
     <div className={`container ${styles.page}`}>
       <h1>Mine anmeldelser</h1>
 
       <section aria-labelledby="wishlist-title">
-        <h2 id="wishlist-title">Vil prøve</h2>
+        <h2 id="wishlist-title" ref={headingRef}>
+          Vil prøve
+        </h2>
 
         <p role="status" className="sr-only">
-          {loading ? 'Laster viner …' : ''}
+          {loading ? 'Laster viner …' : message}
         </p>
 
         {savedCount === 0 ? (

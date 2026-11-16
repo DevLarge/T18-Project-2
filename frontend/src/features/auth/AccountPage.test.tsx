@@ -93,6 +93,11 @@ describe('AccountPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Lag bruker' })).toHaveFocus();
     expect(document.title).toBe('Lag bruker – Kork & Krone');
+    // The rules are read together with the fields, not only seen under them.
+    expect(screen.getByLabelText('Brukernavn')).toHaveAccessibleDescription(
+      '3–30 tegn: små bokstaver, tall og understrek.',
+    );
+    expect(screen.getByLabelText('Passord')).toHaveAccessibleDescription('Minst 8 tegn.');
   });
 
   it('explains which rule the username broke', async () => {

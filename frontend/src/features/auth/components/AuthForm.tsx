@@ -23,6 +23,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   const usernameId = useId();
   const passwordId = useId();
   const helpId = useId();
+  const passwordHelpId = useId();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -69,9 +70,14 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
           minLength={mode === 'register' ? PASSWORD_MIN_LENGTH : undefined}
           maxLength={PASSWORD_MAX_LENGTH}
+          aria-describedby={mode === 'register' ? passwordHelpId : undefined}
           required
         />
-        {mode === 'register' && <p className={styles.help}>Minst {PASSWORD_MIN_LENGTH} tegn.</p>}
+        {mode === 'register' && (
+          <p id={passwordHelpId} className={styles.help}>
+            Minst {PASSWORD_MIN_LENGTH} tegn.
+          </p>
+        )}
       </div>
 
       {/* Always in the DOM, so screen readers announce the message when it appears. */}

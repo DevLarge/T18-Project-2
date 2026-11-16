@@ -226,10 +226,11 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 - Playwright with axe-core against WCAG 2.1 A and AA, on desktop and mobile.
 - An automated test for reflow at 320 px.
 - Manual testing with only the keyboard.
+- Screen reader flows: Playwright steps through the flows and checks where focus goes and what the live regions say, for example after removing a filter, a failed login or saving a review. See [screen reader testing](docs/screen-reader.md) for what we found and fixed, and the script for testing by hand with VoiceOver.
 
 ### Some known gaps
 
-- We have not tested with a screen reader yet.
+- The manual test with VoiceOver has not been run yet. The script is in [screen reader testing](docs/screen-reader.md).
 - eslint-plugin-jsx-a11y is not set up yet.
 
 ## Sustainability
@@ -403,5 +404,6 @@ Remove known issues as they are fixed.
 - [Database](docs/database.md): PostgreSQL on macOS, Windows and Ubuntu
 - [VM](docs/vm.md): deployment, Apache and running the backend with `nohup`
 - [API](docs/api.md): GraphQL queries, user accounts and the X-Wines citation
+- [Screen reader testing](docs/screen-reader.md): what we found, what we fixed and the VoiceOver script
 - [Workflow](docs/workflow.md): branches, reviews and checks
 - [Tasks](docs/tasks.md): requirements and sketches
