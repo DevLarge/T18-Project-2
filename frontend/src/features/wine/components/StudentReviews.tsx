@@ -3,9 +3,10 @@ import { Link, useLocation } from 'react-router';
 import { Stars } from '../../../components/ui/Stars';
 import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { Skeleton } from '../../../components/ui/Skeleton';
+import { classifyError, ERROR_DETAILS } from '../../../lib/errors';
 import { formatAuthor, formatRatingSummary, formatRelativeTime } from '../../../lib/format';
 import { useAuth } from '../../auth/useAuth';
-import { useWineReviews, type ReviewDraft } from '../api/useWineReviews';
+import { useWineReviews, type ReviewChange, type ReviewDraft } from '../api/useWineReviews';
 import { RatingDistribution } from './RatingDistribution';
 import { ReviewForm } from './ReviewForm';
 import styles from './StudentReviews.module.css';
@@ -14,6 +15,11 @@ interface StudentReviewsProps {
   wineId: string;
   /** Can be set in tests for stable relative times. */
   now?: Date;
+}
+
+/** The text for the live region after a save or delete, with the reason when it failed. */
+function describeChange(change: ReviewChange, done: string, failed: string): string {
+  return change.ok ? done : `${failed} ${ERROR_DETAILS[classifyError(change.error)]}`;
 }
 
 /** All ratings of one wine, the students' average, the user's own review and the newest reviews. */
@@ -37,14 +43,16 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
 
   async function handleSave(draft: ReviewDraft) {
     setMessage('');
-    const saved = await save(draft);
-    setMessage(saved ? 'Dommen er lagret.' : 'Vi fikk ikke lagret dommen. Prøv igjen.');
+    setMessage(
+      describeChange(await save(draft), 'Dommen er lagret.', 'Vi fikk ikke lagret dommen.'),
+    );
   }
 
   async function handleDelete() {
     setMessage('');
-    const deleted = await remove();
-    setMessage(deleted ? 'Dommen er slettet.' : 'Vi fikk ikke slettet dommen. Prøv igjen.');
+    setMessage(
+      describeChange(await remove(), 'Dommen er slettet.', 'Vi fikk ikke slettet dommen.'),
+    );
   }
 
   return (
@@ -64,7 +72,11 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
 
       {/* A failed fetch after the first one keeps the content; the live region reports the failure. */}
       {error && !hasData && (
-        <ErrorNotice message="Vi fikk ikke hentet dommene akkurat nå." onRetry={refetch} />
+        <ErrorNotice
+          message="Vi fikk ikke hentet dommene akkurat nå."
+          error={error}
+          onRetry={refetch}
+        />
       )}
 
       {hasData && (

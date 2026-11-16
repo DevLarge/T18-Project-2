@@ -155,7 +155,7 @@ describe('StudentReviews', () => {
           query: SAVE_REVIEW_MUTATION,
           variables: { input: { wineId: WINE_ID, rating: 5, comment: null } },
         },
-        error: new Error('Nede'),
+        error: new TypeError('Failed to fetch'),
       },
     ]);
 
@@ -163,7 +163,9 @@ describe('StudentReviews', () => {
     await user.click(screen.getByRole('button', { name: 'Lagre dommen' }));
 
     await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Vi fikk ikke lagret dommen'),
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Vi fikk ikke lagret dommen. Vi fikk ikke kontakt med serveren.',
+      ),
     );
   });
 

@@ -151,6 +151,16 @@ describe('Filter på stor skjerm', () => {
     expect(await screen.findByRole('list', { name: 'Søkeresultater' })).toBeInTheDocument();
   });
 
+  it('kan hente filtrene på nytt etter en feil', async () => {
+    const failOnce = { ...filterOptionsMock({ fails: true }).mock, maxUsageCount: 1 };
+    const { user } = renderPage([searchMock(() => 3).mock, failOnce, filterOptionsMock().mock]);
+
+    await user.click(await screen.findByRole('button', { name: 'Hent filtrene igjen' }));
+
+    expect(await screen.findByRole('checkbox', { name: /Rødvin/ })).toBeInTheDocument();
+    expect(screen.queryByText('Vi fikk ikke hentet filtrene.')).not.toBeInTheDocument();
+  });
+
   it('har ingen axe-brudd', async () => {
     const { container } = renderPage([searchMock(() => 3).mock, filterOptionsMock().mock]);
     await screen.findByRole('checkbox', { name: /Rødvin/ });

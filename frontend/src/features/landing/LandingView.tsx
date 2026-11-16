@@ -42,6 +42,7 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
         <ErrorNotice
           className={`container ${styles.error}`}
           message="Vi fikk ikke hentet vinene akkurat nå."
+          error={error}
           onRetry={refetch}
         />
       ) : (

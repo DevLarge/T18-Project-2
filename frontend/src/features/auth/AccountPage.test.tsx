@@ -129,7 +129,7 @@ describe('AccountPage', () => {
   it('stays logged in and says so when logging out fails', async () => {
     const { user } = renderPage([
       me(USER),
-      { request: { query: LOGOUT_MUTATION }, error: new Error('Nede') },
+      { request: { query: LOGOUT_MUTATION }, error: new TypeError('Failed to fetch') },
     ]);
 
     expect(await screen.findByText('student')).toBeInTheDocument();
@@ -144,7 +144,7 @@ describe('AccountPage', () => {
   });
 
   it('tells the user when the server cannot be reached', async () => {
-    const { user } = renderPage([me(null), login(new Error('Nede'))]);
+    const { user } = renderPage([me(null), login(new TypeError('Failed to fetch'))]);
 
     await signIn(user, 'Logg inn');
 

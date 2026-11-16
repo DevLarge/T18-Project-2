@@ -1,4 +1,5 @@
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { classifyError, ERROR_DETAILS } from '../../../lib/errors';
 
 /** The rules the backend checks, so the form can say the same thing before asking. */
 export const USERNAME_PATTERN = '^[a-z0-9_]{3,30}$';
@@ -35,8 +36,8 @@ export function authErrorMessage(error: unknown): string {
       if (reason && REASONS[reason]) return REASONS[reason];
       if (code && CODES[code]) return CODES[code];
     }
-    return 'Noe gikk galt. Prøv igjen.';
   }
 
-  return 'Vi fikk ikke kontakt med serveren. Sjekk nettet og prøv igjen.';
+  // Offline, server down, and the like: the same text as everywhere else in the app.
+  return ERROR_DETAILS[classifyError(error)];
 }

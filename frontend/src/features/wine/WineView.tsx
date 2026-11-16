@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Bottle } from '../../components/ui/Bottle';
 import { ChipLink } from '../../components/ui/Chip';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { HeartIcon } from '../../components/ui/HeartIcon';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -52,15 +53,22 @@ export function WineView({ wine, loading, error, refetch, notFound }: WineViewPr
       {error && (
         <>
           <h1>Vin</h1>
-          <ErrorNotice message="Vi fikk ikke hentet vinen akkurat nå." onRetry={refetch} />
+          <ErrorNotice
+            message="Vi fikk ikke hentet vinen akkurat nå."
+            error={error}
+            onRetry={refetch}
+          />
         </>
       )}
 
       {notFound && (
-        <>
-          <h1>Fant ikke vinen</h1>
-          <p>Lenken kan være feil, eller så finnes ikke vinen lenger.</p>
-        </>
+        // No links of its own: the back link above already leads to the search or the front page.
+        <EmptyState icon="bottle" title="Fant ikke vinen" titleAs="h1">
+          <p>
+            Lenken kan være feil, eller så finnes ikke vinen lenger. Prøv å søke etter navnet, eller
+            utforsk alle viner.
+          </p>
+        </EmptyState>
       )}
 
       {wine && !error && <WineDetailsView wine={wine} />}

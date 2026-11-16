@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { describe, expect, it } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ServerError } from '@apollo/client/errors';
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
@@ -269,11 +270,16 @@ describe('SearchPage – tilstander', () => {
   it('viser feilmelding og kan prøve igjen', async () => {
     const failing: MockLink.MockedResponse = {
       request: { query: SEARCH_WINES_QUERY, variables: () => true },
-      error: new Error('Nede'),
+      error: new ServerError('Service Unavailable', {
+        response: new Response('', { status: 503 }),
+        bodyText: 'Service Unavailable',
+      }),
     };
     const { user } = renderPage([failing, searchMock(() => 1).mock]);
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Vi fikk ikke søkt akkurat nå');
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Vi fikk ikke søkt akkurat nå');
+    expect(alert).toHaveTextContent('Feilen er hos oss, ikke hos deg.');
     await user.click(screen.getByRole('button', { name: 'Prøv igjen' }));
 
     expect(await results()).toBeInTheDocument();

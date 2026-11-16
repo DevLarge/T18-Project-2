@@ -1,0 +1,15 @@
+.banner {
+  padding-block: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.offline {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.online {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+}
