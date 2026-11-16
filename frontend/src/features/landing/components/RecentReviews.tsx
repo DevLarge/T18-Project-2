@@ -18,7 +18,7 @@ export function RecentReviews({ reviews, now }: RecentReviewsProps) {
   }
 
   return (
-    <ol className={styles.list}>
+    <ol role="list" className={styles.list}>
       {reviews.map((review) => (
         <li key={review.id} className={styles.item}>
           <article className={styles.review} aria-labelledby={`review-${review.id}`}>

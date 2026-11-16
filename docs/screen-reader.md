@@ -4,10 +4,11 @@ How we test Kork & Krone with a screen reader, what we found, and what is still 
 
 ## How we test
 
-Two parts, because neither is enough on its own.
+Three parts, because none is enough on its own.
 
 1. **The accessibility tree, automated.** A screen reader reads the accessibility tree that the browser builds from the page, not the page itself. We read that tree for every page and step through each flow in Chromium (Playwright), and record after every action where focus is and what the live regions say. The flows that matter are in `frontend/e2e/screenreader.spec.ts`, so they stay fixed.
-2. **A real screen reader, by hand.** The automated checks cannot tell how a screen reader phrases things, or whether it reads something twice. That needs a person with VoiceOver, using the script below.
+2. **The real VoiceOver, automated.** `npm run voiceover` runs the script below with VoiceOver and records what it says. The result is in the [VoiceOver report](voiceover-report.md). This shows how VoiceOver phrases things and whether live regions are announced, which the accessibility tree cannot.
+3. **A person with VoiceOver.** The automated run cannot judge whether something is understandable, too long or annoying. Someone in the group goes through the script by hand before each submission.
 
 ## What we found and fixed
 
@@ -27,9 +28,27 @@ Found by stepping through the flows. Each one has a test that fails without the 
 
 Checked and fine: landmarks, one h1 per page, focus on the h1 after navigation, page titles, names on all buttons and form fields, «Vil prøve» as a toggle button (`aria-pressed`), the star rating as ten radio buttons, star ratings as text, the filter dialog (focus inside, Escape closes, focus back to the button), «Last inn flere» (focus on the first new wine), and the live regions for search results, loading and errors.
 
+## Automated test with VoiceOver
+
+[Guidepup](https://www.guidepup.dev/) controls VoiceOver and records every phrase it says. Playwright opens the app in WebKit, the engine in Safari, and moves focus and presses keys like a keyboard user. Each step in the script below has the phrases we expect, and the report marks the steps that did not say them. Only on macOS.
+
+Once per machine, in your own terminal, from `frontend/` after `npm install`:
+
+    npx @guidepup/setup setup
+    npx @guidepup/setup install voiceover
+
+The first command lets VoiceOver be controlled with AppleScript, and asks for Accessibility and Automation permission for the terminal (or the app that runs the command). The second downloads the VoiceOver settings that Guidepup uses during the run, and only works where `@guidepup/guidepup` is installed, which is why it runs from `frontend/`. Your own VoiceOver settings are put back afterwards.
+
+Then start the backend and the dev server, and run from `frontend/`:
+
+    npm run voiceover            # all steps
+    npm run voiceover -- 5,9     # only steps 5 and 9
+
+VoiceOver talks while it runs, and the keyboard and mouse should be left alone until it is done. The report is written to [docs/voiceover-report.md](voiceover-report.md). Commit it, so the latest result is in the repository.
+
 ## Manual test with VoiceOver
 
-Use VoiceOver on macOS with **Safari**, the combination most VoiceOver users have. Test against the production build (`npm run build && npm run preview` in `frontend/`) or the VM.
+Use VoiceOver on macOS with **Safari**, the combination most VoiceOver users have. Test against the dev server with the backend running, or against the VM. `npm run preview` has no API proxy, so the data does not load there.
 
 - Turn VoiceOver on and off: <kbd>Cmd</kbd> + <kbd>F5</kbd>.
 - <kbd>VO</kbd> is <kbd>Ctrl</kbd> + <kbd>Option</kbd>. <kbd>VO</kbd> + arrow keys read the next or previous item.
@@ -58,8 +77,30 @@ For each step, write down what VoiceOver says if it differs from the expected re
 
 ### Results
 
-| Date | Who | Browser and screen reader  | Result      |
-| ---- | --- | -------------------------- | ----------- |
-|      |     | Safari + VoiceOver (macOS) | Not run yet |
+| Date        | How                            | Browser and screen reader           | Result                                                        |
+| ----------- | ------------------------------ | ----------------------------------- | ------------------------------------------------------------- |
+| 16 Nov 2026 | Automated, `npm run voiceover` | WebKit 27.2 + VoiceOver, macOS 26.6 | 11 of 15 steps passed. See the [report](voiceover-report.md). |
+|             | By hand                        | Safari + VoiceOver (macOS)          | Not run yet                                                   |
+
+## What the VoiceOver run found
+
+Fixed:
+
+- **Lists were not read as lists.** Safari and VoiceOver ignore the list role on a `<ul>` or `<ol>` without bullets (`list-style: none`), unless it is inside `<nav>` or has `role="list"`. The suggestions on the front page were read as «group» instead of «list, 5 items», and the same went for search results, filters, reviews and categories. All 11 lists now have `role="list"`, and `src/test/listRoles.test.ts` fails if a new list does not.
+
+Confirmed with VoiceOver: the focus fixes above work. After removing the last filter, VoiceOver says «heading level 1, Utforsk viner», then the new number of hits. After saving a review it says «Oppdater dommen, button», then «Dommen er lagret.» The live regions for search results, reviews, «Vil prøve» and failed login are all read. The field rules are read with the fields: «Brukernavn, 3–30 tegn: små bokstaver, tall og understrek.»
+
+The four steps that failed, and what they mean:
+
+| Step                      | What happened                                                                                                               | What it means                                                                                                                                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2. Tab from the top       | Tab went to the search field, not to «Hopp til hovedinnhold».                                                               | Safari's default: Tab skips links unless «Press Tab to highlight each item» is on, or the user presses Option + Tab. VoiceOver users move with VO + arrows, where the skip link is the first item (step 1). Not a bug in the app. |
+| 3. Search and press Enter | VoiceOver read «Viser 18 av 18 viner for «pinot»», but the h1 «Utforsk viner» was not recorded.                             | The h1 gets focus (the e2e test checks it, and step 6 hears it). The live region probably cut the heading off, or the script missed a short phrase. Check by hand.                                                                |
+| 5. Tick «Rødvin»          | «unchecked» was heard, but from moving focus to the box before Space. After Space only the new number of hits was recorded. | The script is too strict. In the dialog (step 14) VoiceOver says «checked, Rødvin, 11 viner» after Space, so the state is read. Check by hand in the sidebar.                                                                     |
+| 15. Offline               | The banner «Du er frakoblet» was not recorded. The error «Du er ikke koblet til internett» and «Du er på nett igjen.» were. | The user is told about the problem when it matters. Check by hand whether the banner is announced when the network goes.                                                                                                          |
+
+Not fixed yet:
+
+- **«invalid data» before the user has done anything.** Fields with `required` are read as «required, invalid data» while they are still empty, for example the star rating and the login fields. That can make a user think they did something wrong. One fix is to check the fields ourselves on submit instead of using `required`, and set `aria-invalid` only after a failed attempt.
 
 If there is time, also test with NVDA and Firefox on Windows, and VoiceOver on an iPhone.

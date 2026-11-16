@@ -145,7 +145,7 @@ function WineDetailsView({ wine }: { wine: WineDetails }) {
       {wine.foods.length > 0 && (
         <section className={styles.foods} aria-labelledby="foods-title">
           <h2 id="foods-title">Passer til</h2>
-          <ul className={styles.foodList}>
+          <ul role="list" className={styles.foodList}>
             {wine.foods.map((food) => (
               <li key={food.value}>
                 <ChipLink to={buildSearchUrl({ foods: [food.value] })}>{food.label}</ChipLink>

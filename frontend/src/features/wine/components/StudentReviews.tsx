@@ -115,7 +115,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
           </div>
 
           {reviews.length > 0 ? (
-            <ol className={styles.list} aria-labelledby="student-reviews-title">
+            <ol role="list" className={styles.list} aria-labelledby="student-reviews-title">
               {reviews.map((review) => (
                 <li key={review.id} className={styles.review}>
                   <Stars value={review.rating} size={18} />{' '}

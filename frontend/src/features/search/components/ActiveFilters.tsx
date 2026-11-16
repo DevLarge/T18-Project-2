@@ -49,7 +49,7 @@ export function ActiveFilters({ state, groups }: ActiveFiltersProps) {
 
   return (
     <div className={styles.active}>
-      <ul ref={listRef} aria-label="Aktive filtre" className={styles.list}>
+      <ul role="list" ref={listRef} aria-label="Aktive filtre" className={styles.list}>
         {chips.map(({ label, without }, index) => (
           <li key={label}>
             <ChipLink
