@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { stubGraphQL } from './support/graphql';
 
 /*
  * E2E for forsiden. Kjøres mot `vite preview` (se playwright.config.ts).
@@ -35,22 +36,27 @@ const landingResponse = {
 };
 
 test.describe('Forsiden', () => {
-  let graphqlRequests = 0;
+  let operations: string[] = [];
 
   test.beforeEach(async ({ page }) => {
-    graphqlRequests = 0;
-    await page.route('**/project2/graphql', (route) => {
-      graphqlRequests += 1;
-      return route.fulfill({ json: landingResponse });
-    });
+    operations = await stubGraphQL(page, { Landing: () => landingResponse });
     await page.goto('./');
   });
 
-  test('henter hele forsiden i én GraphQL-forespørsel', async ({ page }) => {
+  test('henter alt innholdet på forsiden i én GraphQL-forespørsel', async ({ page }) => {
     await expect(
       page.getByRole('region', { name: 'Best vurdert' }).getByRole('article'),
     ).toHaveCount(6);
-    expect(graphqlRequests).toBe(1);
+    // `Me` (who is logged in) is shared by every page and cached, so it is not counted as
+    // part of the landing page. Everything the page shows comes from one `Landing` query.
+    expect(operations.filter((name) => name !== 'Me')).toEqual(['Landing']);
+    expect(operations.filter((name) => name === 'Me')).toHaveLength(1);
+  });
+
+  test('viser «Logg inn» i menyen når ingen er logget inn', async ({ page }) => {
+    await expect(
+      page.getByRole('navigation', { name: 'Hovedmeny' }).getByRole('link', { name: 'Logg inn' }),
+    ).toBeVisible();
   });
 
   test('forklarer hva siden er og har riktig tittel', async ({ page }) => {
@@ -99,5 +105,28 @@ test.describe('Forsiden', () => {
         .map((el) => el.textContent?.slice(0, 30)),
     );
     expect(clipped).toEqual([]);
+  });
+});
+
+test.describe('Forsiden som innlogget', () => {
+  test('viser brukernavnet i menyen', async ({ page }) => {
+    await stubGraphQL(page, {
+      Landing: () => landingResponse,
+      Me: () => ({
+        data: {
+          me: {
+            __typename: 'User',
+            id: '1',
+            username: 'kari',
+            createdAt: '2026-11-16T12:00:00.000Z',
+          },
+        },
+      }),
+    });
+    await page.goto('./');
+
+    await expect(
+      page.getByRole('navigation', { name: 'Hovedmeny' }).getByRole('link', { name: 'kari' }),
+    ).toHaveAttribute('href', /\/konto$/);
   });
 });

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { stubGraphQL } from './support/graphql';
 
 /* E2E for the detail page. Runs against `vite preview` with a stubbed GraphQL API. */
 const wine = {
@@ -35,33 +36,24 @@ const searchResult = {
 };
 
 async function stubApi(page: Page) {
-  await page.route('**/project2/graphql', (route) => {
-    const { operationName, variables } = route.request().postDataJSON() as {
-      operationName: string;
-      variables: { id?: string };
-    };
-    if (operationName === 'Wine') {
-      return route.fulfill({
-        json: { data: { wine: variables.id === wine.id ? wine : null } },
-      });
-    }
-    if (operationName === 'WineReviews') {
-      return route.fulfill({
-        json: {
-          data: {
-            wine: {
-              __typename: 'Wine',
-              id: wine.id,
-              studentRating: { __typename: 'StudentRating', average: null, count: 0 },
-              ratingDistribution: [],
-              reviews: [],
-            },
-            myReview: null,
-          },
+  await stubGraphQL(page, {
+    Wine: (variables: { id?: string }) => ({
+      data: { wine: variables.id === wine.id ? wine : null },
+    }),
+    WineReviews: () => ({
+      data: {
+        wine: {
+          __typename: 'Wine',
+          id: wine.id,
+          studentRating: { __typename: 'StudentRating', average: null, count: 0 },
+          ratingDistribution: [],
+          reviews: [],
         },
-      });
-    }
-    return route.fulfill({ json: searchResult });
+        myReview: null,
+      },
+    }),
+    // Both the search page and «Lignende viner» on the wine page use SearchWines.
+    SearchWines: () => searchResult,
   });
 }
 
