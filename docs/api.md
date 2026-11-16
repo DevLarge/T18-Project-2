@@ -52,22 +52,28 @@ During development, Vite forwards `/graphql` to the backend. On the VM, Apache f
 
 ## Tests
 
-`npm test` in `backend/` runs the unit tests for parsing and query building.
+`npm test` in `backend/` runs the unit tests. The API tests that need PostgreSQL are described
+under [Database tests](#database-tests).
 
 ## Student reviews
 
 A review is 0.5 to 5 in half stars and an optional comment (max 500 characters).
-The frontend has no login yet (the backend part is described under «Users and login» below),
-so it creates a random UUID once (`crypto.randomUUID()`, or random bytes on plain HTTP, where `randomUUID` does not exist),
-stores it in localStorage and sends it as `userId`. Treat it like a password: the API never
-returns it, reviews are shown with a display name such as "Student #12". Every student gets their own number the first time they save a review, so two students never share a name.
+Writing, changing and deleting a review requires login: the author is always the logged-in user
+from the session cookie, never an argument. Reading reviews is open to everyone.
 
 Each user has one review per wine. Saving again replaces the old review, including the comment.
 
- Student reviews count in `communityRating` and `communityRatingCount` on every wine, together with the X-Wines ratings. The average is calculated again every time a review is saved or deleted, so sorting and filtering by rating also follow the students. `ratingDistribution` gives how many gave each score, for example to draw a bar chart on the wine page.
+`author` is the author's username. Reviews written before login existed have no account, so their
+`author` is `null`, and the frontend shows them as «Anonym student». They are kept so the averages
+do not change, and they belong to the old `student` table, which will be removed later.
+
+Student reviews count in `communityRating` and `communityRatingCount` on every wine, together with
+the X-Wines ratings. The average is calculated again every time a review is saved or deleted, so
+sorting and filtering by rating also follow the students. `ratingDistribution` gives how many gave
+each score, for example to draw a bar chart on the wine page.
 
 ```graphql
-mutation SaveReview($input: ReviewInput!) {
+mutation SaveReview($input: ReviewInput!) {         # requires login
   saveReview(input: $input) { id rating comment author updatedAt }
 }
 
@@ -77,26 +83,41 @@ query WineReviews($id: ID!) {
     ratingDistribution { rating count }
     reviews(first: 10) { id rating comment author updatedAt }
   }
-}
-
-query MyReview($wineId: ID!, $userId: ID!) {
-  myReview(wineId: $wineId, userId: $userId) { rating comment }
+  myReview(wineId: $id) { id rating comment }       # null when logged out
 }
 
 query RecentReviews {
   recentReviews(first: 5) { id rating comment author createdAt wine { id name type } }
 }
 
-mutation DeleteReview($wineId: ID!, $userId: ID!) {
-  deleteReview(wineId: $wineId, userId: $userId)
+mutation DeleteReview($wineId: ID!) {               # requires login, deletes only your own
+  deleteReview(wineId: $wineId)
 }
 ```
 
-Invalid input (a rating outside 1–5, a too long comment, an unknown wine) gives an error
-with the code `BAD_USER_INPUT` and a message that can be shown to the user.
-`first` is limited to 50.
+A user's reviews are a field on `User`, newest first, with the same pages as the wine search.
+Reviews are public, so the field is meant for other users' profiles as well:
 
-`studentRating`, `reviews` and `Review.wine` are loaded in batches with DataLoader, so a page of wines runs one query per field instead of one per wine.
+```graphql
+query MyReviews($after: String) {
+  me {
+    reviews(first: 10, after: $after) {
+      totalCount
+      edges { node { rating comment updatedAt wine { id name } } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}
+```
+
+| Error code | When |
+|---|---|
+| `UNAUTHENTICATED` | `saveReview` or `deleteReview` without a valid session |
+| `BAD_USER_INPUT` | A rating that is not 0.5–5 in half stars, a too long comment, an unknown wine, or an invalid cursor |
+
+`first` is limited to 50. `studentRating`, `reviews`, `Review.author` and `Review.wine` are loaded
+in batches with DataLoader, so a page of wines or reviews runs one query per field instead of one per row.
+
 ## Users and login
 
 Students create a user with a username and a password, and stay logged in for 30 days.
@@ -180,11 +201,14 @@ In the frontend, put the page under `<RequireAuth>` in `App.tsx`, and read the u
 | `auth/auth-service.test.ts` | Register, login, logout and session expiry with an in-memory store |
 | `auth/auth-api.test.ts` | Real GraphQL requests through Apollo Server, with a fake browser that keeps the cookie: two browsers, logout, forged cookies, error codes, and that no field exposes the password hash |
 | `auth/user-store.db.test.ts` | The SQL against PostgreSQL. Skipped unless `TEST_DATABASE_URL` is set |
+| `review-api.db.test.ts` | Reviews through Apollo Server against PostgreSQL, with one fake browser per user: login required, one review per user and wine, users cannot see or delete each other's reviews, the average follows at once, old anonymous reviews, and `User.reviews` with pages. Skipped unless `TEST_DATABASE_URL` is set |
 
 ## Database tests
 
 The tests in `*.db.test.ts` run against a separate test database, so they never touch real data.
-They only remove the rows they create. Create the database once:
+They only remove the rows they create. `backend/vitest.config.ts` points `DATABASE_URL` at
+`TEST_DATABASE_URL` while the tests run, so the database in `backend/.env` is never used by a test.
+Create the test database once:
 
 ```bash
 createdb --owner=vinmonopolet_app vinmonopolet_test   # see docs/database.md for -h/-U on Windows

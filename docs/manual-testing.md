@@ -1,0 +1,122 @@
+# Manual testing: users and user data
+
+The automated tests cover the logic, the API and the interface with a stubbed API. This guide covers
+what only a real browser, a real cookie and a real database can show. Run it before a pull request
+that changes login or anything a user saves, and write in the pull request which parts you ran.
+
+The commands are for Git Bash. In PowerShell, leave out `winpty`.
+
+## Before you start
+
+```bash
+cd backend && npm run db:migrate && npm run dev     # terminal 1
+cd frontend && npm run dev                          # terminal 2, http://localhost:5173/project2/
+```
+
+- Use usernames that start with `test_`, so test data is easy to find and remove (see the end).
+- Use two browser windows: a normal one and a private one. They have separate cookies, so they act
+  as two different people.
+- Keep DevTools open (F12): **Network** shows each GraphQL request, and **Application → Cookies**
+  (Chrome) or **Storage → Cookies** (Firefox) shows the session cookie.
+- To look in the database: `winpty psql -h localhost -U vinmonopolet_app -d vinmonopolet`.
+
+## 1. Register and log in (`/konto`)
+
+| Step | Expected |
+|---|---|
+| Press «Logg inn» with empty fields | A Norwegian message under each field, red borders, and focus in the username field. No request in Network |
+| Type in a field with a message | The message under that field goes away |
+| Choose «Lag bruker» and type `Test Kari` | «Brukernavnet kan bare ha bokstavene a–z, tall og understrek» under the username |
+| Type `Test_Kari` and the password `kort` | The password message, and focus moves to the password field |
+| Type `Test_Kari` and a password of 8+ characters | The user is created as `test_kari`, and the menu shows `test_kari` |
+| `SELECT id, username, left(password_hash, 20) FROM app_user ORDER BY id DESC LIMIT 1;` | A generated `id`, the username in lowercase, and a hash starting with `scrypt$`. The password is not stored |
+| Network: the `Register` response | `id`, `username` and `createdAt`, nothing more. The response headers set `kk_session` with `HttpOnly` |
+| Console: `document.cookie` | Does not show `kk_session` |
+| Log out, then register `test_kari` again | «Brukernavnet er opptatt» under the username field |
+| Log in with a wrong password | «Feil brukernavn eller passord.» at the bottom of the form, not next to a field |
+
+## 2. Staying logged in
+
+| Step | Expected |
+|---|---|
+| Reload the page | Still logged in |
+| Restart the backend (Ctrl+C, `npm run dev`) and reload | Still logged in, because the session is in the database |
+| Log out on `/konto` | The menu shows «Logg inn». The row in `user_session` is gone |
+
+## 3. Reviews
+
+| Step | Expected |
+|---|---|
+| Logged out: open a wine | The reviews and the average show. Instead of the form: «Logg inn for å gi din dom» |
+| Click the link and log in | You come back to the same wine, and the form shows |
+| Give 3.5 stars and a comment | «Dommen er lagret.» The review shows with your username, and the average changes |
+| Reload | The form says «Din dom» and shows your stars and comment |
+| Change to 4 stars and save | The same review changes. There is no second one |
+| Open the landing page | «Nylig dømt» shows the review with your username |
+| Private window: log in as `test_ola` on the same wine | Your review is visible, but the form is empty: `test_ola` has not reviewed it |
+| As `test_ola`: give a review | Two reviews, each with its own username |
+| Normal window: «Slett dommen» | «Dommen er slettet.» Only your review goes. The average goes back |
+| Stop the backend and save a review | «Vi fikk ikke lagret dommen.» with the reason. Start the backend again and it works |
+
+Old reviews from before login show as «Anonym student». To make one:
+
+```sql
+WITH s AS (INSERT INTO student (user_id) VALUES (gen_random_uuid()) RETURNING id)
+INSERT INTO review (wine_id, student_id, rating, comment) SELECT <wine id>, id, 2, 'Fra før innlogging' FROM s;
+```
+
+## 4. The API directly
+
+curl keeps the cookie in a file, like a browser. Apollo needs the JSON content type (CSRF protection).
+
+```bash
+API=http://localhost:3001/graphql
+H='content-type: application/json'
+
+curl -s -c /tmp/kk.jar -b /tmp/kk.jar $API -H "$H" \
+  -d '{"query":"mutation { register(input: {username: \"test_curl\", password: \"langt-nok-passord\"}) { id username } }"}'
+curl -s -b /tmp/kk.jar $API -H "$H" -d '{"query":"{ me { username reviews { totalCount } } }"}'   # the user
+curl -s $API -H "$H" -d '{"query":"{ me { id } }"}'                                               # null without the cookie
+curl -s $API -H "$H" -d '{"query":"{ me { passwordHash } }"}'                                     # error: no such field
+curl -s $API -H "$H" -d '{"query":"mutation { deleteReview(wineId: \"1\") }"}'                    # UNAUTHENTICATED
+```
+
+Things that should fail:
+
+| Step | Expected |
+|---|---|
+| Fail to log in 10 times for the same username | `TOO_MANY_ATTEMPTS`, also with the right password. Works again after 15 minutes or a backend restart |
+| Change one character of `kk_session` in DevTools and reload | Treated as logged out |
+| `UPDATE user_session SET expires_at = now() - interval '1 minute';` and reload | Treated as logged out |
+| `DELETE FROM app_user WHERE username = 'test_ola';` | The user's sessions and reviews go too (`ON DELETE CASCADE`) |
+
+## 5. Accessibility
+
+| Step | Expected |
+|---|---|
+| Steps 1 and 3 with only the keyboard (Tab, Shift+Tab, arrows on the stars, Enter, Space) | Everything can be reached, and focus is always visible |
+| Press «Logg inn» and watch the button | «Logger inn …», and focus stays on the button |
+| Empty form with a screen reader (NVDA on Windows, VoiceOver: Cmd+F5) | Focus moves to the first field, and the message is read with it |
+| 400 % zoom, or 320 px width in DevTools | No horizontal scrolling |
+| A password manager | Offers to save on registration and fills in on login (`autocomplete`) |
+
+## Checklist for new user data (favourites, lists, follows)
+
+Use the same method for every feature that stores data for a user:
+
+- **Saved:** the data is in the table with the right `user_id`, and still there after a reload, a backend restart, and in another browser where the same user is logged in.
+- **Only yours to change:** another user (the private window) cannot change or delete it, also not by sending the mutation by hand.
+- **Login required:** the mutation without a cookie gives `UNAUTHENTICATED`, and the interface sends visitors to `/konto` and back.
+- **Shown at once:** the page updates without a reload after saving, and shows nothing from the previous user after logging out and in as someone else.
+- **Edge cases:** a double click on save, the same wine twice, a wine that does not exist, and an empty list.
+- **Deleted with the user:** `DELETE FROM app_user WHERE id = ...` also removes the data.
+
+## Removing test data
+
+```sql
+DELETE FROM app_user WHERE username LIKE 'test\_%';              -- sessions and reviews go with it
+DELETE FROM review WHERE comment = 'Fra før innlogging';
+```
+
+Deleting reviews in SQL does not recalculate the averages on the wine. Save or delete a review on the
+wine through the site afterwards if the local averages must be exact.
