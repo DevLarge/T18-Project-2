@@ -3,16 +3,11 @@ import { GraphQLError } from 'graphql';
 import { pool } from './db';
 import type { Context } from './context';
 import { type ReviewRow, type WineRow } from './loaders';
-import {
-    authorName,
-    validateReviewInput,
-    validateUserId,
-    validateWineId,
-    type ReviewInput,
-} from './review-input';
+import { validateReviewInput, validateWineId, type ReviewInput } from './review-input';
 import {
     buildFilterOptionsQueries,
     buildWinesQuery,
+    decodeCursor,
     encodeCursor,
     type FilterArgs,
     type WinesArgs,
@@ -45,16 +40,36 @@ function toWine(row: WineRow) {
     };
 }
 
-// The browser's UUID is not in the review table at all, so it can never be sent to other users.
+// The author is resolved in Review.author, so a page of reviews looks up the usernames in one query.
 function toReview(row: ReviewRow) {
     return {
         id: String(row.id),
         wineId: row.wine_id,
+        userId: row.user_id,
         rating: Number(row.rating),
         comment: row.comment,
-        author: authorName(row.student_id),
         createdAt: row.created_at.toISOString(),
         updatedAt: row.updated_at.toISOString(),
+    };
+}
+
+/**
+ * A page in the GraphQL connection format. `rows` holds one row more than `first`
+ * when there is a next page; that row is only used to set hasNextPage.
+ */
+function toConnection<Row, Node>(
+    rows: Row[],
+    { first, offset, totalCount }: { first: number; offset: number; totalCount: number },
+    toNode: (row: Row) => Node,
+) {
+    const edges = rows.slice(0, first).map((row, i) => ({
+        cursor: encodeCursor(offset + i + 1),
+        node: toNode(row),
+    }));
+    return {
+        totalCount,
+        edges,
+        pageInfo: { hasNextPage: rows.length > first, endCursor: edges.at(-1)?.cursor ?? null },
     };
 }
 
@@ -80,20 +95,11 @@ export const resolvers = {
                 pool.query<{ total: number }>(query.countSql, query.countParams),
             ]);
 
-            const rows = list.rows.slice(0, query.first);
-            const edges = rows.map((row, i) => ({
-                cursor: encodeCursor(query.offset + i + 1),
-                node: toWine(row),
-            }));
-
-            return {
-                totalCount: count.rows[0].total,
-                edges,
-                pageInfo: {
-                    hasNextPage: list.rows.length > query.first,
-                    endCursor: edges.at(-1)?.cursor ?? null,
-                },
-            };
+            return toConnection(
+                list.rows,
+                { first: query.first, offset: query.offset, totalCount: count.rows[0].total },
+                toWine,
+            );
         },
 
         async wine(_parent: unknown, args: { id: string }) {
@@ -116,38 +122,36 @@ export const resolvers = {
             return result.rows.map(toReview);
         },
 
-        async myReview(_parent: unknown, args: { wineId: string; userId: string }) {
+        // Null when logged out, so the wine page can ask for it whether the user is logged in or not.
+        async myReview(_parent: unknown, args: { wineId: string }, { auth }: Context) {
+            const wineId = validateWineId(args.wineId);
+            const user = await auth.currentUser();
+            if (!user) return null;
+
             const result = await pool.query<ReviewRow>(
-                `SELECT review.*
-                FROM review
-                JOIN student ON student.id = review.student_id
-                WHERE review.wine_id = $1 AND student.user_id = $2`,
-                [validateWineId(args.wineId), validateUserId(args.userId)],
+                'SELECT * FROM review WHERE wine_id = $1 AND user_id = $2',
+                [wineId, user.id],
             );
             return result.rows[0] ? toReview(result.rows[0]) : null;
         },
     },
 
+    // The author is always the logged-in user from the session, never an argument.
     Mutation: {
-        async saveReview(_parent: unknown, args: { input: ReviewInput }) {
+        async saveReview(_parent: unknown, args: { input: ReviewInput }, { auth }: Context) {
+            const user = await auth.requireUser();
             const review = validateReviewInput(args.input);
             try {
-                // One statement: finds or creates the student, then adds the review or updates the old one.
-                // If the wine does not exist, nothing is saved, not even the student.
+                // Adds the review, or updates the user's earlier review of the same wine.
                 const result = await pool.query<ReviewRow>(
-                    `WITH found_student AS (
-                        INSERT INTO student (user_id) VALUES ($2)
-                        ON CONFLICT (user_id) DO UPDATE SET user_id = EXCLUDED.user_id
-                        RETURNING id
-                    )
-                    INSERT INTO review (wine_id, student_id, rating, comment)
-                    SELECT $1, id, $3, $4 FROM found_student
-                    ON CONFLICT (wine_id, student_id)
+                    `INSERT INTO review (wine_id, user_id, rating, comment)
+                    VALUES ($1, $2, $3, $4)
+                    ON CONFLICT (wine_id, user_id)
                     DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = now()
                     RETURNING *`,
-                    [review.wineId, review.userId, review.rating, review.comment],
+                    [review.wineId, user.id, review.rating, review.comment],
                 );
-                                   // The new review counts in the wine's average right away.
+                // The new review counts in the wine's average right away.
                 await pool.query(UPDATE_WINE_RATING_STATS, [review.wineId]);
                 return toReview(result.rows[0]);
             } catch (error) {
@@ -159,14 +163,13 @@ export const resolvers = {
             }
         },
 
-        async deleteReview(_parent: unknown, args: { wineId: string; userId: string }) {
+        async deleteReview(_parent: unknown, args: { wineId: string }, { auth }: Context) {
+            const user = await auth.requireUser();
             const wineId = validateWineId(args.wineId);
-                const result = await pool.query(
-                    `DELETE FROM review
-                    USING student
-                    WHERE review.student_id = student.id AND review.wine_id = $1 AND student.user_id = $2`,
-                [wineId, validateUserId(args.userId)],
-            );
+            const result = await pool.query('DELETE FROM review WHERE wine_id = $1 AND user_id = $2', [
+                wineId,
+                user.id,
+            ]);
             const deleted = (result.rowCount ?? 0) > 0;
             if (deleted) await pool.query(UPDATE_WINE_RATING_STATS, [wineId]);
             return deleted;
@@ -197,7 +200,35 @@ export const resolvers = {
         },
     },
 
+    // User comes from auth/resolvers.ts. Fields that belong to other features are added here.
+    User: {
+        async reviews(user: { id: string }, args: { first?: number | null; after?: string | null }) {
+            const userId = Number(user.id);
+            const first = limitReviews(args.first, 10);
+            const offset = decodeCursor(args.after);
+            // The index review_user_updated covers both queries.
+            const [list, count] = await Promise.all([
+                pool.query<ReviewRow>(
+                    `SELECT * FROM review
+                    WHERE user_id = $1
+                    ORDER BY updated_at DESC, id DESC
+                    LIMIT $2 OFFSET $3`,
+                    [userId, first + 1, offset],
+                ),
+                pool.query<{ total: number }>('SELECT count(*)::int AS total FROM review WHERE user_id = $1', [
+                    userId,
+                ]),
+            ]);
+            return toConnection(list.rows, { first, offset, totalCount: count.rows[0].total }, toReview);
+        },
+    },
+
     Review: {
+        // Null for old anonymous reviews. The frontend chooses the text to show for them.
+        author(review: { userId: number | null }, _args: unknown, { loaders }: Context) {
+            return review.userId === null ? null : loaders.usernames.load(review.userId);
+        },
+
         async wine(review: { wineId: number }, _args: unknown, { loaders }: Context) {
             const row = await loaders.wines.load(review.wineId);
             // The foreign key should make this impossible, but a clear error is better than a crash.

@@ -97,17 +97,34 @@ export const typeDefs = `#graphql
     "Stars 0.5 to 5 in half stars."
     rating: Float!
     comment: String
-    "Display name such as 'Student #4821'. The user ID is never shown."
-    author: String!
+    "The author's username. Null for anonymous reviews written before login."
+    author: String
     createdAt: String!
     updatedAt: String!
     wine: Wine!
     }
 
+    type ReviewEdge {
+    cursor: String!
+    node: Review!
+    }
+
+    type ReviewConnection {
+    "Number of reviews across all pages."
+    totalCount: Int!
+    edges: [ReviewEdge!]!
+    pageInfo: PageInfo!
+    }
+
+    # User is defined in auth/schema.ts. Reviews are public, so this works for any user.
+    extend type User {
+    "The user's reviews, newest first. Use pageInfo.endCursor as 'after' to load more."
+    reviews(first: Int = 10, after: String): ReviewConnection!
+    }
+
+    "The author is always the logged-in user, so it is not part of the input."
     input ReviewInput {
     wineId: ID!
-    "The anonymous ID stored in the browser."
-    userId: ID!
     rating: Float!
     comment: String
     }
@@ -130,15 +147,15 @@ export const typeDefs = `#graphql
     "The newest student reviews across all wines."
     recentReviews(first: Int = 5): [Review!]!
 
-    "The user's own review of a wine, so the form can show it again."
-    myReview(wineId: ID!, userId: ID!): Review
+    "The logged-in user's review of a wine, so the form can show it again. Null when logged out."
+    myReview(wineId: ID!): Review
     }
 
     type Mutation {
-    "Adds a review, or updates the user's earlier review of the same wine."
+    "Adds a review, or updates the user's earlier review of the same wine. Requires login (UNAUTHENTICATED)."
     saveReview(input: ReviewInput!): Review!
 
-    "Deletes the user's review of a wine. Returns false if there was none."
-    deleteReview(wineId: ID!, userId: ID!): Boolean!
+    "Deletes the user's review of a wine. Returns false if there was none. Requires login (UNAUTHENTICATED)."
+    deleteReview(wineId: ID!): Boolean!
     }
 `;

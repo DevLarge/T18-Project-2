@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { stubGraphQL } from './support/graphql';
 
 /*
  * E2E for filters and sorting. Runs against `vite preview` with a stubbed GraphQL API.
@@ -59,14 +60,9 @@ const filterResponse = {
 };
 
 async function stubApi(page: Page) {
-  await page.route('**/project2/graphql', (route) => {
-    const { operationName, variables } = route.request().postDataJSON() as {
-      operationName: string;
-      variables: Variables;
-    };
-    return route.fulfill({
-      json: operationName === 'FilterOptions' ? filterResponse : winesResponse(variables),
-    });
+  await stubGraphQL(page, {
+    FilterOptions: () => filterResponse,
+    SearchWines: (variables: Variables) => winesResponse(variables),
   });
 }
 

@@ -45,8 +45,8 @@ export interface ReviewPreview {
   /** Stjerner 1–5 (samme skala som X-Wines, så snittene kan sammenlignes). */
   rating: number;
   comment: string | null;
-  /** Visningsnavn, f.eks. «Student #4821». Ingen personopplysninger. */
-  author: string;
+  /** The author's username, or null for anonymous reviews written before login. */
+  author: string | null;
   /** ISO 8601-tidspunkt. */
   createdAt: string;
   wine: Pick<WineSummary, 'id' | 'name' | 'type'>;

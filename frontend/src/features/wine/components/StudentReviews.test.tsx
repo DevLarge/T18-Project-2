@@ -3,9 +3,11 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
+import { MemoryRouter } from 'react-router';
 import { axe } from 'vitest-axe';
-import { USER_ID_KEY } from '../../../hooks/useUserId';
 import { createApolloCache } from '../../../lib/apollo';
+import { ME_QUERY } from '../../auth/api/authQueries';
+import { AuthProvider } from '../../auth/AuthProvider';
 import {
   DELETE_REVIEW_MUTATION,
   SAVE_REVIEW_MUTATION,
@@ -14,15 +16,21 @@ import {
 import { StudentReviews } from './StudentReviews';
 
 const WINE_ID = '100062';
-const USER_ID = '3f2a9c1e-8b4d-4e2a-9f1c-2b7d6e5a4c3b';
 const NOW = new Date('2026-11-13T12:00:00.000Z');
 
-const review = (rating: number, comment: string | null, id = 'r1') => ({
+const USER = { __typename: 'User', id: '1', username: 'kari', createdAt: NOW.toISOString() };
+
+const review = (
+  rating: number,
+  comment: string | null,
+  id = 'r1',
+  author: string | null = 'kari',
+) => ({
   __typename: 'Review',
   id,
   rating,
   comment,
-  author: 'Student #1',
+  author,
   updatedAt: '2026-11-13T11:00:00.000Z',
 });
 
@@ -34,7 +42,7 @@ function reviews(
 ): MockLink.MockedResponse {
   const ratings = list.map((r) => r.rating);
   return {
-    request: { query: WINE_REVIEWS_QUERY, variables: { id: WINE_ID, userId: USER_ID } },
+    request: { query: WINE_REVIEWS_QUERY, variables: { id: WINE_ID } },
     result: {
       data: {
         wine: {
@@ -54,12 +62,20 @@ function reviews(
   };
 }
 
-function renderReviews(mocks: MockLink.MockedResponse[]) {
-  window.localStorage.setItem(USER_ID_KEY, USER_ID);
+/** Renders the section for a logged-in user, or for a visitor with `loggedIn: false`. */
+function renderReviews(mocks: MockLink.MockedResponse[], { loggedIn = true } = {}) {
+  const me: MockLink.MockedResponse = {
+    request: { query: ME_QUERY },
+    result: { data: { me: loggedIn ? USER : null } },
+  };
   const user = userEvent.setup();
   const result = render(
-    <MockedProvider mocks={mocks} cache={createApolloCache()}>
-      <StudentReviews wineId={WINE_ID} now={NOW} />
+    <MockedProvider mocks={[me, ...mocks]} cache={createApolloCache()}>
+      <MemoryRouter initialEntries={[`/vin/${WINE_ID}`]}>
+        <AuthProvider>
+          <StudentReviews wineId={WINE_ID} now={NOW} />
+        </AuthProvider>
+      </MemoryRouter>
     </MockedProvider>,
   );
   return { user, ...result };
@@ -83,6 +99,23 @@ describe('StudentReviews', () => {
     expect(screen.getByText('God til pizza')).toBeInTheDocument();
   });
 
+  it('shows the username, and «Anonym student» for reviews written before login', async () => {
+    renderReviews([reviews([review(4, null, 'r1', 'kari'), review(3, null, 'r2', null)])]);
+    const list = await reviewList();
+    expect(within(list).getByText(/^kari ·/)).toBeInTheDocument();
+    expect(within(list).getByText(/^Anonym student ·/)).toBeInTheDocument();
+  });
+
+  it('asks visitors to log in instead of showing the form', async () => {
+    renderReviews([reviews([review(4, 'God')])], { loggedIn: false });
+
+    const link = await screen.findByRole('link', { name: 'Logg inn for å gi din dom' });
+    expect(link).toHaveAttribute('href', '/konto');
+    expect(screen.queryByRole('button', { name: 'Lagre dommen' })).not.toBeInTheDocument();
+    // The reviews are still public.
+    expect(screen.getByText('God')).toBeInTheDocument();
+  });
+
   it('explains when nobody has reviewed the wine', async () => {
     renderReviews([reviews([])]);
     expect(await screen.findByText(/Ingen studenter har dømt denne vinen/)).toBeInTheDocument();
@@ -95,7 +128,7 @@ describe('StudentReviews', () => {
       {
         request: {
           query: SAVE_REVIEW_MUTATION,
-          variables: { input: { wineId: WINE_ID, userId: USER_ID, rating: 3.5, comment: null } },
+          variables: { input: { wineId: WINE_ID, rating: 3.5, comment: null } },
         },
         result: { data: { saveReview: { __typename: 'Review', ...saved } } },
       },
@@ -124,7 +157,7 @@ describe('StudentReviews', () => {
       {
         request: {
           query: SAVE_REVIEW_MUTATION,
-          variables: { input: { wineId: WINE_ID, userId: USER_ID, rating: 5, comment: null } },
+          variables: { input: { wineId: WINE_ID, rating: 5, comment: null } },
         },
         error: new TypeError('Failed to fetch'),
       },
@@ -146,7 +179,7 @@ describe('StudentReviews', () => {
     const { user } = renderReviews([
       reviews([review(4, 'God')], mine),
       {
-        request: { query: DELETE_REVIEW_MUTATION, variables: { wineId: WINE_ID, userId: USER_ID } },
+        request: { query: DELETE_REVIEW_MUTATION, variables: { wineId: WINE_ID } },
         result: { data: { deleteReview: true } },
       },
       reviews([]),
@@ -161,7 +194,7 @@ describe('StudentReviews', () => {
   it('offers a new attempt when the reviews cannot be fetched', async () => {
     renderReviews([
       {
-        request: { query: WINE_REVIEWS_QUERY, variables: { id: WINE_ID, userId: USER_ID } },
+        request: { query: WINE_REVIEWS_QUERY, variables: { id: WINE_ID } },
         error: new Error('Nede'),
       },
     ]);

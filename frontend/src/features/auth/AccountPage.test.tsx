@@ -57,7 +57,8 @@ async function signIn(user: ReturnType<typeof userEvent.setup>, button: string) 
 
 describe('AccountPage', () => {
   it('logs in and goes to «Mine anmeldelser»', async () => {
-    const { user } = renderPage([me(null), login({ data: { login: USER } })]);
+    // After the login, the cache starts over and `me` is fetched again as the new user.
+    const { user } = renderPage([me(null), login({ data: { login: USER } }), me(USER)]);
 
     await signIn(user, 'Logg inn');
 
@@ -95,7 +96,7 @@ describe('AccountPage', () => {
     expect(document.title).toBe('Lag bruker – Kork & Krone');
     // The rules are read together with the fields, not only seen under them.
     expect(screen.getByLabelText('Brukernavn')).toHaveAccessibleDescription(
-      '3–30 tegn: små bokstaver, tall og understrek.',
+      '3–30 tegn: bokstavene a–z, tall og understrek. Store bokstaver blir små.',
     );
     expect(screen.getByLabelText('Passord')).toHaveAccessibleDescription('Minst 8 tegn.');
   });
@@ -119,8 +120,11 @@ describe('AccountPage', () => {
     await user.click(await screen.findByRole('button', { name: 'Lag bruker' }));
     await signIn(user, 'Lag bruker');
 
+    // A broken rule is shown next to the field it is about, not as a general error.
     await waitFor(() =>
-      expect(screen.getByRole('alert')).toHaveTextContent('små bokstaver, tall og understrek'),
+      expect(screen.getByLabelText('Brukernavn')).toHaveAccessibleDescription(
+        /bokstavene a–z, tall og understrek\.$/,
+      ),
     );
   });
 

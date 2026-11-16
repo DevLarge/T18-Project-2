@@ -1,5 +1,4 @@
 import { useMutation, useQuery } from '@apollo/client/react';
-import { useUserId } from '../../../hooks/useUserId';
 import type { RatingSummary } from '../../../lib/types';
 import {
   DELETE_REVIEW_MUTATION,
@@ -35,9 +34,8 @@ export interface WineReviewsResult {
 
 /** The student reviews of one wine, and functions to save or delete the user's own review. */
 export function useWineReviews(wineId: string): WineReviewsResult {
-  const userId = useUserId();
   const { data, loading, error, refetch } = useQuery<WineReviewsData>(WINE_REVIEWS_QUERY, {
-    variables: { id: wineId, userId },
+    variables: { id: wineId },
   });
 
   // After a change: fetch this wine's reviews again, and remove «Nylig dømt» from the cache,
@@ -64,7 +62,7 @@ export function useWineReviews(wineId: string): WineReviewsResult {
   async function save({ rating, comment }: ReviewDraft): Promise<ReviewChange> {
     try {
       await saveReview({
-        variables: { input: { wineId, userId, rating, comment: comment.trim() || null } },
+        variables: { input: { wineId, rating, comment: comment.trim() || null } },
       });
       return { ok: true };
     } catch (error) {
@@ -74,7 +72,7 @@ export function useWineReviews(wineId: string): WineReviewsResult {
 
   async function remove(): Promise<ReviewChange> {
     try {
-      await deleteReview({ variables: { wineId, userId } });
+      await deleteReview({ variables: { wineId } });
       return { ok: true };
     } catch (error) {
       return { ok: false, error };
