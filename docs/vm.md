@@ -279,13 +279,19 @@ backend runs the new code gives errors on the site until the backend is back. Te
 you start, and check who runs the backend (see [Start](#start)).
 
 1. **Back up the database.** Migrations change tables, and the backup is the way back.
-   `sudo -u postgres` works without the database password:
+   `sudo -u postgres` works without the database password. With the Full dataset the dump is
+   large, so check that the disk has room for it first:
 
    ```bash
+   df -h ~                                                              # free space
+   sudo -u postgres psql -Atc "SELECT pg_size_pretty(pg_database_size('vinmonopolet'));"
    mkdir -p ~/backups
    sudo -u postgres pg_dump -Fc vinmonopolet > ~/backups/vinmonopolet-$(date +%F-%H%M).dump
    ls -lh ~/backups
    ```
+
+   The compressed dump (`-Fc`) is smaller than the database, but plan for it to be a sizeable
+   part of it. Delete old dumps in `~/backups` when the update has gone well.
 
 2. **Stop the backend** using [Stop](#stop) above.
 3. **Update the checkout** to `main`:
@@ -335,32 +341,43 @@ version that matches the backup, and start again.
 sudo -u postgres pg_restore --clean --if-exists -d vinmonopolet ~/backups/<file>.dump
 ```
 
-## Load the Slim dataset
+## Load the dataset
 
-The VM uses the Slim version of X-Wines (1 007 wines, 150 000 ratings).
+The VM uses the Full version of X-Wines (100 646 wines, about 21 million ratings).
 The files are not in the repository.
 
-1. Download the Slim version from
-   [Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version) and unzip it.
+<!-- TODO: fill in where the Full files came from, where they are on the VM, and the measured numbers. -->
+
+1. Download the Full version from <!-- TODO: link --> and unzip it.
 2. Copy the two CSV files to the VM. Run this on your own computer:
 
    ```bash
-   ssh <username>@it2810-18.idi.ntnu.no 'mkdir -p ~/xwines-slim'
-   scp XWines_Slim_1K_wines.csv XWines_Slim_150K_ratings.csv <username>@it2810-18.idi.ntnu.no:~/xwines-slim/
+   ssh <username>@it2810-18.idi.ntnu.no 'mkdir -p ~/xwines-full'
+   scp <wines file>.csv <ratings file>.csv <username>@it2810-18.idi.ntnu.no:~/xwines-full/
    ```
 
-3. Import them on the VM:
+3. Check that the disk has room. The database takes about <!-- TODO --> GB with Full:
+
+   ```bash
+   df -h /var/lib/postgresql ~
+   ```
+
+4. Import them on the VM:
 
    ```bash
    cd ~/ntnuhome/T18-Project-2/backend
-   npx tsx src/scripts/seed-xwines.ts ~/xwines-slim/XWines_Slim_1K_wines.csv ~/xwines-slim/XWines_Slim_150K_ratings.csv
+   npx tsx src/scripts/seed-xwines.ts ~/xwines-full/<wines file>.csv ~/xwines-full/<ratings file>.csv
    ```
 
-The same script loads the Full version (100 646 wines, 21 million ratings), but that needs about
-2.4 GB of database and more disk than the VM has to spare, so we only use Full locally.
+   The import takes about <!-- TODO --> minutes. Run it in `tmux` or with `nohup`, so it is not
+   stopped if the SSH connection drops.
 
-The import is safe to run more than once. The Test wines are part of Slim, so they are updated, not duplicated.
+The import is safe to run more than once: wines that are already there are updated, not duplicated.
 The backend does not need a restart.
+
+The same script loads the Slim version (1 007 wines, 150 000 ratings) from
+[Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version), and the Test version
+in `backend/data/xwines-test` (`npm run db:seed:test`), for a smaller local database.
 
 ## Command reference
 
