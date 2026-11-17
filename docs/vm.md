@@ -343,41 +343,62 @@ sudo -u postgres pg_restore --clean --if-exists -d vinmonopolet ~/backups/<file>
 
 ## Load the dataset
 
-The VM uses the Full version of X-Wines (100 646 wines, about 21 million ratings).
-The files are not in the repository.
+The VM uses the Full version of X-Wines (100 646 wines, 21 013 536 ratings). It replaced Slim on
+17 November 2026. The database is now about 2.4 GB, and the VM had 2.7 GB of disk left afterwards.
 
-<!-- TODO: fill in where the Full files came from, where they are on the VM, and the measured numbers. -->
+The files are not in the repository, and they are not kept on the VM. The X-Wines authors share them
+in a [Google Drive folder](https://drive.google.com/drive/folders/1LqguJNV-aKh1PuWMVx5ELA61LPfGfuu_),
+linked from the [X-Wines repository](https://github.com/rogerioxavier/X-Wines). The two files are in
+its `last` folder: `XWines_Full_100K_wines.csv` (36 MB) and `XWines_Full_21M_ratings.csv` (1.1 GB).
 
-1. Download the Full version from <!-- TODO: link --> and unzip it.
-2. Copy the two CSV files to the VM. Run this on your own computer:
+1. **Back up the database** as in step 1 of [Update and restart](#update-and-restart). The import does
+   not touch student reviews or user accounts, but the backup is the way back if it goes wrong.
+   The backup taken before the switch is `~/vinmonopolet-slim-2026-11-17.dump` in `williasc`'s home.
+2. **Check that the disk has room.** The database grows to about 2.4 GB, and PostgreSQL needs up to
+   1 GB more while it writes. Start only if `df -h /` shows at least 4 GB free:
 
    ```bash
-   ssh <username>@it2810-18.idi.ntnu.no 'mkdir -p ~/xwines-full'
-   scp <wines file>.csv <ratings file>.csv <username>@it2810-18.idi.ntnu.no:~/xwines-full/
+   df -h /
    ```
 
-3. Check that the disk has room. The database takes about <!-- TODO --> GB with Full:
+3. **Download the files on the VM** into `/tmp`. `/tmp` is kept in memory, so the files do not use
+   disk space, and it is emptied when the VM restarts:
 
    ```bash
-   df -h /var/lib/postgresql ~
+   mkdir -p /tmp/xwines-full && cd /tmp/xwines-full
+   curl -fL -o XWines_Full_100K_wines.csv 'https://drive.usercontent.google.com/download?id=1uEEipmKNxdiKUAhjH-K14JOSQ2BLRFss&export=download&confirm=t'
+   curl -fL -o XWines_Full_21M_ratings.csv 'https://drive.usercontent.google.com/download?id=15mwSBmGv-FY3-gJzL0wd1grav6CpYw8j&export=download&confirm=t'
+   wc -l XWines_Full_21M_ratings.csv   # 21013537, including the header
    ```
 
-4. Import them on the VM:
+4. **Import them** with `nohup`, so the import is not stopped if the SSH connection drops:
 
    ```bash
    cd ~/ntnuhome/T18-Project-2/backend
-   npx tsx src/scripts/seed-xwines.ts ~/xwines-full/<wines file>.csv ~/xwines-full/<ratings file>.csv
+   mkdir -p logs
+   nohup npx tsx src/scripts/seed-xwines.ts /tmp/xwines-full/XWines_Full_100K_wines.csv /tmp/xwines-full/XWines_Full_21M_ratings.csv >> logs/seed-full.log 2>&1 < /dev/null &
+   tail -f logs/seed-full.log
    ```
 
-   The import takes about <!-- TODO --> minutes. Run it in `tmux` or with `nohup`, so it is not
-   stopped if the SSH connection drops.
+   The import takes about 8 minutes on the VM: 14 s for the wines, 7.5 minutes for the ratings and
+   13 s for the averages. The log reports every 500 000 ratings and ends with `Updated average ratings`.
+   Until then, the site shows old or missing averages.
 
-The import is safe to run more than once: wines that are already there are updated, not duplicated.
-The backend does not need a restart.
+5. **Update the query statistics and delete the files:**
+
+   ```bash
+   psql -h localhost -U vinmonopolet_app -d vinmonopolet -c 'VACUUM (ANALYZE) wine' -c 'VACUUM (ANALYZE) community_rating'
+   rm -rf /tmp/xwines-full
+   ```
+
+The import is safe to run more than once: wines that are already there are updated, not duplicated,
+and ratings that are already there are skipped. The backend does not need a restart.
 
 The same script loads the Slim version (1 007 wines, 150 000 ratings) from
 [Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version), and the Test version
-in `backend/data/xwines-test` (`npm run db:seed:test`), for a smaller local database.
+in `backend/data/xwines-test` (`npm run db:seed:test`), for a smaller local database. Loading Slim
+does not remove Full wines that are already there. To go back to Slim on the VM, restore the backup
+from before the switch (see [Restore a backup](#restore-a-backup)).
 
 ## Command reference
 
