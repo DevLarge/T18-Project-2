@@ -50,8 +50,8 @@ const searchbox = () => screen.getByRole('searchbox', { name: 'Søk etter vin' }
 const results = () => screen.findByRole('list', { name: 'Søkeresultater' });
 const status = () => screen.getByRole('status');
 
-describe('SearchPage – resultater', () => {
-  it('viser alle viner når det ikke er søkt', async () => {
+describe('SearchPage – results', () => {
+  it('shows all wines when there is no search', async () => {
     renderPage([searchMock(() => 5).mock]);
     expect(within(await results()).getAllByRole('article')).toHaveLength(2);
     expect(screen.getByRole('heading', { level: 1, name: 'Utforsk viner' })).toBeInTheDocument();
@@ -59,7 +59,7 @@ describe('SearchPage – resultater', () => {
     expect(document.title).toBe('Utforsk viner – Kork & Krone');
   });
 
-  it('søker etter ordet i URL-en og viser det i feltet', async () => {
+  it('searches for the word in the URL and shows it in the field', async () => {
     const { mock, resolver } = searchMock(() => 1);
     renderPage([mock], '/sok?q=pinot');
     await results();
@@ -69,7 +69,7 @@ describe('SearchPage – resultater', () => {
     expect(document.title).toBe('Søk: pinot – Kork & Krone');
   });
 
-  it('bruker filtre fra URL-en, slik at snarveiene på forsiden virker', async () => {
+  it('uses filters from the URL, so the shortcuts on the landing page work', async () => {
     const { mock, resolver } = searchMock(() => 1);
     renderPage([mock], '/sok?type=rodvin&land=IT');
     await results();
@@ -78,20 +78,20 @@ describe('SearchPage – resultater', () => {
     );
   });
 
-  it('bruker vinnavnet som overskrift under h1', async () => {
+  it('uses the wine name as a heading below the h1', async () => {
     renderPage([searchMock(() => 1).mock]);
     await results();
     expect(screen.getByRole('heading', { level: 2, name: 'Vin 1' })).toBeInTheDocument();
   });
 
-  it('ignorerer ugyldige verdier i URL-en', async () => {
+  it('ignores invalid values in the URL', async () => {
     const { mock, resolver } = searchMock(() => 1);
     renderPage([mock], '/sok?type=ukjent&sort=hack');
     await results();
     expect(resolver).toHaveBeenCalledWith({ sort: 'TOP_RATED', first: 24 });
   });
 
-  it('tåler spesialtegn i søket', async () => {
+  it('handles special characters in the search', async () => {
     const { mock, resolver } = searchMock(() => 1);
     renderPage([mock], `/sok?q=${encodeURIComponent('100% "rosé" <b>')}`);
     await results();
@@ -100,7 +100,7 @@ describe('SearchPage – resultater', () => {
   });
 });
 
-describe('SearchPage – skriving i søkefeltet', () => {
+describe('SearchPage – typing in the search field', () => {
   /*
    * The field waits SEARCH_DEBOUNCE_MS after the last key press. With real time, a busy machine
    * (for example during `npm run check`) can pause longer than that between two key presses,
@@ -122,7 +122,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
 
   const currentUrl = () => screen.getByTestId('location');
 
-  it('sender ett søk etter at brukeren har skrevet ferdig', async () => {
+  it('sends one search once the user has finished typing', async () => {
     const { mock, resolver } = searchMock(() => 1);
     const { user } = renderTyping([mock]);
     await results();
@@ -137,7 +137,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     expect(resolver).toHaveBeenCalledWith(expect.objectContaining({ search: 'pinot' }));
   });
 
-  it('søker med en gang ved Enter', async () => {
+  it('searches at once on Enter', async () => {
     const { mock } = searchMock(() => 1);
     const { user } = renderTyping([mock]);
     await results();
@@ -147,7 +147,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/sok?q=merlot');
   });
 
-  it('beholder mellomrommet mens brukeren skriver neste ord', async () => {
+  it('keeps the space while the user types the next word', async () => {
     const { user } = renderTyping([searchMock(() => 1).mock], '/sok?q=pinot');
     await results();
 
@@ -158,7 +158,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     expect(searchbox()).toHaveValue('pinot noir');
   });
 
-  it('sender ikke et nytt søk for bare mellomrom', async () => {
+  it('sends no new search for spaces only', async () => {
     const { mock, resolver } = searchMock(() => 1);
     const { user } = renderTyping([mock]);
     await results();
@@ -171,7 +171,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     expect(currentUrl()).toHaveTextContent(/^\/sok$/);
   });
 
-  it('viser alle viner igjen når feltet tømmes', async () => {
+  it('shows all wines again when the field is cleared', async () => {
     const { user } = renderTyping([searchMock(() => 1).mock], '/sok?q=pinot');
     await results();
 
@@ -181,7 +181,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     expect(currentUrl()).toHaveTextContent(/^\/sok$/);
   });
 
-  it('beholder filtrene når søket endres', async () => {
+  it('keeps the filters when the search changes', async () => {
     const { user } = renderTyping([searchMock(() => 1).mock], '/sok?type=rodvin');
     await results();
 
@@ -191,7 +191,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     expect(currentUrl()).toHaveTextContent('/sok?q=pinot&type=rodvin');
   });
 
-  it('fyller ikke historikken med et innslag per søk', async () => {
+  it('does not add a history entry per search', async () => {
     const { user } = renderTyping([searchMock(() => 1).mock]);
     await results();
     await user.type(searchbox(), 'pinot{Enter}');
@@ -201,7 +201,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     await screen.findByText('Annen side');
   });
 
-  it('oppdaterer feltet når URL-en endres utenfra', async () => {
+  it('updates the field when the URL changes from outside', async () => {
     renderTyping([searchMock(() => 1).mock], '/sok?q=pinot');
     await results();
 
@@ -210,7 +210,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
     await waitFor(() => expect(searchbox()).toHaveValue('merlot'));
   });
 
-  it('sender ikke søket etter at brukeren har forlatt siden', async () => {
+  it('does not send the search after the user has left the page', async () => {
     const { mock, resolver } = searchMock(() => 1);
     const { user } = renderTyping([mock]);
     await results();
@@ -225,10 +225,10 @@ describe('SearchPage – skriving i søkefeltet', () => {
   });
 });
 
-describe('SearchPage – last inn flere', () => {
+describe('SearchPage – load more', () => {
   const loadMore = () => screen.getByRole('button', { name: 'Last inn flere' });
 
-  it('legger neste side til under de første vinene', async () => {
+  it('adds the next page below the first wines', async () => {
     const { user } = renderPage([searchMock(() => 3).mock]);
     await results();
 
@@ -239,7 +239,7 @@ describe('SearchPage – last inn flere', () => {
     expect(screen.getByRole('link', { name: 'Vin 3' })).toBeInTheDocument();
   });
 
-  it('flytter fokus til den første nye vinen', async () => {
+  it('moves focus to the first new wine', async () => {
     const { user } = renderPage([searchMock(() => 3).mock]);
     await results();
 
@@ -248,13 +248,13 @@ describe('SearchPage – last inn flere', () => {
     await waitFor(() => expect(screen.getByRole('link', { name: 'Vin 3' })).toHaveFocus());
   });
 
-  it('skjuler knappen når alle viner er vist', async () => {
+  it('hides the button when all wines are shown', async () => {
     renderPage([searchMock(() => 2).mock]);
     await results();
     expect(screen.queryByRole('button', { name: 'Last inn flere' })).not.toBeInTheDocument();
   });
 
-  it('beholder vinene og tilbyr nytt forsøk når lastingen feiler', async () => {
+  it('keeps the wines and offers a retry when loading fails', async () => {
     const first = searchMock(() => 3).mock;
     const failing: MockLink.MockedResponse = {
       request: {
@@ -275,26 +275,26 @@ describe('SearchPage – last inn flere', () => {
   });
 });
 
-describe('SearchPage – tilstander', () => {
-  it('viser lastetilstand i live-regionen', () => {
+describe('SearchPage – states', () => {
+  it('shows the loading state in the live region', () => {
     renderPage([searchMock(() => 1).mock]);
     expect(status()).toHaveTextContent('Søker');
     expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(0);
   });
 
-  it('forklarer når søket ikke gir treff, og lenker til alle viner', async () => {
+  it('explains when the search has no hits, and links to all wines', async () => {
     renderPage([searchMock(() => 0).mock], '/sok?q=finnesikke');
     expect(await screen.findByText(/Ingen viner passer til/)).toHaveTextContent('«finnesikke»');
     expect(status()).toHaveTextContent('Ingen treff');
     expect(screen.getByRole('link', { name: 'Se alle viner' })).toHaveAttribute('href', '/sok');
   });
 
-  it('viser en egen tekst når filtre uten søkeord ikke gir treff', async () => {
+  it('shows its own text when filters without a search word have no hits', async () => {
     renderPage([searchMock(() => 0).mock], '/sok?type=rodvin');
     expect(await screen.findByText('Ingen viner passer til valgene dine.')).toBeInTheDocument();
   });
 
-  it('viser feilmelding og kan prøve igjen', async () => {
+  it('shows an error and can try again', async () => {
     const failing: MockLink.MockedResponse = {
       request: { query: SEARCH_WINES_QUERY, variables: () => true },
       error: new ServerError('Service Unavailable', {
@@ -313,13 +313,13 @@ describe('SearchPage – tilstander', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('har ingen axe-brudd med resultater', async () => {
+  it('has no axe violations with results', async () => {
     const { container } = renderPage([searchMock(() => 3).mock]);
     await results();
     expect(await axe(container)).toHaveNoViolations();
   });
 
-  it('har ingen axe-brudd uten treff', async () => {
+  it('has no axe violations without hits', async () => {
     const { container } = renderPage([searchMock(() => 0).mock], '/sok?q=x');
     await screen.findByText(/Ingen viner passer til/);
     expect(await axe(container)).toHaveNoViolations();
