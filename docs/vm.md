@@ -65,6 +65,47 @@ For an SSH clone URL, configure your VM account's SSH key for git.ntnu.no.
 Follow [setup](setup.md) to configure `backend/.env`.
 Use the Ubuntu steps in [database](database.md) to create the database and user once.
 
+## `backend/.env` on the VM
+
+The backend reads `DATABASE_URL` from `backend/.env` in the checkout it runs from. Git does not
+copy `.env`, so every checkout that starts the backend needs its own. The password is the one for
+the database user `vinmonopolet_app` on the VM, not your VM password.
+
+Find the checkout the running backend uses, and so the `.env` that works. The file can be read with
+`sudo`, also for the course staff:
+
+```bash
+sudo readlink "/proc/$(pgrep -f 'src/server.ts' | head -1)/cwd"   # e.g. /home/<user>/ntnuhome/T18-Project-2/backend
+sudo ls -l /home/*/ntnuhome/T18-Project-2/backend/.env
+```
+
+To create your own, ask the group for the password, then:
+
+```bash
+cd ~/ntnuhome/T18-Project-2/backend
+cp .env.example .env
+chmod 600 .env
+nano .env
+```
+
+- Write `@`, `:`, `/`, `#` and `%` in the password as `%40`, `%3A`, `%2F`, `%23` and `%25`.
+- Leave `COOKIE_SECURE` commented out. The VM serves plain HTTP, and secure cookies are only sent
+  over HTTPS, so login would stop working.
+
+Check the connection. The first line about GSSAPI or Kerberos is harmless; only
+`password authentication failed` means the password is wrong:
+
+```bash
+psql "$(grep ^DATABASE_URL .env | cut -d= -f2-)" -c "SELECT current_user;"
+```
+
+If nobody knows the password, a group member with `sudo` can set a new one. Every other `.env` on
+the VM then stops working until it is updated, so tell the group first:
+
+```bash
+sudo -u postgres psql -c "ALTER ROLE vinmonopolet_app WITH PASSWORD 'new_password';"
+```
+
 ## Publish the frontend
 
 Run on the VM from the checkout's `frontend/` directory:
@@ -107,7 +148,13 @@ ss -ltnp 'sport = :3001'
 ```
 
 If a backend already uses the port, stop it before starting another instance.
-Coordinate with the group if another user owns the process.
+See who started it and from which checkout, and coordinate with the group if it is another user.
+Never stop another user's process without asking:
+
+```bash
+pgrep -af 'src/server.ts'
+ps -o pid,user,args -p "$(pgrep -f 'src/server.ts' | head -1)"
+```
 
 Start the backend from its directory:
 
@@ -130,10 +177,13 @@ Check that the backend started:
 ps -p "$(cat logs/backend.pid)" -o pid,user,args
 tail -n 50 logs/backend.log
 curl -i http://127.0.0.1:3001/
+curl -s http://127.0.0.1:3001/graphql -H 'content-type: application/json' -d '{"query":"{ me { id } wines(first: 1) { totalCount } }"}'
 ```
 
-For the database greeting backend, expect HTTP `200` and database information.
-HTTP `503` means the database query failed. Check the log and database configuration.
+The log should say `Backend listening`. The first `curl` shows HTTP `200` and database information;
+`503` means the database query failed, so check the log and `backend/.env`. The second should answer
+`{"data":{"me":null,"wines":{"totalCount":…}}}`. An error about a missing table or column means a
+migration has not been run (see [Update and restart](#update-and-restart)).
 
 Follow the log with:
 
@@ -153,7 +203,7 @@ backend_pid=$(cat logs/backend.pid)
 ps -p "$backend_pid" -o pid,user,args
 ```
 
-Check that the output identifies your Node process and this checkout's `server.js`.
+Check that the output identifies your Node process and this checkout's `src/server.ts`.
 Then stop that process:
 
 ```bash
@@ -221,25 +271,69 @@ so check that the backend process is still up.
 The file on the VM also has an older `ProxyPass "/api/hello"` from the first submission.
 It does nothing now and can be removed the next time the configuration is touched.
 See Apache's [reverse proxy documentation](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#examples).
-ProxyPass "/project2/graphql" "http://127.0.0.1:3001/graphql"
-ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
 
 ## Update and restart
 
-1. Stop the backend using the instructions above.
-2. Update the checkout and publish the frontend:
+Do the backend first: new frontend code expects the new API, so publishing the frontend before the
+backend runs the new code gives errors on the site until the backend is back. Tell the group before
+you start, and check who runs the backend (see [Start](#start)).
+
+1. **Back up the database.** Migrations change tables, and the backup is the way back.
+   `sudo -u postgres` works without the database password:
+
+   ```bash
+   mkdir -p ~/backups
+   sudo -u postgres pg_dump -Fc vinmonopolet > ~/backups/vinmonopolet-$(date +%F-%H%M).dump
+   ls -lh ~/backups
+   ```
+
+2. **Stop the backend** using [Stop](#stop) above.
+3. **Update the checkout** to `main`:
 
    ```bash
    cd ~/ntnuhome/T18-Project-2
+   git status          # clean, on main
    git pull --ff-only
-   cd frontend
+   ```
+
+4. **Install, migrate and start the backend.** The migration is safe to run every time: it only
+   runs the migrations that are missing. Without it, the new code asks for tables and columns
+   the database does not have yet:
+
+   ```bash
+   cd backend
+   node --version      # 24 or newer; otherwise `source ~/.bash_profile`
+   npm ci
+   npm run db:migrate
+   ```
+
+   Then start it with the `nohup` commands in [Start](#start), and run the checks there.
+
+5. **Publish the frontend:**
+
+   ```bash
+   cd ../frontend
    npm ci
    npm run buildvm
    curl -I http://localhost/project2/
    ```
 
-3. Install the backend dependencies and start it using the `nohup` instructions above.
-4. Check the backend log, API response, and application in the browser.
+6. **Check the site** in a private browser window, so no old code is cached: the landing page and
+   search show wines, a wine shows its reviews, and you can log in, write a review, reload and
+   still be logged in. Delete test users afterwards:
+
+   ```bash
+   sudo -u postgres psql -d vinmonopolet -c "DELETE FROM app_user WHERE username LIKE 'test\_%';"
+   ```
+
+### Restore a backup
+
+If an update went wrong and the data must go back: stop the backend, restore, check out the
+version that matches the backup, and start again.
+
+```bash
+sudo -u postgres pg_restore --clean --if-exists -d vinmonopolet ~/backups/<file>.dump
+```
 
 ## Load the Slim dataset
 
