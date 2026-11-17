@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ServerError } from '@apollo/client/errors';
@@ -12,6 +12,7 @@ import { LocationProbe } from '../../test/LocationProbe';
 import { searchMock, type SentVariables } from '../../test/searchMocks';
 import { SEARCH_WINES_QUERY } from './api/searchQuery';
 import SearchPage from './SearchPage';
+import { SEARCH_DEBOUNCE_MS } from './useSearchText';
 
 const router: { navigate?: ReturnType<typeof useNavigate> } = {};
 const navigate = (to: string | number) => router.navigate?.(to as string);
@@ -24,8 +25,12 @@ function NavigateProbe() {
   return null;
 }
 
-function renderPage(mocks: MockLink.MockedResponse[], route = '/sok') {
-  const user = userEvent.setup();
+function renderPage(
+  mocks: MockLink.MockedResponse[],
+  route = '/sok',
+  userOptions: Parameters<typeof userEvent.setup>[0] = {},
+) {
+  const user = userEvent.setup(userOptions);
   const result = render(
     <MockedProvider mocks={mocks} cache={createApolloCache()}>
       <MemoryRouter initialEntries={['/', route]} initialIndex={1}>
@@ -96,15 +101,37 @@ describe('SearchPage – resultater', () => {
 });
 
 describe('SearchPage – skriving i søkefeltet', () => {
+  /*
+   * The field waits SEARCH_DEBOUNCE_MS after the last key press. With real time, a busy machine
+   * (for example during `npm run check`) can pause longer than that between two key presses,
+   * which sent an extra search and made these tests fail now and then. Here the test decides
+   * when the pause is over:
+   * - fake timers, so the debounce only runs out when the test moves the clock;
+   * - shouldAdvanceTime, so Testing Library and Apollo's mocks, which wait with setTimeout,
+   *   still get their time;
+   * - delay: null, so user-event types a whole word without a pause the clock could use.
+   */
+  beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }));
+  afterEach(() => vi.useRealTimers());
+
+  const renderTyping = (mocks: MockLink.MockedResponse[], route?: string) =>
+    renderPage(mocks, route, { delay: null });
+
+  /** The user stops typing: the debounce runs out and the URL is updated. */
+  const pause = () => act(() => vi.advanceTimersByTimeAsync(SEARCH_DEBOUNCE_MS));
+
+  const currentUrl = () => screen.getByTestId('location');
+
   it('sender ett søk etter at brukeren har skrevet ferdig', async () => {
     const { mock, resolver } = searchMock(() => 1);
-    const { user } = renderPage([mock]);
+    const { user } = renderTyping([mock]);
     await results();
     resolver.mockClear();
 
     await user.type(searchbox(), 'pinot');
+    await pause();
 
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/sok?q=pinot'));
+    expect(currentUrl()).toHaveTextContent('/sok?q=pinot');
     await waitFor(() => expect(resolver).toHaveBeenCalled());
     expect(resolver).toHaveBeenCalledOnce();
     expect(resolver).toHaveBeenCalledWith(expect.objectContaining({ search: 'pinot' }));
@@ -112,7 +139,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
 
   it('søker med en gang ved Enter', async () => {
     const { mock } = searchMock(() => 1);
-    const { user } = renderPage([mock]);
+    const { user } = renderTyping([mock]);
     await results();
 
     await user.type(searchbox(), 'merlot{Enter}');
@@ -121,11 +148,11 @@ describe('SearchPage – skriving i søkefeltet', () => {
   });
 
   it('beholder mellomrommet mens brukeren skriver neste ord', async () => {
-    const { user } = renderPage([searchMock(() => 1).mock], '/sok?q=pinot');
+    const { user } = renderTyping([searchMock(() => 1).mock], '/sok?q=pinot');
     await results();
 
     await user.type(searchbox(), ' ');
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await pause();
     await user.type(searchbox(), 'noir');
 
     expect(searchbox()).toHaveValue('pinot noir');
@@ -133,39 +160,39 @@ describe('SearchPage – skriving i søkefeltet', () => {
 
   it('sender ikke et nytt søk for bare mellomrom', async () => {
     const { mock, resolver } = searchMock(() => 1);
-    const { user } = renderPage([mock]);
+    const { user } = renderTyping([mock]);
     await results();
     resolver.mockClear();
 
     await user.type(searchbox(), '   ');
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await pause();
 
     expect(resolver).not.toHaveBeenCalled();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/sok$/);
+    expect(currentUrl()).toHaveTextContent(/^\/sok$/);
   });
 
   it('viser alle viner igjen når feltet tømmes', async () => {
-    const { user } = renderPage([searchMock(() => 1).mock], '/sok?q=pinot');
+    const { user } = renderTyping([searchMock(() => 1).mock], '/sok?q=pinot');
     await results();
 
     await user.clear(searchbox());
+    await pause();
 
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/sok$/));
+    expect(currentUrl()).toHaveTextContent(/^\/sok$/);
   });
 
   it('beholder filtrene når søket endres', async () => {
-    const { user } = renderPage([searchMock(() => 1).mock], '/sok?type=rodvin');
+    const { user } = renderTyping([searchMock(() => 1).mock], '/sok?type=rodvin');
     await results();
 
     await user.type(searchbox(), 'pinot');
+    await pause();
 
-    await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent('/sok?q=pinot&type=rodvin'),
-    );
+    expect(currentUrl()).toHaveTextContent('/sok?q=pinot&type=rodvin');
   });
 
   it('fyller ikke historikken med et innslag per søk', async () => {
-    const { user } = renderPage([searchMock(() => 1).mock]);
+    const { user } = renderTyping([searchMock(() => 1).mock]);
     await results();
     await user.type(searchbox(), 'pinot{Enter}');
 
@@ -175,7 +202,7 @@ describe('SearchPage – skriving i søkefeltet', () => {
   });
 
   it('oppdaterer feltet når URL-en endres utenfra', async () => {
-    renderPage([searchMock(() => 1).mock], '/sok?q=pinot');
+    renderTyping([searchMock(() => 1).mock], '/sok?q=pinot');
     await results();
 
     act(() => void navigate('/sok?q=merlot'));
@@ -185,15 +212,15 @@ describe('SearchPage – skriving i søkefeltet', () => {
 
   it('sender ikke søket etter at brukeren har forlatt siden', async () => {
     const { mock, resolver } = searchMock(() => 1);
-    const { user } = renderPage([mock]);
+    const { user } = renderTyping([mock]);
     await results();
     resolver.mockClear();
 
     await user.type(searchbox(), 'pinot');
     act(() => void navigate('/mine'));
-    await new Promise((resolve) => setTimeout(resolve, 400));
+    await pause();
 
-    expect(screen.getByTestId('location')).toHaveTextContent('/mine');
+    expect(currentUrl()).toHaveTextContent('/mine');
     expect(resolver).not.toHaveBeenCalled();
   });
 });
