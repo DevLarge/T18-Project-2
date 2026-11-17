@@ -37,15 +37,16 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   const [formError, setFormError] = useState('');
   const [working, setWorking] = useState(false);
   const id = useId();
-  const inputs = {
-    username: useRef<HTMLInputElement>(null),
-    password: useRef<HTMLInputElement>(null),
-  };
+  // Separate refs, not an object of refs: React's lint rules treat `ref={inputs.password}` in
+  // the JSX as reading a ref during render.
+  const usernameInput = useRef<HTMLInputElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
   const isRegister = mode === 'register';
 
   /** Shows the messages and moves focus to the first field that has one. */
   function showFieldErrors(errors: FieldErrors) {
     setFieldErrors(errors);
+    const inputs = { username: usernameInput, password: passwordInput };
     const first = FIELDS.find((field) => errors[field]);
     if (first) inputs[first].current?.focus();
   }
@@ -102,7 +103,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           </p>
         )}
         <input
-          ref={inputs.username}
+          ref={usernameInput}
           id={`${id}-username`}
           name="username"
           value={values.username}
@@ -130,7 +131,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           </p>
         )}
         <input
-          ref={inputs.password}
+          ref={passwordInput}
           id={`${id}-password`}
           name="password"
           type="password"
