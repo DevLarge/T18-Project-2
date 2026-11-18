@@ -1,6 +1,6 @@
 # Kork & Krone
 
-**Last updated:** 17 November 2026
+**Last updated:** 18 November 2026
 **Submission:** 4 (working system, ready for feedback on every aspect)
 **Status:** In progress. See [Status for submission 4](#status-for-submission-4).
 
@@ -24,7 +24,7 @@ Students can search, filter and sort a catalogue of wines. Each wine shows one a
 ## Contents
 
 1. [Status for submission 4](#status-for-submission-4)
-2. [Get started](#get-started)
+2. [Get started](#get-started) (and the [demo user](#demo-user))
 3. [Features](#features)
 4. [Architecture and technology choices](#architecture-and-technology-choices)
 5. [Data](#data)
@@ -59,6 +59,8 @@ yet, depending on when the review is made.
 | «Mine anmeldelser» page | Done | Shows the «Vil prøve» list. Own reviews come with login in the interface |
 | User accounts | Done | Register, log in and log out at `/konto`, with sessions in PostgreSQL and an `httpOnly` cookie |
 | Reviews tied to accounts | Done | Writing a review requires login, and the username is shown as the author. Older anonymous reviews are kept as «Anonym student» |
+| Favourites, top 4, «Vil prøve» and «Har prøvd» per user | Backend done | API and rules in [API](docs/api.md#wine-lists). The interface comes next |
+| Demo user for testing | Done | `demo` / `kork-og-krone`, see [Demo user](#demo-user) |
 | Larger dataset on the VM | Done | Full version: 100 646 wines and 21 013 536 ratings |
 | Continuous integration (CI) | Not yet started | Needs a self-hosted runner |
 
@@ -83,6 +85,7 @@ npm ci --prefix frontend
 cp backend/.env.example backend/.env    # then set your database password
 npm run db:migrate --prefix backend
 npm run db:seed:test --prefix backend
+npm run db:seed:demo --prefix backend   # the demo user below
 ```
 
 Start the backend and the frontend in two terminals:
@@ -95,6 +98,19 @@ cd frontend && npm run dev    # http://localhost:5173/project2/
 The landing page needs the backend for wines and categories. Without it, the page shows an error message with a "Prøv igjen" button.
 
 To deploy on the VM, see the [VM guide](docs/vm.md).
+
+### Demo user
+
+To try the features that need login without registering, log in at `/konto` with:
+
+| Username | Password |
+|---|---|
+| `demo` | `kork-og-krone` |
+
+The user has favourites with a top 4, wines on «Vil prøve» and «Har prøvd», and some reviews. It exists
+on the VM, and locally after `npm run db:seed:demo`, which also resets it if someone has changed it.
+Everyone can see the password, so do not store anything private on this user. Searching and reading
+reviews never require login.
 
 ## Features
 
@@ -110,7 +126,8 @@ This section describes what users can do. "Backend" means the API supports the f
 | Wine detail page | Done (`wine(id)`) | Done | Name, winery, region, grapes, alcohol, body, acidity, vintages and food pairing in Norwegian. Grapes and food link to the search |
 | Student reviews | Done | Done | 0.5–5 stars in half stars and an optional comment, stored in PostgreSQL. Hover the left half of a star for half a star, or use the arrow keys. The page updates at once without a reload. One review per student per wine |
 | Shared average and distribution | Done | Done | Student reviews count in the average together with X-Wines, also when sorting and filtering. The wine page shows how many gave each score |
-| Wishlist ("Vil prøve") | Planned | Done | Saved in the browser and shown on «Mine anmeldelser». Moves to the backend when login is in the interface |
+| Wishlist ("Vil prøve") | Done | Done | Saved in the browser and shown on «Mine anmeldelser». The interface moves to the backend list next |
+| Favourites, top 4 and «Har prøvd» | Done | Planned | Stored per user and public. «Har prøvd» takes a wine off «Vil prøve», and a saved review marks the wine as tried. See [API](docs/api.md#wine-lists) |
 | User accounts | Done | Done | Register, log in and log out at `/konto`. Errors are shown next to the field they are about, in Norwegian. Sessions in PostgreSQL with an `httpOnly` cookie |
 | Reviews with login | Done | Done | Only logged-in users can write, change or delete a review, and only their own. Visitors see the reviews and a link to log in, which brings them back to the wine. `User.reviews` lists a user's reviews for the profile page |
 
@@ -284,7 +301,7 @@ and because the test was run over VPN. These are the "before" numbers. Compressi
 | Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the wishlist page, loading, empty and error states, and axe on each component | 269 in 28 files |
 | Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting, review validation, and passwords, sessions and rate limiting | 92 in 11 files (6 skipped: they need a test database) |
 | End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, and no axe violations (WCAG 2.1 AA) | 50 (24 tests in 2 browser projects, and 2 for mobile only) |
-| API | Vitest with Apollo Server (`executeOperation`) | Login and reviews through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Count again |
+| API | Vitest with Apollo Server (`executeOperation`) | Login, reviews, wine lists, the top 4 and the demo user through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Count again |
 
 Counted on 16 November 2026. The skipped backend tests run the user store against a real database, and need `TEST_DATABASE_URL`.
 
@@ -374,9 +391,10 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 ### Next: towards the final submission
 
 - [x] Login in the interface: forms for register and login, and reviews tied to the account instead of the anonymous ID.
-- [ ] Favourites with a top 4, «Vil prøve» and «Har prøvd» stored per user.
+- [x] Favourites with a top 4, «Vil prøve» and «Har prøvd» stored per user (backend and API).
+- [ ] The lists in the interface: heart, bookmark and «Har prøvd» on the wines.
 - [ ] Profile page with the top 4, the lists and the user's reviews.
-- [ ] Wishlist stored in the backend, so it follows the user between devices.
+- [ ] Wishlist stored in the backend, so it follows the user between devices. The API is ready.
 - [ ] Calmer landing page: less text, a separate «Om» page, and a burger menu on mobile.
 - [ ] CI, an enforced coverage threshold, and eslint-plugin-jsx-a11y.
 - [ ] Measure sustainability and fill in the budget table.
@@ -411,8 +429,8 @@ Remove known issues as they are fixed.
 - [Setup](docs/setup.md): Git, dependencies, `.env` and local start
 - [Database](docs/database.md): PostgreSQL on macOS, Windows and Ubuntu
 - [VM](docs/vm.md): deployment, Apache and running the backend with `nohup`
-- [API](docs/api.md): GraphQL queries, user accounts, reviews, database tests and the X-Wines citation
-- [Manual testing](docs/manual-testing.md): how to test login, reviews and other user data by hand
+- [API](docs/api.md): GraphQL queries, user accounts, reviews, wine lists, the demo user, database tests and the X-Wines citation
+- [Manual testing](docs/manual-testing.md): how to test login, reviews, wine lists and the demo user by hand
 - [Screen reader testing](docs/screen-reader.md): what we found, what we fixed and the VoiceOver script
 - [Workflow](docs/workflow.md): branches, reviews and checks
 - [Tasks](docs/tasks.md): requirements and sketches
