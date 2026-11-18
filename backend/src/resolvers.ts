@@ -1,5 +1,7 @@
 // Resolvers: the functions that fetch data for each field in the schema.
 import { GraphQLError } from 'graphql';
+import { AuthErrorCode, authError } from './auth/errors';
+import { isForeignKeyViolation } from './db-errors';
 import { pool } from './db';
 import type { Context } from './context';
 import { type ReviewRow, type WineRow } from './loaders';
@@ -155,9 +157,12 @@ export const resolvers = {
                 await pool.query(UPDATE_WINE_RATING_STATS, [review.wineId]);
                 return toReview(result.rows[0]);
             } catch (error) {
-                // 23503 = foreign key violation: the wine does not exist.
-                if ((error as { code?: string }).code === '23503') {
+                if (isForeignKeyViolation(error, 'review_wine_id_fkey')) {
                     throw new GraphQLError('Wine not found.', { extensions: { code: 'BAD_USER_INPUT' } });
+                }
+                // The account was deleted after the session was checked, in the same moment.
+                if (isForeignKeyViolation(error, 'review_user_id_fkey')) {
+                    throw authError(AuthErrorCode.UNAUTHENTICATED, 'You must be logged in.');
                 }
                 throw error;
             }
