@@ -24,7 +24,7 @@ Apollo Server and PostgreSQL.
 - [x] Keep pagination consistent with search and filters.
 - [x] Sort the complete result set by rating, name and alcohol percentage.
 - [x] Perform search, filtering, sorting and pagination in the backend/database.
-- [ ] Test with the Full dataset (100 000 wines, 21 million ratings) to show that it scales.
+- [x] Test with the Full dataset (100 000 wines, 21 million ratings) to show that it scales.
 
 ## Reviews and usability
 
