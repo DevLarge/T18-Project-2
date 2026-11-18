@@ -241,32 +241,64 @@ ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
 3. Install the backend dependencies and start it using the `nohup` instructions above.
 4. Check the backend log, API response, and application in the browser.
 
-## Load the Slim dataset
+## Load the Full dataset
 
-The VM uses the Slim version of X-Wines (1 007 wines, 150 000 ratings).
-The files are not in the repository.
+The VM uses the Full version of X-Wines (100 646 wines, 21 013 536 ratings), loaded on 17 November 2026.
+The files are not in the repository. The X-Wines authors share them in a
+[Google Drive folder](https://drive.google.com/drive/folders/1LqguJNV-aKh1PuWMVx5ELA61LPfGfuu_),
+linked from the [X-Wines repository](https://github.com/rogerioxavier/X-Wines). The two files are in
+its `last` folder: `XWines_Full_100K_wines.csv` (36 MB) and `XWines_Full_21M_ratings.csv` (1.1 GB).
 
-1. Download the Slim version from
-   [Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version) and unzip it.
-2. Copy the two CSV files to the VM. Run this on your own computer:
+The database grows to about 2.4 GB. Check that `df -h /` shows at least 4 GB free before you start.
+
+1. Back up the database first. The VM has no backup, and student reviews and user accounts cannot be downloaded again:
 
    ```bash
-   ssh <username>@it2810-18.idi.ntnu.no 'mkdir -p ~/xwines-slim'
-   scp XWines_Slim_1K_wines.csv XWines_Slim_150K_ratings.csv <username>@it2810-18.idi.ntnu.no:~/xwines-slim/
+   sudo -u postgres pg_dump -Fc vinmonopolet > ~/vinmonopolet-$(date +%F).dump
    ```
 
-3. Import them on the VM:
+2. Download the files on the VM into `/tmp`. `/tmp` is kept in memory, so the files do not use disk space,
+   and it is emptied when the VM restarts:
+
+   ```bash
+   mkdir -p /tmp/xwines-full && cd /tmp/xwines-full
+   curl -fL -o XWines_Full_100K_wines.csv 'https://drive.usercontent.google.com/download?id=1uEEipmKNxdiKUAhjH-K14JOSQ2BLRFss&export=download&confirm=t'
+   curl -fL -o XWines_Full_21M_ratings.csv 'https://drive.usercontent.google.com/download?id=15mwSBmGv-FY3-gJzL0wd1grav6CpYw8j&export=download&confirm=t'
+   wc -l XWines_Full_21M_ratings.csv
+   ```
+
+   The ratings file has 21 013 537 lines, including the header.
+
+3. Import them with `nohup`, so the import continues if SSH disconnects. It takes about 8 minutes:
 
    ```bash
    cd ~/ntnuhome/T18-Project-2/backend
-   npx tsx src/scripts/seed-xwines.ts ~/xwines-slim/XWines_Slim_1K_wines.csv ~/xwines-slim/XWines_Slim_150K_ratings.csv
+   mkdir -p logs
+   nohup npx tsx src/scripts/seed-xwines.ts /tmp/xwines-full/XWines_Full_100K_wines.csv /tmp/xwines-full/XWines_Full_21M_ratings.csv >> logs/seed-full.log 2>&1 < /dev/null &
+   tail -f logs/seed-full.log
    ```
 
-The same script loads the Full version (100 646 wines, 21 million ratings), but that needs about
-2.4 GB of database and more disk than the VM has to spare, so we only use Full locally.
+   The log reports progress every 500 000 ratings and ends with `Updated average ratings`.
+   Until then, the site shows old or missing averages.
 
-The import is safe to run more than once. The Test wines are part of Slim, so they are updated, not duplicated.
-The backend does not need a restart.
+4. Update the query statistics, then delete the files:
+
+   ```bash
+   psql -h localhost -U vinmonopolet_app -d vinmonopolet -c 'VACUUM (ANALYZE) wine' -c 'VACUUM (ANALYZE) community_rating'
+   rm -rf /tmp/xwines-full
+   ```
+
+The import is safe to run more than once. Existing wines are updated and existing ratings are skipped.
+Student reviews and user accounts are not touched. The backend does not need a restart.
+
+To load the Slim version instead, use the same script with the Slim files from
+[Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version). Slim does not remove
+Full wines that are already in the database. To go back to Slim, restore a backup taken before the
+Full import. Reviews and accounts created after the backup are lost:
+
+```bash
+sudo -u postgres pg_restore --clean --if-exists -d vinmonopolet ~/vinmonopolet-<date>.dump
+```
 
 ## Command reference
 

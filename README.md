@@ -59,7 +59,7 @@ yet, depending on when the review is made.
 | «Mine anmeldelser» page | Done | Shows the «Vil prøve» list. Own reviews come with login in the interface |
 | User accounts | Done | Register, log in and log out at `/konto`, with sessions in PostgreSQL and an `httpOnly` cookie |
 | Reviews tied to accounts | Done | Writing a review requires login, and the username is shown as the author. Older anonymous reviews are kept as «Anonym student» |
-| Larger dataset on the VM | Done | Slim version: 1 007 wines and 150 000 ratings |
+| Larger dataset on the VM | Done | Full version: 100 646 wines and 21 013 536 ratings |
 | Continuous integration (CI) | Not yet started | Needs a self-hosted runner |
 
 ### What we want feedback on
@@ -161,43 +161,46 @@ We use the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset. It is re
 | Version | Wines | Ratings | Used for |
 |---|---|---|---|
 | Test | 100 | 1 000 | Local development and automated tests |
-| Slim | 1 007 | 150 000 | The VM |
-| Full | 100 646 | 21 013 536 | Load test locally, see the numbers below |
+| Slim | 1 007 | 150 000 | The VM until 17 November 2026 |
+| Full | 100 646 | 21 013 536 | The VM, and the load test below |
 
-Local development uses the Test version. The VM uses the Slim version, because it gives
-enough wines to make search, filters and pagination meaningful, and it imports in a few seconds.
-The Slim files are not in the repository. Download them from
-[Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version) and see the
-[VM guide](docs/vm.md) for how to load them.
+Local development uses the Test version. The VM uses the Full version, so anyone testing the site
+can see that search, filters and pagination stay fast with 100 000 wines and 21 million ratings.
+The Full files are not in the repository. The [VM guide](docs/vm.md) explains where to download
+them and how to load them.
 
 ### Load test with the Full dataset
 
-We loaded the Full version locally to show that the solution scales. Search, filtering, sorting and
-pagination run in PostgreSQL with indexes (a trigram index for text search and B-tree and GIN indexes
-for sorting and filters), and the average and count are stored on the wine, so no query ever counts
-21 million rows. The frontend never loads more than one page of results.
+We loaded the Full version locally and on the VM to show that the solution scales. Search, filtering,
+sorting and pagination run in PostgreSQL with indexes (a trigram index for text search and B-tree and
+GIN indexes for sorting and filters), and the average and count are stored on the wine, so no query
+ever counts 21 million rows. The frontend never loads more than one page of results.
 
-Measured on 16 November 2026, on a MacBook Air M4 with PostgreSQL 17:
+Measured locally on 16 November 2026, on a MacBook Air M4 with PostgreSQL 17, and on the VM on
+17 November 2026, on one core of an AMD EPYC 7742 with PostgreSQL 18:
 
-| Step | Rows | Time |
+| Step | Rows | Local | VM |
+|---|---|---|---|
+| Import of wines | 100 646 | 4.8 s | 14.1 s |
+| Import of ratings | 21 013 536 | 228.8 s | 443.0 s |
+| Recalculating every average | 100 646 wines | 15.3 s | 13.4 s |
+
+| Request | Local | VM |
 |---|---|---|
-| Import of wines | 100 646 | 4.8 s |
-| Import of ratings | 21 013 536 | 228.8 s |
-| Recalculating every average | 100 646 wines | 15.3 s |
+| First page, sorted by rating | 55 ms | 12 ms |
+| Search for "pinot noir" | 49 ms | 32 ms |
+| Red wine from Italy, rating 4+, sorted by name | 23 ms | 15 ms |
+| Counts for every filter group | 57 ms | 344 ms |
 
-| Request | Time |
-|---|---|
-| First page, sorted by rating | 55 ms |
-| Search for "pinot noir" | 49 ms |
-| Red wine from Italy, rating 4+, sorted by name | 23 ms |
-| Counts for every filter group | 57 ms |
+On the VM, each request was sent with `curl` through Apache, and the table shows the median of three
+runs after one warm-up. The filter counts go through every wine that matches, and the VM has only one
+CPU core, so that request is the slowest there.
 
 The database is 2.4 GB in total: 2.2 GB of ratings and 156 MB of wines.
+After the import, the VM has 2.7 GB of disk left.
 
 The ratings file is 1 GB, which is larger as one string than Node allows, so the import reads it line
 by line and writes it in batches of 5 000. That keeps the memory use flat, whichever version is loaded.
-
-The VM uses the Slim version, because the Full dataset needs more disk than the VM has to spare.
 
 This is subject to change as needed.
 
