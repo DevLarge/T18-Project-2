@@ -37,8 +37,8 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   const [formError, setFormError] = useState('');
   const [working, setWorking] = useState(false);
   const id = useId();
-  // Separate refs, not an object of refs: React's lint rules treat `ref={inputs.password}` in
-  // the JSX as reading a ref during render.
+  // Two plain refs, passed straight to `ref`. Keeping them in an object and reading
+  // `inputs.password` while rendering breaks the react-hooks/refs rule (React Compiler).
   const usernameInput = useRef<HTMLInputElement>(null);
   const passwordInput = useRef<HTMLInputElement>(null);
   const isRegister = mode === 'register';
@@ -46,9 +46,9 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   /** Shows the messages and moves focus to the first field that has one. */
   function showFieldErrors(errors: FieldErrors) {
     setFieldErrors(errors);
-    const inputs = { username: usernameInput, password: passwordInput };
     const first = FIELDS.find((field) => errors[field]);
-    if (first) inputs[first].current?.focus();
+    if (first === 'username') usernameInput.current?.focus();
+    else if (first === 'password') passwordInput.current?.focus();
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
