@@ -210,6 +210,26 @@ describe('Aktive filtre', () => {
     );
   });
 
+  it('flytter fokus til neste filter når et filter fjernes', async () => {
+    const { user } = renderPage(
+      [searchMock(() => 3).mock, filterOptionsMock().mock],
+      '/sok?q=pinot&type=rodvin&land=IT',
+    );
+    await user.click(await screen.findByRole('link', { name: 'Fjern filteret Rødvin' }));
+    await waitFor(() => expect(location()).toHaveTextContent('/sok?q=pinot&land=IT'));
+    expect(screen.getByRole('link', { name: 'Fjern filteret Italia' })).toHaveFocus();
+  });
+
+  it('flytter fokus til h1 når det siste filteret fjernes', async () => {
+    const { user } = renderPage(
+      [searchMock(() => 3).mock, filterOptionsMock().mock],
+      '/sok?q=pinot&type=rodvin&land=IT',
+    );
+    await user.click(await screen.findByRole('link', { name: 'Nullstill filtre' }));
+    await waitFor(() => expect(location()).toHaveTextContent('/sok?q=pinot'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Utforsk viner' })).toHaveFocus();
+  });
+
   it('vises ikke uten filtre', async () => {
     renderPage([searchMock(() => 3).mock, filterOptionsMock().mock], '/sok?q=pinot');
     await screen.findByRole('list', { name: 'Søkeresultater' });

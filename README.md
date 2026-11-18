@@ -1,6 +1,6 @@
 # Kork & Krone
 
-**Last updated:** 16 November 2026
+**Last updated:** 17 November 2026
 **Submission:** 4 (working system, ready for feedback on every aspect)
 **Status:** In progress. See [Status for submission 4](#status-for-submission-4).
 
@@ -230,10 +230,11 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 - Playwright with axe-core against WCAG 2.1 A and AA, on desktop and mobile.
 - An automated test for reflow at 320 px.
 - Manual testing with only the keyboard.
+- Screen reader flows: Playwright steps through the flows and checks where focus goes and what the live regions say, for example after removing a filter, a failed login or saving a review. See [screen reader testing](docs/screen-reader.md) for what we found and fixed, and the script for testing by hand with VoiceOver.
 
 ### Some known gaps
 
-- We have not tested with a screen reader yet.
+- VoiceOver has been run automated (11 of 15 steps passed, see the [VoiceOver report](docs/voiceover-report.md)), but not yet by hand. Empty required fields are read as «invalid data» before the user has done anything. See [screen reader testing](docs/screen-reader.md).
 - eslint-plugin-jsx-a11y is not set up yet.
 
 ## Sustainability
@@ -411,5 +412,6 @@ Remove known issues as they are fixed.
 - [VM](docs/vm.md): deployment, Apache and running the backend with `nohup`
 - [API](docs/api.md): GraphQL queries, user accounts, reviews, database tests and the X-Wines citation
 - [Manual testing](docs/manual-testing.md): how to test login, reviews and other user data by hand
+- [Screen reader testing](docs/screen-reader.md): what we found, what we fixed and the VoiceOver script
 - [Workflow](docs/workflow.md): branches, reviews and checks
 - [Tasks](docs/tasks.md): requirements and sketches

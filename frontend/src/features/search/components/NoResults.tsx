@@ -39,7 +39,7 @@ export function NoResults({ state }: { state: SearchState }) {
           kortere ord.
         </p>
         <p>Eller start med et av disse:</p>
-        <ul aria-label="Forslag" className={styles.suggestions}>
+        <ul role="list" aria-label="Forslag" className={styles.suggestions}>
           {SUGGESTIONS.map(({ label, search }) => (
             <li key={label}>
               <ChipLink to={buildSearchUrl(search)}>{label}</ChipLink>

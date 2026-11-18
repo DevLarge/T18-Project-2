@@ -22,7 +22,7 @@ export function HowItWorks() {
       <h2 id="how-title" className={styles.title}>
         Slik fungerer Kork &amp; Krone
       </h2>
-      <ol className={styles.steps}>
+      <ol role="list" className={styles.steps}>
         {STEPS.map((step, i) => (
           <li key={step.title} className={styles.step}>
             <span className={styles.number} aria-hidden="true">

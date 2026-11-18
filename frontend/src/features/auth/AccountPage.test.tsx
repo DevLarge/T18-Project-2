@@ -83,6 +83,22 @@ describe('AccountPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Feil brukernavn eller passord.'),
     );
+    // The button is never disabled, so the user is still in the form and can try again.
+    expect(screen.getByRole('button', { name: 'Logg inn' })).toHaveFocus();
+  });
+
+  it('moves focus to the new heading when switching to «Lag bruker»', async () => {
+    const { user } = renderPage([me(null)]);
+
+    await user.click(await screen.findByRole('button', { name: 'Lag bruker' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Lag bruker' })).toHaveFocus();
+    expect(document.title).toBe('Lag bruker – Kork & Krone');
+    // The rules are read together with the fields, not only seen under them.
+    expect(screen.getByLabelText('Brukernavn')).toHaveAccessibleDescription(
+      '3–30 tegn: bokstavene a–z, tall og understrek. Store bokstaver blir små.',
+    );
+    expect(screen.getByLabelText('Passord')).toHaveAccessibleDescription('Minst 8 tegn.');
   });
 
   it('explains which rule the username broke', async () => {

@@ -83,7 +83,7 @@ function FilterGroup({ group, onToggle }: { group: Group; onToggle: (value: stri
   return (
     <fieldset className={styles.group}>
       <legend className={styles.legend}>{legend}</legend>
-      <ul className={styles.options}>
+      <ul role="list" className={styles.options}>
         {visible.map((option) => (
           <li key={option.value}>
             <label className={styles.option}>
