@@ -19,8 +19,8 @@ import { UPDATE_WINE_RATING_STATS } from './rating-stats';
 // The most reviews one query can ask for.
 const MAX_REVIEWS = 50;
 
-// Converts database names (snake_case) to GraphQL names (camelCase).
-function toWine(row: WineRow) {
+// Converts database names (snake_case) to GraphQL names (camelCase). Also used by the lists.
+export function toWine(row: WineRow) {
     return {
         id: String(row.id),
         name: row.name,
