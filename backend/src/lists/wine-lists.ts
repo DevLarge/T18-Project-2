@@ -45,6 +45,64 @@ export async function setWineInList(
     }
 }
 
+/** How many wines the top list among the favourites can hold. Same limit as the CHECK on top_position. */
+export const MAX_TOP_FAVOURITES = 4;
+
+/** Why setTopFavourites refused the new order. The resolver turns it into BAD_USER_INPUT. */
+export class TopFavouritesError extends Error {}
+
+/**
+ * Replaces the user's top list with `wineIds`, in that order (position 1 first). An empty list
+ * clears it. Rules: at most four wines, no wine twice, and all of them on the user's favourites.
+ * Taking a wine off the favourites deletes its row, and with it its place in the top list.
+ */
+export async function setTopFavourites(
+    client: PoolClient,
+    { userId, wineIds }: { userId: number; wineIds: number[] },
+): Promise<void> {
+    if (wineIds.length > MAX_TOP_FAVOURITES) {
+        throw new TopFavouritesError(`The top list can hold at most ${MAX_TOP_FAVOURITES} wines.`);
+    }
+    if (new Set(wineIds).size !== wineIds.length) {
+        throw new TopFavouritesError('A wine can only be in the top list once.');
+    }
+
+    // One change of the top list at a time per user. Without the lock, two changes at the same
+    // time could both pass the first UPDATE and then collide on the index user_wine_top.
+    // NO KEY UPDATE does not block the foreign key checks when the user adds wines or reviews.
+    await client.query('SELECT 1 FROM app_user WHERE id = $1 FOR NO KEY UPDATE', [userId]);
+
+    // Clear first, so the new positions never collide with the old ones on the unique index.
+    await client.query(
+        'UPDATE user_wine SET top_position = NULL WHERE user_id = $1 AND top_position IS NOT NULL',
+        [userId],
+    );
+    const placed = await client.query(
+        `UPDATE user_wine SET top_position = top.position
+        FROM unnest($2::integer[]) WITH ORDINALITY AS top(wine_id, position)
+        WHERE user_wine.user_id = $1 AND user_wine.list = 'FAVOURITE' AND user_wine.wine_id = top.wine_id`,
+        [userId, wineIds],
+    );
+    // A wine that is not a favourite (or does not exist) matched no row. Throwing rolls back the
+    // transaction, so the old top list is kept.
+    if (placed.rowCount !== wineIds.length) {
+        throw new TopFavouritesError('Only favourites can be in the top list.');
+    }
+}
+
+/** The user's top list, position 1 first. Positions can have gaps after a favourite is removed. */
+export async function findTopFavourites(userId: number) {
+    const { rows } = await pool.query<WineRow>(
+        `SELECT wine.*
+        FROM user_wine
+        JOIN wine ON wine.id = user_wine.wine_id
+        WHERE user_wine.user_id = $1 AND user_wine.top_position IS NOT NULL
+        ORDER BY user_wine.top_position`,
+        [userId],
+    );
+    return rows;
+}
+
 /** A row of the wine table, plus the id of its row in the list (for the cursor). */
 export interface ListedWineRow extends WineRow {
     entry_id: number;

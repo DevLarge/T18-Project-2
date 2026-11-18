@@ -12,6 +12,9 @@ export const listTypeDefs = `#graphql
     extend type User {
     "The wines on one of the user's lists, newest first. Use pageInfo.endCursor as 'after' to load more."
     wines(list: WineList!, first: Int = 24, after: String): WineConnection!
+
+    "Up to four of the user's favourites, in the order the user chose."
+    topFavourites: [Wine!]!
     }
 
     extend type Wine {
@@ -26,5 +29,13 @@ export const listTypeDefs = `#graphql
     updated in the cache. Requires login (UNAUTHENTICATED). An unknown wine gives BAD_USER_INPUT.
     """
     setWineInList(wineId: ID!, list: WineList!, inList: Boolean!): Wine!
+
+    """
+    Replaces the top list among the favourites with these wines, in this order. An empty list
+    clears it. At most four wines, each once, and all on the user's favourites; otherwise
+    BAD_USER_INPUT, and the old top list is kept. Returns the user, so topFavourites can be
+    updated in the cache. Requires login (UNAUTHENTICATED).
+    """
+    setTopFavourites(wineIds: [ID!]!): User!
     }
 `;
