@@ -45,13 +45,17 @@ export function encodeCursor(offset: number): string {
     return Buffer.from(`offset:${offset}`).toString('base64');
 }
 
+/** No catalogue is this large. Larger offsets would only make the database fail. */
+const MAX_OFFSET = 1_000_000_000;
+
 export function decodeCursor(cursor: string | null | undefined): number {
     if (!cursor) return 0;
-    const match = /^offset:(\d+)$/.exec(Buffer.from(cursor, 'base64').toString('utf8'));
-    if (!match) {
-    throw new GraphQLError('Invalid cursor.', { extensions: { code: 'BAD_USER_INPUT' } });
+    const match = /^offset:(\d{1,10})$/.exec(Buffer.from(cursor, 'base64').toString('utf8'));
+    const offset = match ? Number(match[1]) : NaN;
+    if (!Number.isInteger(offset) || offset > MAX_OFFSET) {
+        throw new GraphQLError('Invalid cursor.', { extensions: { code: 'BAD_USER_INPUT' } });
     }
-    return Number(match[1]);
+    return offset;
 }
 
 /** Escapes % and _ so the user's text is matched literally by ILIKE. */

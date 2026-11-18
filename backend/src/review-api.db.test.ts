@@ -199,6 +199,22 @@ describe.skipIf(!url)('reviews API (PostgreSQL)', () => {
             expect(second.pageInfo.hasNextPage).toBe(false);
         });
 
+        it('neither skips nor repeats a review that is edited while paging', async () => {
+            const siv = await createBrowser('siv');
+            await siv.request(SAVE, save(4));
+            await siv.request(SAVE, { input: { wineId: otherWineId, rating: 2 } });
+
+            const first = pageOf(await siv.request(MY_REVIEWS, { first: 1 }));
+            expect(first.edges.map((edge) => edge.node.wine.id)).toEqual([otherWineId]);
+
+            // The older review is edited before the next page. Sorted by updated_at, it would jump
+            // to the top and never show up on the next page.
+            await siv.request(SAVE, save(5));
+
+            const second = pageOf(await siv.request(MY_REVIEWS, { first: 1, after: first.pageInfo.endCursor }));
+            expect(second.edges.map((edge) => edge.node)).toEqual([{ rating: 5, wine: { id: wineId } }]);
+        });
+
         it('rejects a cursor that was not made by the API', async () => {
             const ina = await createBrowser('ina');
             expect(codeOf(await ina.request(MY_REVIEWS, { after: 'not-a-cursor' }))).toBe('BAD_USER_INPUT');
