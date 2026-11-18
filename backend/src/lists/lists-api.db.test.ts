@@ -18,6 +18,11 @@ const LIST = `query List($list: WineList!, $first: Int, $after: String) {
     } }
 }`;
 
+const SAVE_REVIEW = `mutation Save($input: ReviewInput!) {
+    saveReview(input: $input) { id wine { id myLists } }
+}`;
+const DELETE_REVIEW = `mutation Delete($wineId: ID!) { deleteReview(wineId: $wineId) }`;
+
 const SET_TOP = `mutation SetTop($wineIds: [ID!]!) { setTopFavourites(wineIds: $wineIds) { id topFavourites { id } } }`;
 const TOP = `query Top { me { topFavourites { id } } }`;
 
@@ -250,6 +255,47 @@ describe.skipIf(!url)('wine lists API (PostgreSQL)', () => {
                 code: '23514',
                 constraint: 'user_wine_top_only_favourites',
             });
+        });
+    });
+
+    describe('a saved review', () => {
+        const review = (wineId: string, rating = 4) => ({ input: { wineId, rating, comment: 'Smakte godt' } });
+
+        it('puts the wine on «Har prøvd» and takes it off «Vil prøve»', async () => {
+            const [wine] = await api.createWines(1);
+            const rut = await api.createBrowser('rut');
+            await rut.request(SET, set(wine, 'WANT_TO_TRY'));
+            await rut.request(SET, set(wine, 'FAVOURITE'));
+
+            const result = await rut.request(SAVE_REVIEW, review(wine));
+
+            expect(result.errors).toBeUndefined();
+            const saved = result.data?.saveReview as { wine: { myLists: string[] } };
+            expect(saved.wine.myLists).toEqual(['FAVOURITE', 'TRIED']);
+            expect(pageOf(await rut.request(LIST, { list: 'WANT_TO_TRY' })).totalCount).toBe(0);
+        });
+
+        it('keeps the wine once on «Har prøvd» when the review is edited, and there when it is deleted', async () => {
+            const [wine] = await api.createWines(1);
+            const bo = await api.createBrowser('bo');
+            await bo.request(SAVE_REVIEW, review(wine, 3));
+            await bo.request(SAVE_REVIEW, review(wine, 4.5));
+            expect(pageOf(await bo.request(LIST, { list: 'TRIED' })).totalCount).toBe(1);
+
+            expect((await bo.request(DELETE_REVIEW, { wineId: wine })).data).toEqual({ deleteReview: true });
+            expect(listsOf(await bo.request(MY_LISTS, { id: wine })).myLists).toEqual(['TRIED']);
+        });
+
+        it('changes no list when the review is refused', async () => {
+            const [wine] = await api.createWines(1);
+            const vera = await api.createBrowser('vera');
+            await vera.request(SET, set(wine, 'WANT_TO_TRY'));
+
+            expect(codeOf(await vera.request(SAVE_REVIEW, review(wine, 7)))).toBe('BAD_USER_INPUT');
+            expect(codeOf(await vera.request(SAVE_REVIEW, review('1999999999')))).toBe('BAD_USER_INPUT');
+
+            expect(listsOf(await vera.request(MY_LISTS, { id: wine })).myLists).toEqual(['WANT_TO_TRY']);
+            expect(pageOf(await vera.request(LIST, { list: 'TRIED' })).totalCount).toBe(0);
         });
     });
 });

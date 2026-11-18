@@ -3,8 +3,9 @@ import { GraphQLError } from 'graphql';
 import { AuthErrorCode, authError } from './auth/errors';
 import { decodeIdCursor, encodeIdCursor, toConnection } from './connection';
 import { isForeignKeyViolation } from './db-errors';
-import { pool } from './db';
+import { pool, withTransaction } from './db';
 import type { Context } from './context';
+import { setWineInList } from './lists/wine-lists';
 import { type ReviewRow, type WineRow } from './loaders';
 import { validateReviewInput, validateWineId, type ReviewInput } from './review-input';
 import {
@@ -122,34 +123,50 @@ export const resolvers = {
 
     // The author is always the logged-in user from the session, never an argument.
     Mutation: {
-        async saveReview(_parent: unknown, args: { input: ReviewInput }, { auth }: Context) {
+        async saveReview(_parent: unknown, args: { input: ReviewInput }, { auth, loaders }: Context) {
             const user = await auth.requireUser();
             const review = validateReviewInput(args.input);
             try {
-                // Adds the review, or updates the user's earlier review of the same wine.
-                const result = await pool.query<ReviewRow>(
-                    `INSERT INTO review (wine_id, user_id, rating, comment)
-                    VALUES ($1, $2, $3, $4)
-                    ON CONFLICT (wine_id, user_id)
-                    DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = now()
-                    RETURNING *`,
-                    [review.wineId, user.id, review.rating, review.comment],
-                );
-                // The new review counts in the wine's average right away.
-                await pool.query(UPDATE_WINE_RATING_STATS, [review.wineId]);
-                return toReview(result.rows[0]);
+                // All or nothing: the review, the wine on «Har prøvd», and the wine's average.
+                const row = await withTransaction(async (client) => {
+                    // Adds the review, or updates the user's earlier review of the same wine.
+                    const result = await client.query<ReviewRow>(
+                        `INSERT INTO review (wine_id, user_id, rating, comment)
+                        VALUES ($1, $2, $3, $4)
+                        ON CONFLICT (wine_id, user_id)
+                        DO UPDATE SET rating = EXCLUDED.rating, comment = EXCLUDED.comment, updated_at = now()
+                        RETURNING *`,
+                        [review.wineId, user.id, review.rating, review.comment],
+                    );
+                    // Rule: a reviewed wine has been tried. This also takes it off «Vil prøve».
+                    await setWineInList(client, {
+                        userId: user.id,
+                        wineId: review.wineId,
+                        list: 'TRIED',
+                        inList: true,
+                    });
+                    // The new review counts in the wine's average right away.
+                    await client.query(UPDATE_WINE_RATING_STATS, [review.wineId]);
+                    return result.rows[0];
+                });
+                loaders.myLists(user.id).clear(review.wineId);
+                return toReview(row);
             } catch (error) {
                 if (isForeignKeyViolation(error, 'review_wine_id_fkey')) {
                     throw new GraphQLError('Wine not found.', { extensions: { code: 'BAD_USER_INPUT' } });
                 }
                 // The account was deleted after the session was checked, in the same moment.
-                if (isForeignKeyViolation(error, 'review_user_id_fkey')) {
+                if (
+                    isForeignKeyViolation(error, 'review_user_id_fkey') ||
+                    isForeignKeyViolation(error, 'user_wine_user_id_fkey')
+                ) {
                     throw authError(AuthErrorCode.UNAUTHENTICATED, 'You must be logged in.');
                 }
                 throw error;
             }
         },
 
+        // The wine stays on «Har prøvd»: the user has still tried it.
         async deleteReview(_parent: unknown, args: { wineId: string }, { auth }: Context) {
             const user = await auth.requireUser();
             const wineId = validateWineId(args.wineId);
