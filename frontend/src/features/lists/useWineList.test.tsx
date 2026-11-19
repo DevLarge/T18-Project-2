@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { gql } from '@apollo/client';
@@ -68,7 +68,7 @@ const wineWith = (myLists: WineListName[]) => ({
 /** The wine is in the cache with `myLists`, as after a search or the wine page. */
 function renderButtons(
   mocks: MockLink.MockedResponse[],
-  { loggedIn = true, lists = [] as WineListName[] } = {},
+  { loggedIn = true, lists = [] as WineListName[], extraTried = false } = {},
 ) {
   const cache = createApolloCache();
   cache.writeFragment({
@@ -88,6 +88,8 @@ function renderButtons(
                   <ListButton list="FAVOURITE" />
                   <ListButton list="WANT_TO_TRY" />
                   <ListButton list="TRIED" />
+                  {/* A second button for the same list, like a card and the wine page. */}
+                  {extraTried && <ListButton list="TRIED" />}
                   <Ready />
                 </>
               }
@@ -124,6 +126,40 @@ describe('useWineList', () => {
     await user.click(button('WANT_TO_TRY'));
 
     expect(button('WANT_TO_TRY')).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('sends one change at a time, also from two buttons for the same wine and list', async () => {
+    const answered = vi.fn();
+    const { user } = renderButtons(
+      [
+        {
+          request: {
+            query: SET_WINE_IN_LIST_MUTATION,
+            variables: { wineId: WINE_ID, list: 'TRIED', inList: true },
+          },
+          result: () => {
+            answered();
+            return wineWith(['TRIED']);
+          },
+          delay: 50,
+          // A second request would be answered too, so it would be seen.
+          maxUsageCount: 2,
+        },
+      ],
+      { extraTried: true },
+    );
+    await ready();
+
+    const [first, second] = screen.getAllByRole('button', { name: 'TRIED' });
+    await user.click(first);
+    await user.click(second);
+
+    await waitFor(() => expect(answered).toHaveBeenCalled());
+    // The second click would have taken the wine off again. It was ignored, not sent and refused.
+    expect(answered).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(first).toHaveAttribute('aria-pressed', 'true');
+    expect(second).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('takes the wine off «Vil prøve» at once when it is marked as tried', async () => {

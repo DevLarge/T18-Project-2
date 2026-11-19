@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import { useFragment, useMutation } from '@apollo/client/react';
+import { useState } from 'react';
+import type { ApolloClient } from '@apollo/client';
+import { useApolloClient, useFragment, useMutation } from '@apollo/client/react';
 import { useLocation, useNavigate } from 'react-router';
 import { classifyError, ERROR_DETAILS } from '../../lib/errors';
 import { listsAfterChange, type WineListName } from '../../lib/wineLists';
@@ -23,6 +24,24 @@ export interface WineListState {
 }
 
 /**
+ * The changes on their way, as `${wineId}:${list}`, per Apollo client (the app has one; each test
+ * has its own). One change at a time per wine and list: a second click while the first is on its
+ * way is ignored, also when it comes from another button for the same wine (a heart on a card and
+ * «Favoritt» on the wine page). So two requests can never arrive in the wrong order and leave the
+ * list the wrong way round.
+ */
+const pendingByClient = new WeakMap<ApolloClient, Set<string>>();
+
+function pendingFor(client: ApolloClient): Set<string> {
+  let pending = pendingByClient.get(client);
+  if (!pending) {
+    pending = new Set();
+    pendingByClient.set(client, pending);
+  }
+  return pending;
+}
+
+/**
  * Whether a wine is on one of the user's lists, and a function to change it.
  *
  * The button changes at once: the answer is written to the cache before the API has replied
@@ -32,12 +51,10 @@ export interface WineListState {
  */
 export function useWineList(wineId: string, list: WineListName): WineListState {
   const { user, loading: checkingLogin } = useAuth();
+  const client = useApolloClient();
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState<string | null>(null);
-  // One change at a time: a second click while the first is on its way is ignored, so two
-  // requests can never arrive in the wrong order and leave the list the wrong way round.
-  const pending = useRef(false);
   const [setWineInList] = useMutation<SetWineInListData, SetWineInListVariables>(
     SET_WINE_IN_LIST_MUTATION,
   );
@@ -52,14 +69,17 @@ export function useWineList(wineId: string, list: WineListName): WineListState {
 
   async function change() {
     // Until we know who is logged in, a click could go either way.
-    if (checkingLogin || pending.current) return;
+    if (checkingLogin) return;
     if (!user) {
       await navigate('/konto', { state: { from: location.pathname + location.search } });
       return;
     }
+    const pending = pendingFor(client);
+    const key = `${wineId}:${list}`;
+    if (pending.has(key)) return;
 
     const inList = !isSaved;
-    pending.current = true;
+    pending.add(key);
     setError(null);
     try {
       await setWineInList({
@@ -80,7 +100,7 @@ export function useWineList(wineId: string, list: WineListName): WineListState {
     } catch (failure) {
       setError(`Vi fikk ikke lagret endringen. ${ERROR_DETAILS[classifyError(failure)]}`);
     } finally {
-      pending.current = false;
+      pending.delete(key);
     }
   }
 

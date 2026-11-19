@@ -1,6 +1,7 @@
 // The wine lists and their rules, and the SQL that changes and reads them.
 // The database checks what it can (see the user_wine migration); the rules that span two
-// lists are here, and run in one transaction.
+// lists are here, and run in one transaction. The frontend repeats them in
+// frontend/src/lib/wineLists.ts, so a button can change before the answer: change both together.
 import type { PoolClient } from 'pg';
 import { decodeIdCursor } from '../connection';
 import { pool } from '../db';
