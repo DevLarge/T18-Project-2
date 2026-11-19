@@ -11,6 +11,9 @@ import { meMock, TEST_USER } from '../../test/authMocks';
 import { AuthReady } from '../../test/AuthReady';
 import { AuthProvider } from '../auth/AuthProvider';
 import { SET_WINE_IN_LIST_MUTATION } from '../lists/api/listQueries';
+import { MY_WINE_LIST_QUERY } from '../lists/api/myWineListQuery';
+import { LIST_PAGE_SIZE } from '../lists/api/useMyWineList';
+import { SET_TOP_FAVOURITES_MUTATION } from './api/topFavouritesMutation';
 import { MY_PROFILE_QUERY, PREVIEW_SIZE } from './api/myProfileQuery';
 import MyPage from './MyPage';
 
@@ -193,8 +196,46 @@ describe('MyPage («Min side»)', () => {
     renderPage([profile({ favourites: ['1'] })]);
     await loaded();
     expect(
-      within(section('Topp 4')).getByText('Du har ikke valgt topp 4 ennå.'),
+      within(section('Topp 4')).getByText(/Du har ikke valgt topp 4 ennå/),
     ).toBeInTheDocument();
+  });
+
+  it('shows the new top 4 at once after «Endre topp 4» is saved', async () => {
+    const { user } = renderPage([
+      profile({ favourites: ['1', '2'] }),
+      {
+        request: {
+          query: MY_WINE_LIST_QUERY,
+          variables: { list: 'FAVOURITE', first: LIST_PAGE_SIZE },
+        },
+        result: {
+          data: {
+            me: { ...TEST_USER, wines: preview('FAVOURITE', ['1', '2']) },
+          },
+        },
+      },
+      {
+        request: { query: SET_TOP_FAVOURITES_MUTATION, variables: { wineIds: ['2'] } },
+        result: {
+          data: {
+            setTopFavourites: {
+              __typename: 'User',
+              id: TEST_USER.id,
+              topFavourites: [apiWine('2', ['FAVOURITE'])],
+            },
+          },
+        },
+      },
+    ]);
+    await loaded();
+
+    await user.click(screen.getByRole('button', { name: 'Endre topp 4' }));
+    await user.click(await screen.findByRole('button', { name: 'Legg til: Vin 2' }));
+    await user.click(screen.getByRole('button', { name: 'Lagre topp 4' }));
+
+    // The answer updates the user in the cache, and «Min side» reads the top 4 from there.
+    const top = await within(section('Topp 4')).findByRole('list', { name: 'Topp 4 favoritter' });
+    expect(wineNames(top)).toEqual(['Vin 2']);
   });
 
   it('takes a wine off a list at once, says so, and moves focus to the list heading', async () => {
