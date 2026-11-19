@@ -126,7 +126,7 @@ describe('TopFavourites – «Endre topp 4»', () => {
     expect(screen.getByRole('heading', { level: 3, name: 'Endre topp 4' })).toHaveFocus();
     expect(chosen()).toEqual(['Vin 2', 'Vin 1']);
     const choices = screen.getByRole('list', { name: 'Favorittene dine' });
-    expect(within(choices).getByRole('button', { name: 'Legg til: Vin 3' })).toBeInTheDocument();
+    expect(within(choices).getByRole('button', { name: 'Legg til Vin 3' })).toBeInTheDocument();
     expect(within(choices).queryByText('Vin 1')).not.toBeInTheDocument();
   });
 
@@ -134,20 +134,20 @@ describe('TopFavourites – «Endre topp 4»', () => {
     const { user } = renderTop(['1', '2', '3'], ['1', '2', '3']);
     await openEditor(user);
 
-    const down = screen.getByRole('button', { name: 'Flytt ned: Vin 1' });
+    const down = screen.getByRole('button', { name: 'Flytt ned Vin 1' });
     down.focus();
     await user.keyboard('{Enter}');
 
     expect(chosen()).toEqual(['Vin 2', 'Vin 1', 'Vin 3']);
     expect(announced()).toContain('Vin 1 er flyttet til plass 2.');
-    expect(screen.getByRole('button', { name: 'Flytt ned: Vin 1' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Flytt ned Vin 1' })).toHaveFocus();
   });
 
   it('cannot move the first wine up, but keeps the button where focus can reach it', async () => {
     const { user } = renderTop(['1', '2'], ['1', '2']);
     await openEditor(user);
 
-    const up = screen.getByRole('button', { name: 'Flytt opp: Vin 1' });
+    const up = screen.getByRole('button', { name: 'Flytt opp Vin 1' });
     expect(up).toHaveAttribute('aria-disabled', 'true');
     await user.click(up);
     expect(chosen()).toEqual(['Vin 1', 'Vin 2']);
@@ -157,18 +157,18 @@ describe('TopFavourites – «Endre topp 4»', () => {
     const { user } = renderTop(['1'], ['1', '2', '3']);
     await openEditor(user);
 
-    await user.click(screen.getByRole('button', { name: 'Legg til: Vin 2' }));
+    await user.click(screen.getByRole('button', { name: 'Legg til Vin 2' }));
 
     expect(chosen()).toEqual(['Vin 1', 'Vin 2']);
     expect(announced()).toContain('Vin 2 er lagt til på plass 2.');
-    expect(screen.getByRole('button', { name: 'Legg til: Vin 3' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Legg til Vin 3' })).toHaveFocus();
   });
 
   it('adds no fifth wine, and says why', async () => {
     const { user } = renderTop(['1', '2', '3', '4'], ['1', '2', '3', '4', '5']);
     await openEditor(user);
 
-    const add = screen.getByRole('button', { name: 'Legg til: Vin 5' });
+    const add = screen.getByRole('button', { name: 'Legg til Vin 5' });
     expect(add).toHaveAttribute('aria-disabled', 'true');
     expect(add).toHaveAccessibleDescription(
       'Topp 4 er full. Ta ut en vin for å legge til en annen.',
@@ -181,11 +181,11 @@ describe('TopFavourites – «Endre topp 4»', () => {
     const { user } = renderTop(['1', '2', '3'], ['1', '2', '3']);
     await openEditor(user);
 
-    await user.click(screen.getByRole('button', { name: 'Ta ut: Vin 2' }));
+    await user.click(screen.getByRole('button', { name: 'Ta ut Vin 2' }));
 
     expect(chosen()).toEqual(['Vin 1', 'Vin 3']);
     expect(announced()).toContain('Vin 2 er tatt ut av topp 4.');
-    expect(screen.getByRole('button', { name: 'Ta ut: Vin 3' })).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Ta ut Vin 3' })).toHaveFocus();
   });
 
   it('saves the new order, says so, and goes back to «Endre topp 4»', async () => {
@@ -193,7 +193,7 @@ describe('TopFavourites – «Endre topp 4»', () => {
     const { user } = renderTop(['1', '2'], ['1', '2'], [mock]);
     await openEditor(user);
 
-    await user.click(screen.getByRole('button', { name: 'Flytt ned: Vin 1' }));
+    await user.click(screen.getByRole('button', { name: 'Flytt ned Vin 1' }));
     await user.click(screen.getByRole('button', { name: 'Lagre topp 4' }));
 
     expect(await screen.findByRole('button', { name: 'Endre topp 4' })).toHaveFocus();
@@ -205,7 +205,7 @@ describe('TopFavourites – «Endre topp 4»', () => {
     const { user } = renderTop(['1', '2'], ['1', '2']);
     await openEditor(user);
 
-    await user.click(screen.getByRole('button', { name: 'Ta ut: Vin 1' }));
+    await user.click(screen.getByRole('button', { name: 'Ta ut Vin 1' }));
     await user.click(screen.getByRole('button', { name: 'Avbryt' }));
 
     expect(screen.getByRole('button', { name: 'Endre topp 4' })).toHaveFocus();

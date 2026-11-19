@@ -230,7 +230,7 @@ describe('MyPage («Min side»)', () => {
     await loaded();
 
     await user.click(screen.getByRole('button', { name: 'Endre topp 4' }));
-    await user.click(await screen.findByRole('button', { name: 'Legg til: Vin 2' }));
+    await user.click(await screen.findByRole('button', { name: 'Legg til Vin 2' }));
     await user.click(screen.getByRole('button', { name: 'Lagre topp 4' }));
 
     // The answer updates the user in the cache, and «Min side» reads the top 4 from there.

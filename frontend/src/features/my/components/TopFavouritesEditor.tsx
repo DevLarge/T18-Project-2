@@ -218,7 +218,11 @@ export function TopFavouritesEditor({ current, onSaved, onCancel }: TopFavourite
 interface RowButtonProps {
   action: 'up' | 'down' | 'remove' | 'add';
   label: string;
-  /** Read after the label, so «Flytt opp: Origem Merlot» says which wine. */
+  /**
+   * In the accessible name after the visible text, so «Flytt opp Origem Merlot» says which wine,
+   * and voice control still finds the button by the words on it (WCAG 2.5.3). An aria-label, not
+   * hidden text: browsers join hidden text to the visible text in different ways.
+   */
   wine: string;
   disabled?: boolean;
   describedBy?: string;
@@ -242,6 +246,7 @@ function RowButton({
       type="button"
       data-action={action}
       className={styles.rowButton}
+      aria-label={`${label} ${wine}`}
       aria-disabled={disabled || undefined}
       aria-describedby={describedBy}
       onClick={() => {
@@ -249,7 +254,6 @@ function RowButton({
       }}
     >
       {label}
-      <span className="sr-only">: {wine}</span>
     </button>
   );
 }
