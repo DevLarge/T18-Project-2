@@ -37,6 +37,7 @@ describe('AppRoutes', () => {
     // Behind login: a visitor is sent to /konto.
     ['/mine', 'Logg inn'],
     ['/mine/favoritter', 'Logg inn'],
+    ['/mine/dommer', 'Logg inn'],
   ])('shows the right page for %s', async (route, heading) => {
     renderRoute(route);
     expect(await findHeading(heading)).toBeInTheDocument();

@@ -2,6 +2,7 @@ import { useQuery } from '@apollo/client/react';
 import { toWineSummary, type ApiWine } from '../../../lib/mapWine';
 import type { WineSummary } from '../../../lib/types';
 import type { WineListName } from '../../../lib/wineLists';
+import type { MyReview } from './myReviewsQuery';
 import {
   MY_PROFILE_QUERY,
   PREVIEW_SIZE,
@@ -20,6 +21,8 @@ export interface MyProfile {
   createdAt: string;
   topFavourites: WineSummary[];
   lists: Record<WineListName, ListPreview>;
+  /** The newest reviews, at most PREVIEW_SIZE, and how many the user has in all. */
+  reviews: { reviews: MyReview[]; totalCount: number };
 }
 
 export interface MyProfileResult {
@@ -58,6 +61,10 @@ export function useMyProfile(): MyProfileResult {
         FAVOURITE: toPreview(me.favourites),
         WANT_TO_TRY: toPreview(me.wantToTry),
         TRIED: toPreview(me.tried),
+      },
+      reviews: {
+        reviews: me.reviews.edges.map((edge) => edge.node).slice(0, PREVIEW_SIZE),
+        totalCount: me.reviews.totalCount,
       },
     },
     loading: loading && !me,

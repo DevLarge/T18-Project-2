@@ -42,7 +42,26 @@ function preview(list: WineListName, ids: string[], totalCount = ids.length) {
   };
 }
 
+/** One of the user's reviews. `updatedAt` later than `createdAt` means it was changed. */
+const review = (
+  id: string,
+  rating: number,
+  comment: string | null,
+  createdAt = '2026-11-18T12:00:00Z',
+  updatedAt = createdAt,
+) => ({
+  __typename: 'Review',
+  id: `r${id}`,
+  rating,
+  comment,
+  createdAt,
+  updatedAt,
+  wine: { __typename: 'Wine', id, name: `Vin ${id}`, type: 'Red' },
+});
+
 interface Profile {
+  reviews?: ReturnType<typeof review>[];
+  reviewCount?: number;
   top?: string[];
   favourites?: string[];
   favouriteCount?: number;
@@ -51,6 +70,8 @@ interface Profile {
 }
 
 function profile({
+  reviews = [],
+  reviewCount = reviews.length,
   top = [],
   favourites = [],
   favouriteCount,
@@ -67,6 +88,16 @@ function profile({
           favourites: preview('FAVOURITE', favourites, favouriteCount),
           wantToTry: preview('WANT_TO_TRY', wantToTry),
           tried: preview('TRIED', tried),
+          reviews: {
+            __typename: 'ReviewConnection',
+            totalCount: reviewCount,
+            edges: reviews.map((node) => ({ __typename: 'ReviewEdge', cursor: node.id, node })),
+            pageInfo: {
+              __typename: 'PageInfo',
+              hasNextPage: reviewCount > reviews.length,
+              endCursor: null,
+            },
+          },
         },
       },
     },
@@ -191,6 +222,43 @@ describe('MyPage («Min side»)', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Vil prøve' })).toHaveFocus();
   });
 
+  it('shows the newest reviews, when each was given and changed, and a link to all', async () => {
+    renderPage([
+      profile({
+        reviews: [
+          review('1', 4.5, 'Fyldig og god', '2026-11-10T12:00:00Z', '2026-11-18T12:00:00Z'),
+          review('2', 2, null),
+        ],
+        reviewCount: 7,
+      }),
+    ]);
+    await loaded();
+
+    const part = section('Mine dommer');
+    const items = within(within(part).getByRole('list', { name: 'Mine dommer' })).getAllByRole(
+      'article',
+    );
+    expect(within(items[0]).getByRole('link', { name: 'Vin 1' })).toHaveAttribute('href', '/vin/1');
+    expect(items[0]).toHaveTextContent('4,5 av 5 stjerner');
+    expect(items[0]).toHaveTextContent(/Gitt .+ · endret /);
+    expect(items[0]).toHaveTextContent('Fyldig og god');
+    // Never changed: only when it was given.
+    expect(items[1]).toHaveTextContent(/Gitt /);
+    expect(items[1]).not.toHaveTextContent('endret');
+    expect(within(part).getByRole('link', { name: 'Se alle 7 dommer' })).toHaveAttribute(
+      'href',
+      '/mine/dommer',
+    );
+  });
+
+  it('explains when the user has no reviews', async () => {
+    renderPage([profile()]);
+    await loaded();
+    expect(
+      within(section('Mine dommer')).getByText(/Du har ikke gitt noen dommer ennå/),
+    ).toBeInTheDocument();
+  });
+
   it('offers a new attempt when the page cannot be fetched', async () => {
     renderPage([
       {
@@ -204,7 +272,13 @@ describe('MyPage («Min side»)', () => {
 
   it('has no axe violations, with and without wines', async () => {
     const full = renderPage([
-      profile({ top: ['1'], favourites: ['1', '2'], wantToTry: ['3'], tried: ['4'] }),
+      profile({
+        top: ['1'],
+        favourites: ['1', '2'],
+        wantToTry: ['3'],
+        tried: ['4'],
+        reviews: [review('4', 4, 'God')],
+      }),
     ]);
     await loaded();
     expect(await axe(full.container)).toHaveNoViolations();

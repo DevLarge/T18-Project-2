@@ -6,17 +6,23 @@ import { WineList } from '../../components/ui/WineList';
 import { formatMonthYear, pluralize } from '../../lib/format';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { ListPreview, MyProfileResult } from './api/useMyProfile';
+import { ReviewsPreview } from './components/ReviewsPreview';
 import { TopFavourites } from './components/TopFavourites';
 import { MY_LISTS, type MyListInfo } from './myLists';
 import { useRemovalMessage } from './useRemovalMessage';
 import styles from './MyView.module.css';
 
 /**
- * Presentation of «Min side»: who the user is, the top 4, and the newest wines on each list with
- * a link to the whole list. Each part is a section with its own h2, so screen reader users can
+ * Presentation of «Min side»: who the user is, the top 4, the newest wines on each list with
+ * a link to the whole list, and the user's reviews. Each part is a section with its own h2, so screen reader users can
  * jump between them with the heading keys.
  */
-export function MyView({ profile, loading, error, refetch }: MyProfileResult) {
+type MyViewProps = MyProfileResult & {
+  /** Can be set in tests for stable relative times. */
+  now?: Date;
+};
+
+export function MyView({ profile, loading, error, refetch, now }: MyViewProps) {
   return (
     <div className={`container ${styles.page}`}>
       <h1>Min side</h1>
@@ -49,6 +55,12 @@ export function MyView({ profile, loading, error, refetch }: MyProfileResult) {
           {MY_LISTS.map((info) => (
             <ListSection key={info.list} info={info} preview={profile.lists[info.list]} />
           ))}
+
+          <ReviewsPreview
+            reviews={profile.reviews.reviews}
+            totalCount={profile.reviews.totalCount}
+            now={now}
+          />
         </>
       )}
     </div>

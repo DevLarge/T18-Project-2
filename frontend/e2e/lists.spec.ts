@@ -117,6 +117,12 @@ async function fakeApi(page: Page, { loggedIn = true } = {}) {
             favourites: page('FAVOURITE'),
             wantToTry: page('WANT_TO_TRY'),
             tried: page('TRIED'),
+            reviews: {
+              __typename: 'ReviewConnection',
+              totalCount: 0,
+              edges: [],
+              pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
+            },
           },
         },
       };

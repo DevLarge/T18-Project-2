@@ -116,10 +116,19 @@ export const typeDefs = `#graphql
     pageInfo: PageInfo!
     }
 
+    "The order of a user's reviews: by when each review was first given (an edit does not move it)."
+    enum ReviewOrder {
+    NEWEST
+    OLDEST
+    }
+
     # User is defined in auth/schema.ts. Reviews are public, so this works for any user.
     extend type User {
-    "The user's reviews, newest first. Use pageInfo.endCursor as 'after' to load more."
-    reviews(first: Int = 10, after: String): ReviewConnection!
+    """
+    The user's reviews, by when they were given: newest first, or oldest first. Use
+    pageInfo.endCursor as 'after' to load more, with the same order.
+    """
+    reviews(first: Int = 10, after: String, order: ReviewOrder = NEWEST): ReviewConnection!
     }
 
     "The author is always the logged-in user, so it is not part of the input."
