@@ -2,23 +2,17 @@ import { ApolloServer } from '@apollo/server';
 import { expressMiddleware } from '@as-integrations/express5';
 import express from 'express';
 import { createAuthService } from './auth/auth-service';
-import { authResolvers } from './auth/resolvers';
-import { authTypeDefs } from './auth/schema';
 import { createPgUserStore } from './auth/user-store';
 import { createContextFactory, type Context } from './context';
 import { pool } from './db';
-import { resolvers } from './resolvers';
-import { typeDefs } from './schema';
+import { allResolvers, allTypeDefs } from './graphql';
 
 const PORT = Number(process.env.PORT ?? 3001);
 
 async function main() {
     const app = express();
-    // Each feature adds its own types and resolvers. Apollo merges the lists.
-    const apollo = new ApolloServer<Context>({
-        typeDefs: [typeDefs, authTypeDefs],
-        resolvers: [resolvers, authResolvers],
-    });
+    // Each feature adds its own types and resolvers. See graphql.ts.
+    const apollo = new ApolloServer<Context>({ typeDefs: allTypeDefs, resolvers: allResolvers });
     const createContext = createContextFactory(createAuthService(createPgUserStore(pool)));
     await apollo.start();
 

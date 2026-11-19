@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "db:seed:test": "tsx src/scripts/seed-xwines.ts data/xwines-test/wines.csv data/xwines-test/ratings.csv",
+    "db:seed:demo": "tsx src/scripts/seed-demo-user.ts",
     "db:migrate": "node-pg-migrate up",
     "db:migrate:down": "node-pg-migrate down",
     "db:migrate:create": "node-pg-migrate create --migration-file-language sql"

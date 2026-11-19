@@ -90,7 +90,39 @@ Things that should fail:
 | `UPDATE user_session SET expires_at = now() - interval '1 minute';` and reload | Treated as logged out |
 | `DELETE FROM app_user WHERE username = 'test_ola';` | The user's sessions and reviews go too (`ON DELETE CASCADE`) |
 
-## 5. Accessibility
+## 5. Wine lists and the top 4
+
+The interface for the lists comes later, so test them through the API. Log in with curl as in section 4,
+then define a short helper and pick a wine:
+
+```bash
+q() { curl -s -b /tmp/kk.jar $API -H "$H" -d "{\"query\":\"$1\"}"; echo; }
+VIN=$(curl -s $API -H "$H" -d '{"query":"{ wines(first: 1) { edges { node { id } } } }"}' | grep -o '"id":"[0-9]*"' | head -1 | cut -d'"' -f4)
+echo "VIN=$VIN"
+```
+
+| Step | Expected |
+|---|---|
+| `q "mutation { setWineInList(wineId: \\\"$VIN\\\", list: WANT_TO_TRY, inList: true) { myLists } }"` | `["WANT_TO_TRY"]`. Running it again gives the same, and no second row in `user_wine` |
+| The same with `list: FAVOURITE` | `["FAVOURITE","WANT_TO_TRY"]`, always in that order |
+| The same with `list: TRIED` | `["FAVOURITE","TRIED"]`: «Har prøvd» took it off «Vil prøve» |
+| `q "{ me { wines(list: FAVOURITE) { totalCount edges { node { name } } } } }"` | The wine, newest first |
+| Put the wine on «Vil prøve» again, then `saveReview` on it | `myLists` has `TRIED` and not `WANT_TO_TRY`. After `deleteReview`, `TRIED` is still there |
+| Add three favourites, then `setTopFavourites(wineIds: [...])` with them in a chosen order | `topFavourites` in that order |
+| `setTopFavourites` with five wines, the same wine twice, or a wine that is not a favourite | `BAD_USER_INPUT`, and `topFavourites` is unchanged |
+| Take a wine in the top 4 off the favourites | It leaves `topFavourites`. The others keep their order |
+| The mutations without the cookie (leave out `-b /tmp/kk.jar`) | `UNAUTHENTICATED` |
+| `SELECT list, wine_id, top_position FROM user_wine WHERE user_id = (SELECT id FROM app_user WHERE username = 'test_curl');` | The same as the API shows |
+
+## 6. The demo user
+
+| Step | Expected |
+|---|---|
+| `npm run db:seed:demo` in `backend/`, twice | «Demo user ready» both times, with no error |
+| Log in as `demo` / `kork-og-krone` at `/konto` | Logged in |
+| `q "{ me { topFavourites { name } wines(list: FAVOURITE) { totalCount } reviews { totalCount } } }"` as `demo` | Four wines in the top 4, six favourites and five reviews |
+
+## 7. Accessibility
 
 | Step | Expected |
 |---|---|
@@ -114,7 +146,7 @@ Use the same method for every feature that stores data for a user:
 ## Removing test data
 
 ```sql
-DELETE FROM app_user WHERE username LIKE 'test\_%';              -- sessions and reviews go with it
+DELETE FROM app_user WHERE username LIKE 'test\_%';              -- sessions, reviews and lists go with it
 DELETE FROM review WHERE comment = 'Fra før innlogging';
 ```
 
