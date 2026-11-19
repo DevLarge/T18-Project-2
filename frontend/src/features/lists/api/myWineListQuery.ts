@@ -1,5 +1,6 @@
 import { gql } from '@apollo/client';
 import type { ApiWine } from '../../../lib/mapWine';
+import { WINE_CARD_FIELDS } from './wineCardFields';
 
 /**
  * One page of one of the logged-in user's lists, newest first. The wine fields are the same as
@@ -14,16 +15,7 @@ export const MY_WINE_LIST_QUERY = gql`
         edges {
           cursor
           node {
-            id
-            name
-            type
-            grapes
-            country
-            countryCode
-            wineryName
-            communityRating
-            communityRatingCount
-            myLists
+            ...WineCardFields
           }
         }
         pageInfo {
@@ -33,6 +25,7 @@ export const MY_WINE_LIST_QUERY = gql`
       }
     }
   }
+  ${WINE_CARD_FIELDS}
 `;
 
 export interface MyWineListData {

@@ -63,6 +63,17 @@ export function formatRatingSummary(
   return `${formatRating(summary.average)} av ${scale} · ${pluralize(summary.count, singular, plural)}`;
 }
 
+const monthYearFormatter = new Intl.DateTimeFormat(LOCALE, {
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'Europe/Oslo',
+});
+
+/** «2026-11-19T12:00:00Z» → «november 2026». In Norwegian time, so the month is the user's. */
+export function formatMonthYear(iso: string): string {
+  return monthYearFormatter.format(new Date(iso));
+}
+
 const relativeFormatter = new Intl.RelativeTimeFormat(LOCALE, { numeric: 'auto' });
 
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [

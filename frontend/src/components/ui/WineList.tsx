@@ -7,6 +7,14 @@ interface WineListProps {
   wines: WineSummary[];
   headingLevel?: 'h2' | 'h3' | 'h4';
   label?: string;
+  /** A numbered list (an ol element), for lists where the order means something, such as a top 4. */
+  ordered?: boolean;
+  /**
+   * `grid` (default): as many columns as there is room for, for long lists.
+   * `row`: four, two or one columns, for a short list of four wines, so it never ends with one
+   * wine alone on a line.
+   */
+  layout?: 'grid' | 'row';
   ref?: Ref<HTMLUListElement>;
 }
 
@@ -17,14 +25,28 @@ interface WineListProps {
  * (list-style: none) as a list, so «list, 24 items» is never read. The same goes for the
  * other lists without bullets in the app. Lists inside <nav> keep their role.
  */
-export function WineList({ wines, headingLevel, label, ref }: WineListProps) {
-  return (
-    <ul role="list" ref={ref} className={styles.grid} aria-label={label}>
-      {wines.map((wine) => (
-        <li key={wine.id}>
-          <WineCard wine={wine} headingLevel={headingLevel} />
-        </li>
-      ))}
+export function WineList({
+  wines,
+  headingLevel,
+  label,
+  ordered = false,
+  layout = 'grid',
+  ref,
+}: WineListProps) {
+  const className = layout === 'row' ? `${styles.grid} ${styles.row}` : styles.grid;
+  const items = wines.map((wine) => (
+    <li key={wine.id}>
+      <WineCard wine={wine} headingLevel={headingLevel} />
+    </li>
+  ));
+
+  return ordered ? (
+    <ol role="list" className={className} aria-label={label}>
+      {items}
+    </ol>
+  ) : (
+    <ul role="list" ref={ref} className={className} aria-label={label}>
+      {items}
     </ul>
   );
 }

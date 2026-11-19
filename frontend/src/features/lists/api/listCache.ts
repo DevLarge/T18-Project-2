@@ -9,7 +9,7 @@ function listOf(storeFieldName: string): string | null {
 
 /**
  * Keeps the user's list pages in the cache in step with a change of one wine's lists, so a page
- * that shows them (such as «Mine anmeldelser») changes at once without a new request.
+ * that shows them (such as «Min side» and the list pages) changes at once without a new request.
  *
  * - A list the wine left: the wine is taken out, and the count goes down by one. Also from the
  *   top 4 when it is no longer a favourite.

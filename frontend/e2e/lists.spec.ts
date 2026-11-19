@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { stubGraphQL } from './support/graphql';
 
 /*
- * E2E for the wine lists: the buttons on the wine cards and the wine page, «Mine anmeldelser»,
+ * E2E for the wine lists: the buttons on the wine cards and the wine page, the list pages,
  * login on the way, and the move of an old «Vil prøve» list from the browser.
  * Runs against `vite preview` with a small fake API that remembers the lists like the real one.
  */
@@ -45,7 +45,7 @@ const connection = (nodes: object[]) => ({
 
 /**
  * A fake API with three wines. It keeps each wine's lists, and when it was added to each list,
- * so «Mine anmeldelser» shows the newest first. `loggedIn: false` starts as a visitor, and
+ * so the lists show the newest first. `loggedIn: false` starts as a visitor, and
  * `Login` logs Kari in, as the real API does with the session cookie.
  */
 async function fakeApi(page: Page, { loggedIn = true } = {}) {
@@ -57,6 +57,10 @@ async function fakeApi(page: Page, { loggedIn = true } = {}) {
   const listsOf = (wineId: string): ListName[] =>
     me ? ORDER.filter((list) => added.has(`${wineId}:${list}`)) : [];
   const wine = (wineId: string) => ({ ...wineFields(wineId), myLists: listsOf(wineId) });
+  const newestOn = (list: ListName) =>
+    ids
+      .filter((id) => added.has(`${id}:${list}`))
+      .sort((a, b) => (added.get(`${b}:${list}`) ?? 0) - (added.get(`${a}:${list}`) ?? 0));
 
   await stubGraphQL(page, {
     Me: () => ({ data: { me } }),
@@ -97,11 +101,25 @@ async function fakeApi(page: Page, { loggedIn = true } = {}) {
         data: { setWineInList: { __typename: 'Wine', id: wineId, myLists: listsOf(wineId) } },
       };
     },
-    MyWineList: ({ list }: { list: ListName }) => {
-      const onList = ids
-        .filter((id) => added.has(`${id}:${list}`))
-        .sort((a, b) => (added.get(`${b}:${list}`) ?? 0) - (added.get(`${a}:${list}`) ?? 0));
-      return { data: { me: me && { ...me, wines: connection(onList.map(wine)) } } };
+    MyWineList: ({ list }: { list: ListName }) => ({
+      data: { me: me && { ...me, wines: connection(newestOn(list).map(wine)) } },
+    }),
+    MyProfile: ({ preview }: { preview: number }) => {
+      const page = (list: ListName) => {
+        const all = newestOn(list);
+        return { ...connection(all.slice(0, preview).map(wine)), totalCount: all.length };
+      };
+      return {
+        data: {
+          me: me && {
+            ...me,
+            topFavourites: [],
+            favourites: page('FAVOURITE'),
+            wantToTry: page('WANT_TO_TRY'),
+            tried: page('TRIED'),
+          },
+        },
+      };
     },
   });
 }
@@ -118,7 +136,7 @@ async function expectNoAxeViolations(page: Page) {
 }
 
 test.describe('Listene', () => {
-  test('bokmerket på et kort legger vinen på «Mine anmeldelser», og tar den av igjen', async ({
+  test('bokmerket på et kort legger vinen på «Vil prøve», og tar den av igjen', async ({
     page,
   }) => {
     await fakeApi(page);
@@ -132,7 +150,7 @@ test.describe('Listene', () => {
     await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
 
     // A new page load: the list comes from the API, not from this browser.
-    await page.goto('./mine');
+    await page.goto('./mine/vil-prove');
     await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 2']);
     await expectNoAxeViolations(page);
 
@@ -141,7 +159,7 @@ test.describe('Listene', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.getByText('Fjernet fra listen. Listen er tom.')).toBeAttached();
-    await expect(page.getByRole('heading', { level: 2, name: 'Vil prøve' })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1, name: 'Vil prøve' })).toBeFocused();
     await expect(page.getByText(/Du har ikke lagret noen viner ennå/)).toBeVisible();
   });
 
@@ -159,7 +177,7 @@ test.describe('Listene', () => {
 
     await expect(tried).toHaveAttribute('aria-pressed', 'true');
     await expect(wantToTry).toHaveAttribute('aria-pressed', 'false');
-    await page.goto('./mine');
+    await page.goto('./mine/vil-prove');
     await expect(page.getByText(/Du har ikke lagret noen viner ennå/)).toBeVisible();
   });
 
@@ -188,7 +206,7 @@ test.describe('Listene', () => {
       localStorage.setItem('kk:wishlist', JSON.stringify(['2', '1']));
     });
     await fakeApi(page);
-    await page.goto('./mine');
+    await page.goto('./mine/vil-prove');
 
     await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2']);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('kk:wishlist'))).toBeNull();
@@ -198,10 +216,14 @@ test.describe('Listene', () => {
     await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2']);
   });
 
-  test('har ingen axe-brudd på en tom «Mine anmeldelser»', async ({ page }) => {
+  test('har ingen axe-brudd på en tom «Min side» og en tom liste', async ({ page }) => {
     await fakeApi(page);
     await page.goto('./mine');
     await expect(page.getByText(/Du har ikke lagret noen viner ennå/)).toBeVisible();
+    await expectNoAxeViolations(page);
+
+    await page.goto('./mine/har-provd');
+    await expect(page.getByText(/Du har ikke merket noen viner som prøvd ennå/)).toBeVisible();
     await expectNoAxeViolations(page);
   });
 });
