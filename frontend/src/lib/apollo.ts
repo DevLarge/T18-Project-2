@@ -1,4 +1,6 @@
-import { ApolloClient, HttpLink, InMemoryCache } from '@apollo/client';
+import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/client';
+import { CombinedGraphQLErrors } from '@apollo/client/errors';
+import { ErrorLink } from '@apollo/client/link/error';
 
 /** A page of the `wines` field as it is stored in the Apollo cache. */
 export interface WineConnection {
@@ -47,8 +49,27 @@ export function createApolloCache() {
   });
 }
 
+/**
+ * When the API says UNAUTHENTICATED, the session has ended while the page was open: it expired,
+ * or the user logged out in another tab. `me` is then fetched again, so the whole app sees that
+ * nobody is logged in (the header, the review form and the list buttons) instead of going on as
+ * if the user still were. The failed request still fails, so the page can say what went wrong.
+ */
+export function createSessionLink() {
+  return new ErrorLink(({ error, operation }) => {
+    if (operation.operationName === 'Me') return; // `me` answers null, never UNAUTHENTICATED
+    const unauthenticated =
+      CombinedGraphQLErrors.is(error) &&
+      error.errors.some((graphQLError) => graphQLError.extensions?.code === 'UNAUTHENTICATED');
+    if (unauthenticated) void operation.client.refetchQueries({ include: ['Me'] });
+  });
+}
+
 /** BASE_URL makes the endpoint /project2/graphql both on the VM and in development. */
 export const apolloClient = new ApolloClient({
-  link: new HttpLink({ uri: `${import.meta.env.BASE_URL}graphql` }),
+  link: ApolloLink.from([
+    createSessionLink(),
+    new HttpLink({ uri: `${import.meta.env.BASE_URL}graphql` }),
+  ]),
   cache: createApolloCache(),
 });

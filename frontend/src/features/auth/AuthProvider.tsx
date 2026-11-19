@@ -1,4 +1,5 @@
 import { useCallback, type ReactNode } from 'react';
+import type { ApolloClient } from '@apollo/client';
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import {
   LOGIN_MUTATION,
@@ -6,10 +7,23 @@ import {
   ME_QUERY,
   REGISTER_MUTATION,
   type MeData,
-  type User,
 } from './api/authQueries';
 import { authErrorMessage, describeAuthError, type AuthFailure } from './api/authMessages';
 import { AuthContext, type AuthContextValue, type Credentials } from './AuthContext';
+
+/**
+ * After a login or logout, everything in the cache was fetched as someone else: `me`, and data
+ * such as `myReview` and `myLists`. resetStore empties the cache and fetches the queries on the
+ * page again, `me` included, now with the new session cookie. The server is the one that knows
+ * who is logged in, so `me` is not written into the cache by hand.
+ *
+ * Not clearStore followed by writeQuery: clearStore also stops the cache from telling the queries
+ * on the page about changes, so the header would keep showing the old user.
+ */
+async function startOver(client: ApolloClient) {
+  // A query that fails to load again shows its own error, so the rejection needs no handling here.
+  await client.resetStore().catch(() => undefined);
+}
 
 /**
  * Keeps the logged-in user for the whole app. The session itself lives in an httpOnly
@@ -22,20 +36,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loginMutation] = useMutation(LOGIN_MUTATION);
   const [logoutMutation] = useMutation(LOGOUT_MUTATION);
 
-  /** Runs a mutation and writes the new user into the cache, so the whole app sees it. */
+  /** Runs a login or register mutation, and starts the cache over as the new user. */
   const run = useCallback(
-    async (
-      mutate: typeof loginMutation,
-      credentials: Credentials,
-      field: 'login' | 'register',
-    ): Promise<AuthFailure | null> => {
+    async (mutate: typeof loginMutation, credentials: Credentials): Promise<AuthFailure | null> => {
       try {
-        const result = await mutate({ variables: { input: credentials } });
-        const user = (result.data as Record<string, User> | null)?.[field] ?? null;
-        client.writeQuery({ query: ME_QUERY, data: { me: user } });
-        // Data such as `myReview` was fetched as a visitor. Starting the cache over, like after
-        // logout, means no page shows another person's (or nobody's) data after a login.
-        await client.resetStore().catch(() => undefined);
+        await mutate({ variables: { input: credentials } });
+        await startOver(client);
         return null;
       } catch (error) {
         return describeAuthError(error);
@@ -47,8 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextValue = {
     user: data?.me ?? null,
     loading,
-    register: (credentials) => run(registerMutation, credentials, 'register'),
-    login: (credentials) => run(loginMutation, credentials, 'login'),
+    register: (credentials) => run(registerMutation, credentials),
+    login: (credentials) => run(loginMutation, credentials),
     logout: async (): Promise<string | null> => {
       try {
         await logoutMutation();
@@ -58,10 +64,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return authErrorMessage(error);
       }
 
-      // The server has cleared the cookie. Everything cached was fetched as that
-      // user, so the store starts over.
-      client.writeQuery({ query: ME_QUERY, data: { me: null } });
-      await client.resetStore().catch(() => undefined);
+      await startOver(client);
       return null;
     },
   };

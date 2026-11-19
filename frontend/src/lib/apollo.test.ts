@@ -1,6 +1,12 @@
-import { describe, expect, it } from 'vitest';
-import { gql } from '@apollo/client';
-import { createApolloCache, mergeWineConnection, type WineConnection } from './apollo';
+import { describe, expect, it, vi } from 'vitest';
+import { ApolloClient, ApolloLink, gql } from '@apollo/client';
+import { MockLink } from '@apollo/client/testing';
+import {
+  createApolloCache,
+  createSessionLink,
+  mergeWineConnection,
+  type WineConnection,
+} from './apollo';
 
 const connection = (ids: string[], hasNextPage = true): WineConnection => ({
   totalCount: 10,
@@ -59,5 +65,81 @@ describe('createApolloCache', () => {
       key.startsWith('wines'),
     );
     expect(keys).toHaveLength(2);
+  });
+});
+
+describe('createSessionLink', () => {
+  const ME = gql`
+    query Me {
+      me {
+        id
+        username
+      }
+    }
+  `;
+  const SAVE = gql`
+    mutation Save($id: ID!) {
+      save(id: $id)
+    }
+  `;
+  const USER = { __typename: 'User', id: '1', username: 'kari' };
+
+  /** A client whose server answers `me` with the user first, and null after that. */
+  function setup(saveResult: MockLink.MockedResponse['result']) {
+    const meAnswer = (me: typeof USER | null): MockLink.MockedResponse => ({
+      request: { query: ME },
+      result: { data: { me } },
+    });
+    // Counts the `me` requests when they are sent, not when the mock answers.
+    const meRequests = vi.fn();
+    const counter = new ApolloLink((operation, forward) => {
+      if (operation.operationName === 'Me') meRequests();
+      return forward(operation);
+    });
+    const server = new MockLink([
+      meAnswer(USER),
+      { request: { query: SAVE, variables: { id: '1' } }, result: saveResult },
+      meAnswer(null),
+    ]);
+    const client = new ApolloClient({
+      link: ApolloLink.from([createSessionLink(), counter, server]),
+      cache: createApolloCache(),
+    });
+    // An active `me` query, like the one in AuthProvider.
+    const seen: unknown[] = [];
+    const subscription = client.watchQuery({ query: ME }).subscribe(({ data }) => seen.push(data));
+    return { client, meRequests, seen, stop: () => subscription.unsubscribe() };
+  }
+
+  it('fetches `me` again when the API says the session has ended', async () => {
+    const { client, meRequests, seen, stop } = setup({
+      errors: [{ message: 'You must be logged in.', extensions: { code: 'UNAUTHENTICATED' } }],
+    });
+    await vi.waitFor(() => expect(seen.at(-1)).toEqual({ me: USER }));
+
+    await expect(client.mutate({ mutation: SAVE, variables: { id: '1' } })).rejects.toThrow(
+      'You must be logged in.',
+    );
+
+    await vi.waitFor(() => expect(seen.at(-1)).toEqual({ me: null }));
+    expect(meRequests).toHaveBeenCalledTimes(2);
+    stop();
+  });
+
+  it('leaves `me` alone after other errors', async () => {
+    const { client, meRequests, seen, stop } = setup({
+      errors: [{ message: 'Wine not found.', extensions: { code: 'BAD_USER_INPUT' } }],
+    });
+    await vi.waitFor(() => expect(seen.at(-1)).toEqual({ me: USER }));
+
+    await expect(client.mutate({ mutation: SAVE, variables: { id: '1' } })).rejects.toThrow(
+      'Wine not found.',
+    );
+
+    // A refetch would be sent while the error passes through the link, before the mutation
+    // rejects. One more turn of the event loop leaves room for it, so its absence means something.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(meRequests).toHaveBeenCalledOnce();
+    stop();
   });
 });

@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
+import { ERROR_DETAILS } from '../../../lib/errors';
 import { reasonFailure, type AuthFailure } from '../api/authMessages';
 import type { Credentials } from '../AuthContext';
 import {
@@ -66,11 +67,19 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
     if (Object.keys(errors).length > 0) return;
 
     setWorking(true);
-    const failure = await onSubmit({
-      username: normalizeUsername(values.username),
-      password: values.password,
-    });
-    setWorking(false);
+    let failure: AuthFailure | null;
+    try {
+      failure = await onSubmit({
+        username: normalizeUsername(values.username),
+        password: values.password,
+      });
+    } catch {
+      // onSubmit should answer with a message, but if it throws, the form must not stay stuck.
+      failure = { message: ERROR_DETAILS.unknown };
+    } finally {
+      // Also when onSubmit throws, so the button never stays at «Logger inn …».
+      setWorking(false);
+    }
 
     if (failure?.field) {
       const errors: FieldErrors = {};
