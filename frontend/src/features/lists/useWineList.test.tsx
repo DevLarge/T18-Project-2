@@ -1,9 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { gql } from '@apollo/client';
-import type { MockLink } from '@apollo/client/testing';
-import { MockedProvider } from '@apollo/client/testing/react';
+import { ApolloClient, ApolloLink, gql } from '@apollo/client';
+import { ApolloProvider } from '@apollo/client/react';
+import { MockLink } from '@apollo/client/testing';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { createApolloCache } from '../../lib/apollo';
 import type { WineListName } from '../../lib/wineLists';
@@ -14,6 +14,11 @@ import { SET_WINE_IN_LIST_MUTATION, WINE_LISTS_FRAGMENT } from './api/listQuerie
 import { useWineList } from './useWineList';
 
 const WINE_ID = '7';
+/**
+ * A delay for an answer the test never waits for. The change stays on its way for the rest of the
+ * test, so the test does not depend on how fast the computer is.
+ */
+const HELD_BACK = 10_000;
 const USER = { __typename: 'User', id: '1', username: 'kari', createdAt: '2026-11-19T12:00:00Z' };
 
 /** A plain button for one list, as the real buttons use the hook. */
@@ -75,9 +80,19 @@ function renderButtons(
     fragment: WINE_LISTS_FRAGMENT,
     data: { __typename: 'Wine', id: WINE_ID, myLists: lists },
   });
+  // Records each request when it is sent, not when the fake API answers.
+  const sent: { operationName: string; variables: Record<string, unknown> }[] = [];
+  const recorder = new ApolloLink((operation, forward) => {
+    sent.push({ operationName: operation.operationName ?? '', variables: operation.variables });
+    return forward(operation);
+  });
+  const client = new ApolloClient({
+    link: ApolloLink.from([recorder, new MockLink([me(loggedIn ? USER : null), ...mocks])]),
+    cache,
+  });
   const user = userEvent.setup();
   render(
-    <MockedProvider mocks={[me(loggedIn ? USER : null), ...mocks]} cache={cache}>
+    <ApolloProvider client={client}>
       <MemoryRouter initialEntries={[`/vin/${WINE_ID}?fra=sok`]}>
         <AuthProvider>
           <Routes>
@@ -98,9 +113,12 @@ function renderButtons(
           </Routes>
         </AuthProvider>
       </MemoryRouter>
-    </MockedProvider>,
+    </ApolloProvider>,
   );
-  return { user, cache };
+  /** The variables of each request with this name, in the order they were sent. */
+  const sentAs = (operationName: string) =>
+    sent.filter((request) => request.operationName === operationName).map((r) => r.variables);
+  return { user, cache, sentAs };
 }
 
 const button = (list: WineListName) => screen.getByRole('button', { name: list });
@@ -118,7 +136,7 @@ describe('useWineList', () => {
 
   it('changes at once, before the API has answered', async () => {
     const { user } = renderButtons(
-      [setWineInList('WANT_TO_TRY', true, wineWith(['FAVOURITE', 'WANT_TO_TRY']), 10_000)],
+      [setWineInList('WANT_TO_TRY', true, wineWith(['FAVOURITE', 'WANT_TO_TRY']), HELD_BACK)],
       { lists: ['FAVOURITE'] },
     );
     await ready();
@@ -129,23 +147,9 @@ describe('useWineList', () => {
   });
 
   it('sends one change at a time, also from two buttons for the same wine and list', async () => {
-    const answered = vi.fn();
-    const { user } = renderButtons(
-      [
-        {
-          request: {
-            query: SET_WINE_IN_LIST_MUTATION,
-            variables: { wineId: WINE_ID, list: 'TRIED', inList: true },
-          },
-          result: () => {
-            answered();
-            return wineWith(['TRIED']);
-          },
-          delay: 50,
-          // A second request would be answered too, so it would be seen.
-          maxUsageCount: 2,
-        },
-      ],
+    const { user, sentAs } = renderButtons(
+      // The answer is held back, so the first change is still on its way at the second click.
+      [setWineInList('TRIED', true, wineWith(['TRIED']), HELD_BACK)],
       { extraTried: true },
     );
     await ready();
@@ -154,9 +158,10 @@ describe('useWineList', () => {
     await user.click(first);
     await user.click(second);
 
-    await waitFor(() => expect(answered).toHaveBeenCalled());
-    // The second click would have taken the wine off again. It was ignored, not sent and refused.
-    expect(answered).toHaveBeenCalledOnce();
+    // The second click would have taken the wine off again. It was ignored, not sent.
+    await waitFor(() =>
+      expect(sentAs('SetWineInList')).toEqual([{ wineId: WINE_ID, list: 'TRIED', inList: true }]),
+    );
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(first).toHaveAttribute('aria-pressed', 'true');
     expect(second).toHaveAttribute('aria-pressed', 'true');
