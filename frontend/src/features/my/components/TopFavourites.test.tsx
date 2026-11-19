@@ -226,6 +226,23 @@ describe('TopFavourites – «Endre topp 4»', () => {
     expect(screen.getByRole('heading', { name: 'Endre topp 4' })).toBeInTheDocument();
   });
 
+  it('says which problem it is when the API refuses the top 4', async () => {
+    const refused = {
+      request: { query: SET_TOP_FAVOURITES_MUTATION, variables: { wineIds: ['1'] } },
+      result: {
+        errors: [{ message: 'Only favourites', extensions: { code: 'BAD_USER_INPUT' } }],
+      },
+    };
+    const { user } = renderTop(['1'], ['1'], [refused]);
+    await openEditor(user);
+
+    await user.click(screen.getByRole('button', { name: 'Lagre topp 4' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'en av vinene er ikke lenger blant favorittene dine',
+    );
+  });
+
   it('has no axe violations while editing', async () => {
     const { user, container } = renderTop(['1', '2', '3', '4'], ['1', '2', '3', '4', '5']);
     await openEditor(user);

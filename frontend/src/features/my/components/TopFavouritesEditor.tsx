@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useMutation } from '@apollo/client/react';
 import { ErrorNotice } from '../../../components/ui/ErrorNotice';
+import { classifyError } from '../../../lib/errors';
 import { focusIfLost } from '../../../lib/focus';
 import type { WineSummary } from '../../../lib/types';
 import { useMyWineList } from '../../lists/api/useMyWineList';
@@ -51,6 +52,22 @@ export function TopFavouritesEditor({ current, onSaved, onCancel }: TopFavourite
   const chosen = new Set(draft.map((wine) => wine.id));
   const choices = favourites.wines.filter((wine) => !chosen.has(wine.id));
   const full = draft.length >= MAX_TOP_FAVOURITES;
+
+  // «Vis flere favoritter» disappears after the last page, so focus moves to the first new
+  // favourite, as on the list pages.
+  const firstNewChoice = useRef<number | null>(null);
+  useEffect(() => {
+    if (favourites.loadingMore || firstNewChoice.current === null) return;
+    const index = firstNewChoice.current;
+    firstNewChoice.current = null;
+    const target = choicesRef.current?.children[index]?.querySelector('button');
+    if (target) focusIfLost(target);
+  }, [favourites.loadingMore, choices.length]);
+
+  function loadMoreChoices() {
+    firstNewChoice.current = choices.length;
+    void favourites.loadMore();
+  }
 
   /** The button with `action` in row `index` of a list, or in the row before it. */
   const button = (list: HTMLElement | null, index: number, action: string) =>
@@ -186,7 +203,7 @@ export function TopFavouritesEditor({ current, onSaved, onCancel }: TopFavourite
             type="button"
             className={styles.secondary}
             aria-disabled={favourites.loadingMore || undefined}
-            onClick={() => void favourites.loadMore()}
+            onClick={loadMoreChoices}
           >
             {favourites.loadingMore ? 'Laster …' : 'Vis flere favoritter'}
           </button>
@@ -194,7 +211,17 @@ export function TopFavouritesEditor({ current, onSaved, onCancel }: TopFavourite
       )}
 
       {saveError !== null && (
-        <ErrorNotice message="Vi fikk ikke lagret topp 4." error={saveError} onRetry={save} />
+        <ErrorNotice
+          message={
+            // BAD_USER_INPUT: a wine is no longer a favourite, for example after a change in
+            // another tab. Trying again cannot help, so the user is told what to do instead.
+            classifyError(saveError) === 'badInput'
+              ? 'Vi fikk ikke lagret topp 4: en av vinene er ikke lenger blant favorittene dine.'
+              : 'Vi fikk ikke lagret topp 4.'
+          }
+          error={saveError}
+          onRetry={save}
+        />
       )}
 
       {/* Layout only: the two buttons that end the editing. */}

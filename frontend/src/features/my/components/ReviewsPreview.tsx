@@ -38,7 +38,9 @@ export function ReviewsPreview({ reviews, totalCount, now }: ReviewsPreviewProps
             ))}
           </ol>
           <p className={styles.seeAll}>
-            <Link to="/mine/dommer">Se alle {pluralize(totalCount, 'dom', 'dommer')}</Link>
+            <Link to="/mine/dommer">
+              {totalCount === 1 ? 'Se dommen' : `Se alle ${pluralize(totalCount, 'dom', 'dommer')}`}
+            </Link>
           </p>
         </>
       )}

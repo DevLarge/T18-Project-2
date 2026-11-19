@@ -29,6 +29,15 @@ function backLink(state: unknown) {
   if (from === '/sok' || (typeof from === 'string' && from.startsWith('/sok?'))) {
     return { to: from, label: 'Tilbake til søket' };
   }
+  if (from === '/mine') return { to: from, label: 'Tilbake til Min side' };
+  // A list or the reviews on «Min side», with the order in the URL: /mine/favoritter,
+  // /mine/dommer?sortering=eldste. Only letters, digits and dashes, so it stays on the site.
+  if (typeof from === 'string' && /^\/mine\/[a-z-]+(\?[a-z0-9=&-]*)?$/.test(from)) {
+    return {
+      to: from,
+      label: from.startsWith('/mine/dommer') ? 'Tilbake til Mine dommer' : 'Tilbake til listen',
+    };
+  }
   return ALL_WINES;
 }
 

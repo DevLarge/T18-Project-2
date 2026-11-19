@@ -12,16 +12,16 @@ import { MY_LISTS, type MyListInfo } from './myLists';
 import { useRemovalMessage } from './useRemovalMessage';
 import styles from './MyView.module.css';
 
-/**
- * Presentation of «Min side»: who the user is, the top 4, the newest wines on each list with
- * a link to the whole list, and the user's reviews. Each part is a section with its own h2, so screen reader users can
- * jump between them with the heading keys.
- */
 type MyViewProps = MyProfileResult & {
   /** Can be set in tests for stable relative times. */
   now?: Date;
 };
 
+/**
+ * Presentation of «Min side»: who the user is, the top 4, the newest wines on each list with a
+ * link to the whole list, and the user's reviews. Each part is a section with its own h2, so
+ * screen reader users can jump between them with the heading keys.
+ */
 export function MyView({ profile, loading, error, refetch, now }: MyViewProps) {
   return (
     <div className={`container ${styles.page}`}>

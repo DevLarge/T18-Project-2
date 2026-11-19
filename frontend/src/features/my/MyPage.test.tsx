@@ -169,7 +169,7 @@ describe('MyPage («Min side»)', () => {
       '/mine/favoritter',
     );
     expect(
-      within(section('Vil prøve')).getByRole('link', { name: 'Se alle 1 vin du vil prøve' }),
+      within(section('Vil prøve')).getByRole('link', { name: 'Se vinen du vil prøve' }),
     ).toHaveAttribute('href', '/mine/vil-prove');
   });
 
