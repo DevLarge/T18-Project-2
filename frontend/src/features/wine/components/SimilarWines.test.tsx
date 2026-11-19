@@ -5,6 +5,8 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter } from 'react-router';
 import { axe } from 'vitest-axe';
 import { createApolloCache } from '../../../lib/apollo';
+import { AuthProvider } from '../../auth/AuthProvider';
+import { meMock } from '../../../test/authMocks';
 import type { WineDetails } from '../../../lib/types';
 import { SEARCH_WINES_QUERY } from '../../search/api/searchQuery';
 import { SimilarWines } from './SimilarWines';
@@ -39,6 +41,7 @@ const apiWine = (id: string, name: string) => ({
   wineryName: 'Produsent',
   communityRating: 4,
   communityRatingCount: 10,
+  myLists: [],
 });
 
 /** One answer to the query the section sends for a wine with Merlot. */
@@ -67,9 +70,12 @@ function similar(wines: { id: string; name: string }[]): MockLink.MockedResponse
 
 function renderSimilar(mocks: MockLink.MockedResponse[], wine = WINE) {
   return render(
-    <MockedProvider mocks={mocks} cache={createApolloCache()}>
+    <MockedProvider mocks={[...mocks, meMock()]} cache={createApolloCache()}>
       <MemoryRouter>
-        <SimilarWines wine={wine} />
+        {/* The wine cards have list buttons, which need to know who is logged in. */}
+        <AuthProvider>
+          <SimilarWines wine={wine} />
+        </AuthProvider>
       </MemoryRouter>
     </MockedProvider>,
   );

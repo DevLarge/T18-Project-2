@@ -51,6 +51,12 @@ query {
 During development, Vite forwards `/graphql` to the backend. On the VM, Apache forwards
 `/project2/graphql`. Use `${import.meta.env.BASE_URL}graphql` as the endpoint so both work.
 
+When any request answers `UNAUTHENTICATED`, the session has ended while the page was open (it
+expired, or the user logged out in another tab). A link in `lib/apollo.ts` then fetches `me` again,
+so the header, the review form and the list buttons all show that nobody is logged in. After a
+login or logout, `AuthProvider` calls `resetStore()`, which empties the cache and fetches the
+queries on the page again, `me` included, with the new cookie.
+
 ## Tests
 
 `npm test` in `backend/` runs the unit tests. The API tests that need PostgreSQL are described
@@ -227,6 +233,7 @@ The table `user_wine` has one row per user, list and wine: `id`, `user_id`, `win
 |---|---|
 | A wine is at most once on each list | `UNIQUE (user_id, list, wine_id)`. Adding it again changes nothing |
 | A wine can be on several lists, such as a favourite that is also tried | No rule against it |
+| A tried wine can go back on «Vil prøve», and is then on both | A choice: the user may want to taste it again, for example another vintage. Only putting a wine on «Har prøvd» moves it, not the other way. Tested in `lists-api.db.test.ts` and `lib/wineLists.test.ts` |
 | «Har prøvd» takes the wine off «Vil prøve» | `setWineInList` in `wine-lists.ts`, in the same transaction |
 | A saved review puts the wine on «Har prøvd» | `saveReview`, in the same transaction as the review. Deleting the review keeps the wine on «Har prøvd» |
 | The top 4 has at most four wines, each once, all favourites | `setTopFavourites` checks and gives a clear error. The database checks it too: `top_position BETWEEN 1 AND 4`, a unique index on `(user_id, top_position)`, and `CHECK (top_position IS NULL OR list = 'FAVOURITE')` |
@@ -275,6 +282,24 @@ Choices and why:
 | `lists/lists-api.db.test.ts` | Through Apollo Server against PostgreSQL: login required, adding and removing twice, several lists, «Har prøvd» takes the wine off «Vil prøve», users kept apart, unknown wines and lists, pages that do not skip, one query for `myLists` on a page of 24, the top 4 rules and order, two changes at once, the database constraints, and that a saved review marks the wine as tried |
 | `demo/demo-user.db.test.ts` | The demo user: the documented password works, the data follows the rules, the averages are updated, and running it again gives the same state |
 
+### In the frontend
+
+The code is in `frontend/src/features/lists/`.
+
+| Part | What it does |
+|---|---|
+| `myLists` in the wine queries | The search, the landing page, the wine page and «Mine anmeldelser» ask for `myLists` with each wine, so a page needs no extra request for the buttons |
+| `useWineList(wineId, list)` | Returns `{ isSaved, toggle, error }`. Reads `myLists` from the cache with `useFragment`, so every button for the same wine agrees. The button changes at once (`optimisticResponse`, with the same rules as the API in `lib/wineLists.ts`), and goes back with a Norwegian message if the request fails. A visitor is sent to `/konto` and back |
+| `WineListButtons` | «Favoritt», «Vil prøve» and «Har prøvd» on the wine page: toggle buttons (`aria-pressed`) with visible text, in a named group |
+| `WineCardListButtons` | The heart and the bookmark on each wine card. Icons only, with the wine's name in the accessible name |
+| `useMyWineList(list)` | One of the user's lists, 24 wines per page, for «Mine anmeldelser» (behind login) and later the profile |
+| `updateListPages` | Keeps the cached list pages in step with a change: a wine that left a list is taken out at once, and a list the wine joined is fetched again the next time it is shown, with the new wine first |
+| `useLegacyWishlistImport` | Moves a «Vil prøve» list stored in the browser before login (`kk:wishlist`) to the user once, oldest first. A wine that no longer exists is skipped. The old list is only removed when every wine has been handled |
+
+Frontend tests: `lib/wineLists.test.ts`, `features/lists/**/*.test.ts(x)`, `components/ui/WineCard.test.tsx`,
+`features/my/MyPage.test.tsx`, and `e2e/lists.spec.ts`, which runs the whole flow against a small fake
+API that remembers the lists.
+
 ## Demo user
 
 `npm run db:seed:demo` in `backend/` creates the user **`demo`** with the password **`kork-og-krone`**,
@@ -299,6 +324,19 @@ cd backend
 DATABASE_URL=postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonopolet_test npm run db:migrate
 ```
 
+The migration uses `DATABASE_URL`, so it is set to the test database for this one command. The
+variable set in the command wins over the one in `backend/.env`. On Windows PowerShell, which does
+not understand `NAME=value command`, set it first and remove it afterwards, so the next migration
+goes to your own database again:
+
+```powershell
+$env:DATABASE_URL="postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonopolet_test"
+npm run db:migrate
+Remove-Item Env:DATABASE_URL
+```
+
+Run the same command for the test database every time you pull a new migration.
+
 Then run all tests, including the database tests:
 
 ```bash
@@ -306,6 +344,5 @@ TEST_DATABASE_URL=postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonop
 ```
 
 On Windows PowerShell, set the variable first: `$env:TEST_DATABASE_URL="postgresql://..."`, then `npm test`.
-Run the migration again after pulling a new migration.
 
 See [manual testing](manual-testing.md) for how to test users and user data by hand.

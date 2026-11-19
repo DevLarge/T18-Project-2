@@ -8,6 +8,8 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { axe } from 'vitest-axe';
 import { createApolloCache } from '../../lib/apollo';
+import { AuthProvider } from '../auth/AuthProvider';
+import { meMock } from '../../test/authMocks';
 import { LocationProbe } from '../../test/LocationProbe';
 import { searchMock, type SentVariables } from '../../test/searchMocks';
 import { SEARCH_WINES_QUERY } from './api/searchQuery';
@@ -32,14 +34,17 @@ function renderPage(
 ) {
   const user = userEvent.setup(userOptions);
   const result = render(
-    <MockedProvider mocks={mocks} cache={createApolloCache()}>
+    // The wine cards have list buttons, which need to know who is logged in.
+    <MockedProvider mocks={[...mocks, meMock()]} cache={createApolloCache()}>
       <MemoryRouter initialEntries={['/', route]} initialIndex={1}>
-        <Routes>
-          <Route path="sok" element={<SearchPage />} />
-          <Route path="*" element={<p>Annen side</p>} />
-        </Routes>
-        <LocationProbe />
-        <NavigateProbe />
+        <AuthProvider>
+          <Routes>
+            <Route path="sok" element={<SearchPage />} />
+            <Route path="*" element={<p>Annen side</p>} />
+          </Routes>
+          <LocationProbe />
+          <NavigateProbe />
+        </AuthProvider>
       </MemoryRouter>
     </MockedProvider>,
   );

@@ -25,6 +25,7 @@ const result = {
             wineryName: 'Winery',
             communityRating: 4.2,
             communityRatingCount: 12,
+            myLists: [],
           },
         },
       ],

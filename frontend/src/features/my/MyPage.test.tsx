@@ -1,91 +1,130 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter } from 'react-router';
 import { axe } from 'vitest-axe';
 import { createApolloCache } from '../../lib/apollo';
+import { meMock, TEST_USER } from '../../test/authMocks';
+import { AuthReady } from '../../test/AuthReady';
+import { AuthProvider } from '../auth/AuthProvider';
+import { SET_WINE_IN_LIST_MUTATION } from '../lists/api/listQueries';
+import { LIST_PAGE_SIZE } from '../lists/api/useMyWineList';
+import { MY_WINE_LIST_QUERY } from '../lists/api/myWineListQuery';
 import MyPage from './MyPage';
-import { wishlistQuery, wishlistVariables } from './api/wishlistQuery';
 
-const WISHLIST_KEY = 'kk:wishlist';
-
-const apiWine = (id: string, name: string, type = 'Red') => ({
+const apiWine = (id: string, name: string) => ({
   __typename: 'Wine',
   id,
   name,
-  type,
+  type: 'Red',
   grapes: ['Merlot'],
   country: 'Italy',
   countryCode: 'IT',
   wineryName: 'Produsent',
   communityRating: 4.2,
   communityRatingCount: 12,
+  myLists: ['WANT_TO_TRY'],
 });
 
-/** One answer for the wines on the list, in the order the page asks for them. */
-function wines(saved: { id: string; name: string }[]): MockLink.MockedResponse {
-  const ids = saved.map((wine) => wine.id);
+type Saved = { id: string; name: string };
+
+/** One page of «Vil prøve», newest first, as the API sends it. */
+function page(
+  saved: Saved[],
+  {
+    totalCount = saved.length,
+    after,
+    next,
+  }: { totalCount?: number; after?: string; next?: string } = {},
+): MockLink.MockedResponse {
   return {
-    request: { query: wishlistQuery(ids), variables: wishlistVariables(ids) },
+    request: {
+      query: MY_WINE_LIST_QUERY,
+      variables: { list: 'WANT_TO_TRY', first: LIST_PAGE_SIZE, ...(after ? { after } : {}) },
+    },
     result: {
-      data: Object.fromEntries(
-        saved.map((wine, index) => [`wine${index}`, apiWine(wine.id, wine.name)]),
-      ),
+      data: {
+        me: {
+          __typename: 'User',
+          id: TEST_USER.id,
+          wines: {
+            __typename: 'WineConnection',
+            totalCount,
+            edges: saved.map((wine) => ({
+              __typename: 'WineEdge',
+              cursor: `c${wine.id}`,
+              node: apiWine(wine.id, wine.name),
+            })),
+            pageInfo: {
+              __typename: 'PageInfo',
+              hasNextPage: Boolean(next),
+              endCursor: next ?? null,
+            },
+          },
+        },
+      },
     },
   };
-}
-
-/** The hearts are stored newest last, and the page shows them newest first. */
-function save(ids: string[]) {
-  window.localStorage.setItem(WISHLIST_KEY, JSON.stringify(ids));
 }
 
 function renderPage(mocks: MockLink.MockedResponse[]) {
   const user = userEvent.setup();
   const result = render(
-    <MockedProvider mocks={mocks} cache={createApolloCache()}>
-      <MemoryRouter>
-        <MyPage />
+    <MockedProvider mocks={[meMock(TEST_USER), ...mocks]} cache={createApolloCache()}>
+      <MemoryRouter initialEntries={['/mine']}>
+        <AuthProvider>
+          <MyPage />
+          <AuthReady />
+        </AuthProvider>
       </MemoryRouter>
     </MockedProvider>,
   );
   return { user, ...result };
 }
 
-afterEach(() => window.localStorage.clear());
+const list = () => screen.findByRole('list', { name: 'Viner du vil prøve' });
+const names = (element: HTMLElement) =>
+  within(element)
+    .getAllByRole('link')
+    .map((link) => link.textContent);
 
 describe('MyPage', () => {
-  it('explains the empty list and links to the search', () => {
-    renderPage([]);
-    expect(screen.getByText(/Du har ikke lagret noen viner ennå/)).toBeInTheDocument();
+  it('explains the empty list and links to the search', async () => {
+    renderPage([page([])]);
+    expect(await screen.findByText(/Du har ikke lagret noen viner ennå/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Utforsk viner' })).toHaveAttribute('href', '/sok');
     expect(document.title).toBe('Mine anmeldelser – Kork & Krone');
   });
 
-  it('shows the saved wines, newest first', async () => {
-    save(['100062', '111427']);
+  it('shows the wines on «Vil prøve» from the API, newest first', async () => {
     renderPage([
-      wines([
+      page([
         { id: '111427', name: 'Chianti' },
         { id: '100062', name: 'Origem Merlot' },
       ]),
     ]);
 
-    const list = await screen.findByRole('list', { name: 'Viner du vil prøve' });
-    const names = within(list)
-      .getAllByRole('link')
-      .map((link) => link.textContent);
-    expect(names).toEqual(['Chianti', 'Origem Merlot']);
+    expect(names(await list())).toEqual(['Chianti', 'Origem Merlot']);
     expect(screen.getByText('2 viner')).toBeInTheDocument();
   });
 
-  it('removes a wine from the list when the heart is clicked again', async () => {
-    save(['100062']);
-    const { user } = renderPage([wines([{ id: '100062', name: 'Origem Merlot' }])]);
+  it('takes a wine off the list at once when its bookmark is clicked', async () => {
+    const { user } = renderPage([
+      page([{ id: '100062', name: 'Origem Merlot' }]),
+      {
+        request: {
+          query: SET_WINE_IN_LIST_MUTATION,
+          variables: { wineId: '100062', list: 'WANT_TO_TRY', inList: false },
+        },
+        result: { data: { setWineInList: { __typename: 'Wine', id: '100062', myLists: [] } } },
+      },
+    ]);
+    await list();
+    await screen.findByTestId('auth-ready');
 
-    await user.click(await screen.findByRole('button', { name: 'Vil prøve Origem Merlot' }));
+    await user.click(screen.getByRole('button', { name: 'Vil prøve Origem Merlot' }));
 
     expect(screen.getByText(/Du har ikke lagret noen viner ennå/)).toBeInTheDocument();
     // The button the user clicked is gone. The live region says what happened,
@@ -94,13 +133,30 @@ describe('MyPage', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Vil prøve' })).toHaveFocus();
   });
 
+  it('loads more wines, and moves focus to the first new one', async () => {
+    const { user } = renderPage([
+      page([{ id: '1', name: 'Første' }], { totalCount: 2, next: 'c1' }),
+      page([{ id: '2', name: 'Andre' }], { totalCount: 2, after: 'c1' }),
+    ]);
+    expect(names(await list())).toEqual(['Første']);
+    expect(screen.getByText('Viser 1 av 2 viner')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Last inn flere' }));
+
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Andre' })).toHaveFocus());
+    expect(names(screen.getByRole('list', { name: 'Viner du vil prøve' }))).toEqual([
+      'Første',
+      'Andre',
+    ]);
+    expect(screen.queryByRole('button', { name: 'Last inn flere' })).not.toBeInTheDocument();
+  });
+
   it('offers a new attempt when the wines cannot be fetched', async () => {
-    save(['100062']);
     renderPage([
       {
         request: {
-          query: wishlistQuery(['100062']),
-          variables: wishlistVariables(['100062']),
+          query: MY_WINE_LIST_QUERY,
+          variables: { list: 'WANT_TO_TRY', first: LIST_PAGE_SIZE },
         },
         error: new Error('Nede'),
       },
@@ -111,9 +167,8 @@ describe('MyPage', () => {
   });
 
   it('has no axe violations', async () => {
-    save(['100062']);
-    const { container } = renderPage([wines([{ id: '100062', name: 'Origem Merlot' }])]);
-    await screen.findByRole('list', { name: 'Viner du vil prøve' });
+    const { container } = renderPage([page([{ id: '100062', name: 'Origem Merlot' }])]);
+    await list();
     expect(await axe(container)).toHaveNoViolations();
   });
 });

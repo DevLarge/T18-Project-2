@@ -19,6 +19,7 @@ const apiWine: ApiWineDetails = {
   vintages: [2020, 2005, 2012],
   communityRating: 4.1,
   communityRatingCount: 12,
+  myLists: [],
 };
 
 describe('toWineDetails', () => {

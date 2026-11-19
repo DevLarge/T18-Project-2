@@ -41,6 +41,7 @@ cd frontend && npm run dev                          # terminal 2, http://localho
 |---|---|
 | Reload the page | Still logged in |
 | Restart the backend (Ctrl+C, `npm run dev`) and reload | Still logged in, because the session is in the database |
+| `DELETE FROM user_session;` in psql, then save a review without reloading | The error message, and the header shows «Logg inn» at once: the page fetched `me` again |
 | Log out on `/konto` | The menu shows «Logg inn». The row in `user_session` is gone |
 
 ## 3. Reviews
@@ -90,10 +91,31 @@ Things that should fail:
 | `UPDATE user_session SET expires_at = now() - interval '1 minute';` and reload | Treated as logged out |
 | `DELETE FROM app_user WHERE username = 'test_ola';` | The user's sessions and reviews go too (`ON DELETE CASCADE`) |
 
-## 5. Wine lists and the top 4
+## 5. Wine lists in the interface
 
-The interface for the lists comes later, so test them through the API. Log in with curl as in section 4,
-then define a short helper and pick a wine:
+| Step | Expected |
+|---|---|
+| Logged out: press the heart on a wine card | You are sent to `/konto`. After logging in, you come back to the same page |
+| Logged in: press the heart and the bookmark on a card | Both fill in at once. The same wine elsewhere on the page, and on the wine page, shows the same |
+| On the wine page: «Vil prøve», then «Har prøvd» | «Vil prøve» turns off at once |
+| «Mine anmeldelser» | The wines with a bookmark, newest first. Logged out, the page sends you to `/konto` |
+| On «Mine anmeldelser»: press the bookmark on a wine | The card goes at once, «Fjernet fra listen …» is read, and focus moves to «Vil prøve» |
+| The same user in a private window | The same lists: they are stored on the user, not in the browser |
+| Stop the backend and press a heart | The heart goes back, with «Vi fikk ikke lagret endringen.» and the reason |
+| Only the keyboard: Tab to the buttons, Space or Enter | Everything can be reached and changed, and focus is always visible |
+
+## 6. Moving an old «Vil prøve» list
+
+Before login, «Vil prøve» was stored in the browser. It moves to the first user who logs in there.
+
+1. Logged out, in the DevTools console: `localStorage.setItem('kk:wishlist', JSON.stringify(['ID1', 'ID2']))`
+   with two wine ids from your database, and one that does not exist (`'999999999'`).
+2. Log in and open «Mine anmeldelser». The two wines are there, `ID2` at the top.
+3. `localStorage.getItem('kk:wishlist')` in the console gives `null`: the old list is gone and is not moved again.
+
+## 7. Wine lists and the top 4 through the API
+
+Log in with curl as in section 4, then define a short helper and pick a wine:
 
 ```bash
 q() { curl -s -b /tmp/kk.jar $API -H "$H" -d "{\"query\":\"$1\"}"; echo; }
@@ -114,7 +136,7 @@ echo "VIN=$VIN"
 | The mutations without the cookie (leave out `-b /tmp/kk.jar`) | `UNAUTHENTICATED` |
 | `SELECT list, wine_id, top_position FROM user_wine WHERE user_id = (SELECT id FROM app_user WHERE username = 'test_curl');` | The same as the API shows |
 
-## 6. The demo user
+## 8. The demo user
 
 | Step | Expected |
 |---|---|
@@ -122,7 +144,7 @@ echo "VIN=$VIN"
 | Log in as `demo` / `kork-og-krone` at `/konto` | Logged in |
 | `q "{ me { topFavourites { name } wines(list: FAVOURITE) { totalCount } reviews { totalCount } } }"` as `demo` | Four wines in the top 4, six favourites and five reviews |
 
-## 7. Accessibility
+## 9. Accessibility
 
 | Step | Expected |
 |---|---|

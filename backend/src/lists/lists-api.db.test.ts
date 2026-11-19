@@ -83,6 +83,18 @@ describe.skipIf(!url)('wine lists API (PostgreSQL)', () => {
             expect(pageOf(await per.request(LIST, { list: 'WANT_TO_TRY' })).totalCount).toBe(0);
         });
 
+        it('lets a tried wine go back on «Vil prøve», so it is on both lists', async () => {
+            // A choice, not an accident: the user may want to taste it again. Only «Har prøvd»
+            // moves a wine between the two lists, not «Vil prøve».
+            const [wine] = await api.createWines(1);
+            const eli = await api.createBrowser('eli');
+            await eli.request(SET, set(wine, 'TRIED'));
+
+            const result = await eli.request(SET, set(wine, 'WANT_TO_TRY'));
+
+            expect(listsOf(result).myLists).toEqual(['WANT_TO_TRY', 'TRIED']);
+        });
+
         it('keeps the lists of each user apart', async () => {
             const [wine] = await api.createWines(1);
             const anne = await api.createBrowser('anne');

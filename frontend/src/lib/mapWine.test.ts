@@ -11,6 +11,7 @@ const apiWine: ApiWine = {
   wineryName: 'Domaine Drouhin',
   communityRating: 4.88,
   communityRatingCount: 8,
+  myLists: [],
 };
 
 describe('toWineType', () => {

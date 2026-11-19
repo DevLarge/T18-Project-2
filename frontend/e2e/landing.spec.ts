@@ -17,6 +17,7 @@ const wines = Array.from({ length: 6 }, (_, i) => ({
   wineryName: 'Testprodusent',
   communityRating: 4.5,
   communityRatingCount: 10,
+  myLists: [],
 }));
 
 const landingResponse = {

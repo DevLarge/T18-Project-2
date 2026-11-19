@@ -22,6 +22,7 @@ const wine = (id: number, type: string) => ({
   wineryName: 'Testprodusent',
   communityRating: 4,
   communityRatingCount: 10,
+  myLists: [],
 });
 
 function winesResponse({ filter }: Variables, search?: string) {
@@ -143,7 +144,8 @@ test.describe('Skjermleser og fokus', () => {
 
   for (const [name, path, title] of [
     ['innlogging', './konto', 'Logg inn'],
-    ['Mine anmeldelser uten lagrede viner', './mine', 'Mine anmeldelser'],
+    // Behind login: a visitor is sent to /konto. The page itself is tested in lists.spec.ts.
+    ['Mine anmeldelser for en besøkende', './mine', 'Logg inn'],
     ['søk uten treff', './sok?q=finnesikke', 'Utforsk viner'],
     ['siden som ikke finnes', './finnesikke', 'Fant ikke siden'],
   ]) {
