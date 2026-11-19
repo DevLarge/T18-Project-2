@@ -22,6 +22,7 @@ const wine = (id: number): ApiWine & { __typename: string } => ({
   wineryName: 'Produsent',
   communityRating: 4,
   communityRatingCount: 10,
+  myLists: [],
 });
 
 /** One page from a catalogue of `total` wines, in the same shape as the API. */

@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { Stars } from '../../../components/ui/Stars';
 import { ErrorNotice } from '../../../components/ui/ErrorNotice';
 import { Skeleton } from '../../../components/ui/Skeleton';
 import { classifyError, ERROR_DETAILS } from '../../../lib/errors';
+import { focusIfLost } from '../../../lib/focus';
 import { formatAuthor, formatRatingSummary, formatRelativeTime } from '../../../lib/format';
 import { useAuth } from '../../auth/useAuth';
 import { useWineReviews, type ReviewChange, type ReviewDraft } from '../api/useWineReviews';
@@ -40,8 +41,20 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
   const { user, loading: checkingLogin } = useAuth();
   const location = useLocation();
   const [message, setMessage] = useState('');
+  const formArea = useRef<HTMLDivElement>(null);
+  const changed = useRef(false);
+
+  // The buttons are disabled while saving, and the form is built again after the first
+  // save and after a delete. Both drop the focus, so it goes back to the submit button
+  // once the result is in the live region.
+  useEffect(() => {
+    if (saving || !message || !changed.current) return;
+    changed.current = false;
+    focusIfLost(formArea.current?.querySelector<HTMLElement>('button[type="submit"]'));
+  }, [saving, message]);
 
   async function handleSave(draft: ReviewDraft) {
+    changed.current = true;
     setMessage('');
     setMessage(
       describeChange(await save(draft), 'Dommen er lagret.', 'Vi fikk ikke lagret dommen.'),
@@ -49,6 +62,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
   }
 
   async function handleDelete() {
+    changed.current = true;
     setMessage('');
     setMessage(
       describeChange(await remove(), 'Dommen er slettet.', 'Vi fikk ikke slettet dommen.'),
@@ -97,13 +111,16 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
           {!checkingLogin &&
             (user ? (
               // A new key resets the form when the review is first saved or deleted.
-              <ReviewForm
-                key={myReview?.id ?? 'new'}
-                myReview={myReview}
-                saving={saving}
-                onSave={handleSave}
-                onDelete={handleDelete}
-              />
+              // The wrapper lets focus go back to the submit button after a save or delete.
+              <div ref={formArea}>
+                <ReviewForm
+                  key={myReview?.id ?? 'new'}
+                  myReview={myReview}
+                  saving={saving}
+                  onSave={handleSave}
+                  onDelete={handleDelete}
+                />
+              </div>
             ) : (
               <p className={styles.login}>
                 {/* The account page sends the user back here after logging in. */}
@@ -114,7 +131,7 @@ export function StudentReviews({ wineId, now }: StudentReviewsProps) {
             ))}
 
           {reviews.length > 0 ? (
-            <ol className={styles.list} aria-labelledby="student-reviews-title">
+            <ol role="list" className={styles.list} aria-labelledby="student-reviews-title">
               {reviews.map((review) => (
                 <li key={review.id} className={styles.review}>
                   <Stars value={review.rating} size={18} />{' '}

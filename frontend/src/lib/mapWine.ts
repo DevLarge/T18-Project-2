@@ -1,4 +1,5 @@
 import { formatCountry } from './format';
+import type { WineListName } from './wineLists';
 import type { WineSummary, WineType } from './types';
 
 /** The wine fields the frontend reads from the GraphQL API. */
@@ -12,6 +13,11 @@ export interface ApiWine {
   wineryName: string | null;
   communityRating: number | null;
   communityRatingCount: number;
+  /**
+   * The logged-in user's lists with this wine on them. Not used here: it is asked for in the
+   * same query as the wine, so the list buttons can read it from the cache (useWineList).
+   */
+  myLists: WineListName[];
 }
 
 /** The API uses the type names from X-Wines. "Dessert/Port" is our "Sterkvin". */

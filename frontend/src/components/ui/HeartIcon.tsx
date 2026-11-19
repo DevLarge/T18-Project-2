@@ -1,4 +1,4 @@
-/** The heart on the "Vil prøve" buttons. Decorative: the button has its own text or label. */
+/** The heart on the favourite buttons. Decorative: the button has its own text or label. */
 export function HeartIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

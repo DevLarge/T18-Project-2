@@ -1,6 +1,6 @@
 # Kork & Krone
 
-**Last updated:** 16 November 2026
+**Last updated:** 19 November 2026
 **Submission:** 4 (working system, ready for feedback on every aspect)
 **Status:** In progress. See [Status for submission 4](#status-for-submission-4).
 
@@ -24,7 +24,7 @@ Students can search, filter and sort a catalogue of wines. Each wine shows one a
 ## Contents
 
 1. [Status for submission 4](#status-for-submission-4)
-2. [Get started](#get-started)
+2. [Get started](#get-started) (and the [demo user](#demo-user))
 3. [Features](#features)
 4. [Architecture and technology choices](#architecture-and-technology-choices)
 5. [Data](#data)
@@ -56,10 +56,12 @@ yet, depending on when the review is made.
 | Filtering and sorting in the user interface | Done | Filter panel, active filters and sorting on `/sok` |
 | Wine detail page | Done | Facts, food pairing, the shared average, the rating distribution and student reviews at `/vin/:id` |
 | Student reviews (stored in the database) | Done | 0.5–5 stars and an optional comment, saved and shown at once on the wine page. They count in the shared average |
-| «Mine anmeldelser» page | Done | Shows the «Vil prøve» list. Own reviews come with login in the interface |
+| «Mine anmeldelser» page | Done | Shows the user's «Vil prøve» list from the API, behind login. Own reviews come with the profile page |
 | User accounts | Done | Register, log in and log out at `/konto`, with sessions in PostgreSQL and an `httpOnly` cookie |
 | Reviews tied to accounts | Done | Writing a review requires login, and the username is shown as the author. Older anonymous reviews are kept as «Anonym student» |
-| Larger dataset on the VM | Done | Slim version: 1 007 wines and 150 000 ratings |
+| Favourites, top 4, «Vil prøve» and «Har prøvd» per user | Done | Heart and bookmark on the wine cards, all three on the wine page. Choosing the top 4 comes with the profile page. See [API](docs/api.md#wine-lists) |
+| Demo user for testing | Done | `demo` / `kork-og-krone`, see [Demo user](#demo-user) |
+| Larger dataset on the VM | Done | Full version: 100 646 wines and 21 013 536 ratings |
 | Continuous integration (CI) | Not yet started | Needs a self-hosted runner |
 
 ### What we want feedback on
@@ -83,6 +85,7 @@ npm ci --prefix frontend
 cp backend/.env.example backend/.env    # then set your database password
 npm run db:migrate --prefix backend
 npm run db:seed:test --prefix backend
+npm run db:seed:demo --prefix backend   # the demo user below
 ```
 
 Start the backend and the frontend in two terminals:
@@ -95,6 +98,24 @@ cd frontend && npm run dev    # http://localhost:5173/project2/
 The landing page needs the backend for wines and categories. Without it, the page shows an error message with a "Prøv igjen" button.
 
 To deploy on the VM, see the [VM guide](docs/vm.md).
+
+### Demo user
+
+To try the features that need login without registering, log in at `/konto` with:
+
+| Username | Password |
+|---|---|
+| `demo` | `kork-og-krone` |
+
+The user has favourites with a top 4, wines on «Vil prøve» and «Har prøvd», and some reviews. It exists
+on the VM, and locally after `npm run db:seed:demo`.
+
+Everyone with the link can log in as `demo` and change its lists and reviews, and the lists are
+public. Do not store anything private on this user. If someone has left it in a strange state, run
+`npm run db:seed:demo` in `backend/` (on the VM too): it puts the lists, the reviews and the password
+back as they were.
+
+Searching and reading reviews never require login.
 
 ## Features
 
@@ -110,7 +131,8 @@ This section describes what users can do. "Backend" means the API supports the f
 | Wine detail page | Done (`wine(id)`) | Done | Name, winery, region, grapes, alcohol, body, acidity, vintages and food pairing in Norwegian. Grapes and food link to the search |
 | Student reviews | Done | Done | 0.5–5 stars in half stars and an optional comment, stored in PostgreSQL. Hover the left half of a star for half a star, or use the arrow keys. The page updates at once without a reload. One review per student per wine |
 | Shared average and distribution | Done | Done | Student reviews count in the average together with X-Wines, also when sorting and filtering. The wine page shows how many gave each score |
-| Wishlist ("Vil prøve") | Planned | Done | Saved in the browser and shown on «Mine anmeldelser». Moves to the backend when login is in the interface |
+| Wine lists: favourite, «Vil prøve» and «Har prøvd» | Done | Done | Stored per user and public, so they follow the user between browsers. Heart and bookmark on the wine cards, all three on the wine page, and «Vil prøve» on «Mine anmeldelser». The buttons change at once and go back with a message if saving fails. Visitors are sent to log in and back. «Har prøvd» takes a wine off «Vil prøve», and a saved review marks the wine as tried. A «Vil prøve» list from before login moves to the user once. See [API](docs/api.md#wine-lists) |
+| Top 4 favourites | Done | Planned | `setTopFavourites` and `topFavourites` in the API. Choosing them comes with the profile page |
 | User accounts | Done | Done | Register, log in and log out at `/konto`. Errors are shown next to the field they are about, in Norwegian. Sessions in PostgreSQL with an `httpOnly` cookie |
 | Reviews with login | Done | Done | Only logged-in users can write, change or delete a review, and only their own. Visitors see the reviews and a link to log in, which brings them back to the wine. `User.reviews` lists a user's reviews for the profile page |
 
@@ -143,6 +165,8 @@ Each row explains what we chose, why, and what else we considered. Added as the 
 | Pagination | GraphQL connection with an opaque cursor that holds an offset. Pages are merged in the Apollo cache | Simple, and works with every sort order. The frontend never reads the cursor, so we can switch to keyset pagination later without changing it | Keyset pagination: faster deep into large results, but harder to combine with many sort orders |
 | Search, filtering and sorting | In the database | Scales to large datasets. The frontend never loads the whole catalogue | Filtering in the browser |
 | Rating average | Stored on the wine and recalculated when a review is saved or deleted | Sorting and filtering by rating never has to count millions of rows | Calculating the average for every query |
+| List buttons | `myLists` asked for with each wine, read from the cache with `useFragment`, and changed with an optimistic answer | A page of wines needs no extra request, every button for a wine agrees, and a click shows at once | Fetching the lists of each wine separately, or waiting for the API before the button changes |
+| Expired session | An Apollo link that fetches `me` again when the API says `UNAUTHENTICATED` | The whole page shows at once that the user is logged out, wherever the error came from | Checking for the error in each feature |
 | Batched lookups | DataLoader for reviews and ratings per wine | A page of wines runs one query per field instead of one per wine (the N+1 problem) | One query per wine |
 | Search state flow | Field text in React state, debounced into the URL, and the query reads only the URL | One source of truth for the search, so reload, shared links and the back button all give the same result | Sending a request directly from the input |
 | Filter panel on small screens | Native `<dialog>` with `showModal()` | The browser handles focus trapping, Escape and returning focus, with no extra JavaScript | A dialog library |
@@ -161,43 +185,46 @@ We use the [X-Wines](https://github.com/rogerioxavier/X-Wines) dataset. It is re
 | Version | Wines | Ratings | Used for |
 |---|---|---|---|
 | Test | 100 | 1 000 | Local development and automated tests |
-| Slim | 1 007 | 150 000 | The VM |
-| Full | 100 646 | 21 013 536 | Load test locally, see the numbers below |
+| Slim | 1 007 | 150 000 | The VM until 17 November 2026 |
+| Full | 100 646 | 21 013 536 | The VM, and the load test below |
 
-Local development uses the Test version. The VM uses the Slim version, because it gives
-enough wines to make search, filters and pagination meaningful, and it imports in a few seconds.
-The Slim files are not in the repository. Download them from
-[Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version) and see the
-[VM guide](docs/vm.md) for how to load them.
+Local development uses the Test version. The VM uses the Full version, so anyone testing the site
+can see that search, filters and pagination stay fast with 100 000 wines and 21 million ratings.
+The Full files are not in the repository. The [VM guide](docs/vm.md) explains where to download
+them and how to load them.
 
 ### Load test with the Full dataset
 
-We loaded the Full version locally to show that the solution scales. Search, filtering, sorting and
-pagination run in PostgreSQL with indexes (a trigram index for text search and B-tree and GIN indexes
-for sorting and filters), and the average and count are stored on the wine, so no query ever counts
-21 million rows. The frontend never loads more than one page of results.
+We loaded the Full version locally and on the VM to show that the solution scales. Search, filtering,
+sorting and pagination run in PostgreSQL with indexes (a trigram index for text search and B-tree and
+GIN indexes for sorting and filters), and the average and count are stored on the wine, so no query
+ever counts 21 million rows. The frontend never loads more than one page of results.
 
-Measured on 16 November 2026, on a MacBook Air M4 with PostgreSQL 17:
+Measured locally on 16 November 2026, on a MacBook Air M4 with PostgreSQL 17, and on the VM on
+17 November 2026, on one core of an AMD EPYC 7742 with PostgreSQL 18:
 
-| Step | Rows | Time |
+| Step | Rows | Local | VM |
+|---|---|---|---|
+| Import of wines | 100 646 | 4.8 s | 14.1 s |
+| Import of ratings | 21 013 536 | 228.8 s | 443.0 s |
+| Recalculating every average | 100 646 wines | 15.3 s | 13.4 s |
+
+| Request | Local | VM |
 |---|---|---|
-| Import of wines | 100 646 | 4.8 s |
-| Import of ratings | 21 013 536 | 228.8 s |
-| Recalculating every average | 100 646 wines | 15.3 s |
+| First page, sorted by rating | 55 ms | 12 ms |
+| Search for "pinot noir" | 49 ms | 32 ms |
+| Red wine from Italy, rating 4+, sorted by name | 23 ms | 15 ms |
+| Counts for every filter group | 57 ms | 344 ms |
 
-| Request | Time |
-|---|---|
-| First page, sorted by rating | 55 ms |
-| Search for "pinot noir" | 49 ms |
-| Red wine from Italy, rating 4+, sorted by name | 23 ms |
-| Counts for every filter group | 57 ms |
+On the VM, each request was sent with `curl` through Apache, and the table shows the median of three
+runs after one warm-up. The filter counts go through every wine that matches, and the VM has only one
+CPU core, so that request is the slowest there.
 
 The database is 2.4 GB in total: 2.2 GB of ratings and 156 MB of wines.
+After the import, the VM has 2.7 GB of disk left.
 
 The ratings file is 1 GB, which is larger as one string than Node allows, so the import reads it line
 by line and writes it in batches of 5 000. That keeps the memory use flat, whichever version is loaded.
-
-The VM uses the Slim version, because the Full dataset needs more disk than the VM has to spare.
 
 This is subject to change as needed.
 
@@ -216,6 +243,7 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 - Giving a review works with the keyboard: the stars are radio buttons, so the arrow keys move through every half star, and each half is at least 24 × 24 px to click (WCAG 2.5.8).
 - Loading states are announced in a live region. Errors use `role="alert"` and have a "Prøv igjen" button. The message after saving a review stays in the same live region, so it is announced.
 - Click targets are at least 44 × 44 px.
+- The list buttons are toggle buttons (`aria-pressed`). On the wine page they have visible text in a named group. On the cards they are icons, with the wine's name in the accessible name («Favoritt Origem Merlot»). A pressed button gets a filled icon and a background, so the state does not rest on colour alone.
 - Animations respect `prefers-reduced-motion`.
 - No horizontal scrolling at 320 px width (WCAG 1.4.10, reflow).
 - Text contrast is at least 4.9:1 in both light and dark mode.
@@ -227,10 +255,11 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 - Playwright with axe-core against WCAG 2.1 A and AA, on desktop and mobile.
 - An automated test for reflow at 320 px.
 - Manual testing with only the keyboard.
+- Screen reader flows: Playwright steps through the flows and checks where focus goes and what the live regions say, for example after removing a filter, a failed login or saving a review. See [screen reader testing](docs/screen-reader.md) for what we found and fixed, and the script for testing by hand with VoiceOver.
 
 ### Some known gaps
 
-- We have not tested with a screen reader yet.
+- VoiceOver has been run automated (11 of 15 steps passed, see the [VoiceOver report](docs/voiceover-report.md)), but not yet by hand. Empty required fields are read as «invalid data» before the user has done anything. See [screen reader testing](docs/screen-reader.md).
 - eslint-plugin-jsx-a11y is not set up yet.
 
 ## Sustainability
@@ -239,6 +268,7 @@ We follow the principle from the course: measure, set a budget and show the numb
 
 ### Design choices
 
+- No video or large images on the landing page. They would slow the page down and use power and bandwidth on every visit, without helping anyone find a wine. A video makes sense where the first impression is the point, such as the website for a portfolio, a restaurant or a stunt driver. Here the wines are the point, so the landing page opens with the search field. The app has no image or video files at all; the bottle on the landing page is drawn in SVG in the code.
 - SVG bottle illustrations instead of product photos. One small reusable component replaces thousands of images.
 - System fonts. The site downloads no web fonts.
 - Dark mode via `prefers-color-scheme`. This uses less energy on OLED screens.
@@ -276,10 +306,10 @@ and because the test was run over VPN. These are the "before" numbers. Compressi
 
 | Level | Tools | What we test | Number of tests |
 |---|---|---|---|
-| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the wishlist page, loading, empty and error states, and axe on each component | 269 in 28 files |
+| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the list buttons and «Mine anmeldelser», the cache rules for the lists, an expired session, loading, empty and error states, and axe on each component | 373 in 42 files |
 | Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting, review validation, and passwords, sessions and rate limiting | 92 in 11 files (6 skipped: they need a test database) |
-| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, and no axe violations (WCAG 2.1 AA) | 50 (24 tests in 2 browser projects, and 2 for mobile only) |
-| API | Vitest with Apollo Server (`executeOperation`) | Login and reviews through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Count again |
+| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), and no axe violations (WCAG 2.1 AA) | 82 (2 skipped) |
+| API | Vitest with Apollo Server (`executeOperation`) | Login, reviews, wine lists, the top 4 and the demo user through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Count again |
 
 Counted on 16 November 2026. The skipped backend tests run the user store against a real database, and need `TEST_DATABASE_URL`.
 
@@ -369,9 +399,10 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 ### Next: towards the final submission
 
 - [x] Login in the interface: forms for register and login, and reviews tied to the account instead of the anonymous ID.
-- [ ] Favourites with a top 4, «Vil prøve» and «Har prøvd» stored per user.
+- [x] Favourites with a top 4, «Vil prøve» and «Har prøvd» stored per user (backend and API).
+- [x] The lists in the interface: heart, bookmark and «Har prøvd» on the wines.
 - [ ] Profile page with the top 4, the lists and the user's reviews.
-- [ ] Wishlist stored in the backend, so it follows the user between devices.
+- [x] Wishlist stored in the backend, so it follows the user between devices.
 - [ ] Calmer landing page: less text, a separate «Om» page, and a burger menu on mobile.
 - [ ] CI, an enforced coverage threshold, and eslint-plugin-jsx-a11y.
 - [ ] Measure sustainability and fill in the budget table.
@@ -384,7 +415,7 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 - [x] Wine detail page.
 - [x] Student reviews: GraphQL mutation, database tables, validation, and the new rating shown at once.
 - [x] Half stars, a shared average and the rating distribution.
-- [x] «Mine anmeldelser» with the wishlist.
+- [x] «Mine anmeldelser» with the «Vil prøve» list from the API.
 - [x] User accounts in the backend.
 - [x] Database migrations.
 - [x] Larger dataset on the VM.
@@ -406,7 +437,8 @@ Remove known issues as they are fixed.
 - [Setup](docs/setup.md): Git, dependencies, `.env` and local start
 - [Database](docs/database.md): PostgreSQL on macOS, Windows and Ubuntu
 - [VM](docs/vm.md): deployment, Apache and running the backend with `nohup`
-- [API](docs/api.md): GraphQL queries, user accounts, reviews, database tests and the X-Wines citation
-- [Manual testing](docs/manual-testing.md): how to test login, reviews and other user data by hand
+- [API](docs/api.md): GraphQL queries, user accounts, reviews, wine lists, the demo user, database tests and the X-Wines citation
+- [Manual testing](docs/manual-testing.md): how to test login, reviews, wine lists and the demo user by hand
+- [Screen reader testing](docs/screen-reader.md): what we found, what we fixed and the VoiceOver script
 - [Workflow](docs/workflow.md): branches, reviews and checks
 - [Tasks](docs/tasks.md): requirements and sketches

@@ -107,6 +107,20 @@ describe('AuthForm', () => {
     await screen.findByRole('button', { name: 'Logg inn' });
   });
 
+  it('is ready again, with a message, when sending fails in a way it did not expect', async () => {
+    const onSubmit = vi.fn(() => Promise.reject(new Error('Unexpected')));
+    const user = userEvent.setup();
+    render(<AuthForm mode="login" onSubmit={onSubmit} />);
+    await fillIn(user, 'kari', PASSWORD);
+
+    await user.click(screen.getByRole('button', { name: 'Logg inn' }));
+
+    expect(await screen.findByRole('button', { name: 'Logg inn' })).not.toHaveAttribute(
+      'aria-disabled',
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Noe uventet gikk galt. Prøv igjen.');
+  });
+
   it('only shows the rules when creating a user', () => {
     renderForm('login');
     expect(usernameField()).not.toHaveAccessibleDescription();

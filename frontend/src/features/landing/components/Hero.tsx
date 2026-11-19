@@ -31,7 +31,7 @@ export function Hero() {
             <h2 id="suggestions-title" className="sr-only">
               Forslag til søk
             </h2>
-            <ul aria-labelledby="suggestions-title" className={styles.chips}>
+            <ul role="list" aria-labelledby="suggestions-title" className={styles.chips}>
               {SUGGESTIONS.map((s) => (
                 <li key={s.label}>
                   <ChipLink to={buildSearchUrl(s.search)} tone="onBrand">

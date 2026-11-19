@@ -1,4 +1,6 @@
 export { Bottle } from './Bottle';
+export { BookmarkIcon } from './BookmarkIcon';
+export { CheckIcon } from './CheckIcon';
 export { ChipLink } from './Chip';
 export { StarIcon, Stars } from './Stars';
 export { EmptyState } from './EmptyState';

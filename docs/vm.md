@@ -311,9 +311,17 @@ you start, and check who runs the backend (see [Start](#start)).
    node --version      # 24 or newer; otherwise `source ~/.bash_profile`
    npm ci
    npm run db:migrate
+   npm run db:seed:demo   # the demo user in the README: creates it, or puts it back as it was
    ```
 
-   Then start it with the `nohup` commands in [Start](#start), and run the checks there.
+   Then start it with the `nohup` commands in [Start](#start), and run the checks there. Check
+   that the API knows the newest fields before you publish the frontend, for example:
+
+   ```bash
+   curl -s http://127.0.0.1:3001/graphql -H 'content-type: application/json' -d '{"query":"{ wines(first: 1) { edges { node { myLists } } } }"}'
+   ```
+
+   `Cannot query field` means the old backend is still running, or the migration did not run.
 
 5. **Publish the frontend:**
 
@@ -335,7 +343,8 @@ you start, and check who runs the backend (see [Start](#start)).
 ### Restore a backup
 
 If an update went wrong and the data must go back: stop the backend, restore, check out the
-version that matches the backup, and start again.
+version that matches the backup, and start again. Reviews and accounts created after the backup
+are lost.
 
 ```bash
 sudo -u postgres pg_restore --clean --if-exists -d vinmonopolet ~/backups/<file>.dump
@@ -392,7 +401,8 @@ its `last` folder: `XWines_Full_100K_wines.csv` (36 MB) and `XWines_Full_21M_rat
    ```
 
 The import is safe to run more than once: wines that are already there are updated, not duplicated,
-and ratings that are already there are skipped. The backend does not need a restart.
+and ratings that are already there are skipped. Student reviews and user accounts are not touched.
+The backend does not need a restart.
 
 The same script loads the Slim version (1 007 wines, 150 000 ratings) from
 [Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version), and the Test version

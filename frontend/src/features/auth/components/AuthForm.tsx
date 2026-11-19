@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
+import { ERROR_DETAILS } from '../../../lib/errors';
 import { reasonFailure, type AuthFailure } from '../api/authMessages';
 import type { Credentials } from '../AuthContext';
 import {
@@ -37,17 +38,18 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
   const [formError, setFormError] = useState('');
   const [working, setWorking] = useState(false);
   const id = useId();
-  const inputs = {
-    username: useRef<HTMLInputElement>(null),
-    password: useRef<HTMLInputElement>(null),
-  };
+  // Two plain refs, passed straight to `ref`. Keeping them in an object and reading
+  // `inputs.password` while rendering breaks the react-hooks/refs rule (React Compiler).
+  const usernameInput = useRef<HTMLInputElement>(null);
+  const passwordInput = useRef<HTMLInputElement>(null);
   const isRegister = mode === 'register';
 
   /** Shows the messages and moves focus to the first field that has one. */
   function showFieldErrors(errors: FieldErrors) {
     setFieldErrors(errors);
     const first = FIELDS.find((field) => errors[field]);
-    if (first) inputs[first].current?.focus();
+    if (first === 'username') usernameInput.current?.focus();
+    else if (first === 'password') passwordInput.current?.focus();
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -65,11 +67,19 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
     if (Object.keys(errors).length > 0) return;
 
     setWorking(true);
-    const failure = await onSubmit({
-      username: normalizeUsername(values.username),
-      password: values.password,
-    });
-    setWorking(false);
+    let failure: AuthFailure | null;
+    try {
+      failure = await onSubmit({
+        username: normalizeUsername(values.username),
+        password: values.password,
+      });
+    } catch {
+      // onSubmit should answer with a message, but if it throws, the form must not stay stuck.
+      failure = { message: ERROR_DETAILS.unknown };
+    } finally {
+      // Also when onSubmit throws, so the button never stays at «Logger inn …».
+      setWorking(false);
+    }
 
     if (failure?.field) {
       const errors: FieldErrors = {};
@@ -102,7 +112,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           </p>
         )}
         <input
-          ref={inputs.username}
+          ref={usernameInput}
           id={`${id}-username`}
           name="username"
           value={values.username}
@@ -130,7 +140,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           </p>
         )}
         <input
-          ref={inputs.password}
+          ref={passwordInput}
           id={`${id}-password`}
           name="password"
           type="password"

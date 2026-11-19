@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { parseSearchParams, toSearchParams } from '../../lib/searchParams';
 
-const DEBOUNCE_MS = 300;
+/** How long the field waits after the last key press before it searches. Exported for the tests. */
+export const SEARCH_DEBOUNCE_MS = 300;
 
 const normalize = (text: string) => text.trim().replace(/\s+/g, ' ');
 
@@ -33,7 +34,7 @@ export function useSearchText() {
     if (normalize(text) === urlText) return;
     const timer = setTimeout(() => {
       setParams(toSearchParams({ ...parseSearchParams(params), q: text }), { replace: true });
-    }, DEBOUNCE_MS);
+    }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [text, urlText, params, setParams]);
 

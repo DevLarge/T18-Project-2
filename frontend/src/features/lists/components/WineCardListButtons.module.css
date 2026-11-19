@@ -1,0 +1,56 @@
+/* In the top right corner of the card, over the link that covers the whole card. */
+.actions {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  gap: var(--space-1);
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  width: var(--tap-target);
+  height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.button svg {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  transition: fill var(--transition);
+}
+
+.button:hover {
+  background: var(--color-surface-muted);
+}
+
+.button[aria-pressed='true'] svg {
+  fill: var(--color-brand);
+}
+
+/* Below the card's content, across both columns. */
+.error {
+  grid-column: 1 / -1;
+  font-size: var(--text-sm);
+  color: var(--color-danger);
+}
+
+@media (prefers-color-scheme: dark) {
+  .button svg {
+    stroke: var(--cork-300);
+  }
+
+  .button[aria-pressed='true'] svg {
+    fill: var(--cork-300);
+  }
+}

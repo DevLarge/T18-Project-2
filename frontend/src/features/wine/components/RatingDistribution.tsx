@@ -15,7 +15,7 @@ export function RatingDistribution({ distribution }: { distribution: RatingCount
       <p className={styles.note}>
         Fra X-Wines og studenter. Halve stjerner telles med stjernen over.
       </p>
-      <ul className={styles.rows}>
+      <ul role="list" className={styles.rows}>
         {rows.map(({ stars, count }) => (
           <li key={stars} className={styles.row}>
             <span className={styles.label}>{pluralize(stars, 'stjerne', 'stjerner')}</span>

@@ -122,4 +122,10 @@ describe('cursor', () => {
     it('rejects an invalid cursor', () => {
     expect(() => decodeCursor('not-a-cursor')).toThrow('Invalid cursor.');
     });
+
+    it('rejects an offset too large for the database, instead of a server error', () => {
+    const huge = Buffer.from(`offset:${'9'.repeat(25)}`).toString('base64');
+    expect(() => decodeCursor(huge)).toThrow('Invalid cursor.');
+    expect(() => decodeCursor(Buffer.from('offset:1000000001').toString('base64'))).toThrow('Invalid cursor.');
+    });
 });

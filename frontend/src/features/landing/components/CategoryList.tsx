@@ -16,7 +16,7 @@ export function CategoryList({ categories }: { categories: CategoryCount[] }) {
 
   return (
     // data-scroll-x: scroller horisontalt med vilje på mobil (brukes av E2E-reflow-testen).
-    <ul className={styles.list} data-scroll-x>
+    <ul role="list" className={styles.list} data-scroll-x>
       {visible.map((type) => {
         const count = byType.get(type) ?? 0;
         return (

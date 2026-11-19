@@ -1,9 +1,11 @@
 import { useEffect, useRef, useId } from 'react';
+import { useLocation } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { SearchForm } from '../../components/ui/SearchForm';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
+import { focusIfLost } from '../../lib/focus';
 import { formatCount, pluralize } from '../../lib/format';
 import { activeFilterCount, type SearchState, type SortOption } from '../../lib/searchParams';
 import type { FilterGroup } from './api/toFilterGroups';
@@ -62,6 +64,18 @@ export function SearchView(props: SearchViewProps) {
 
   const listRef = useRef<HTMLUListElement>(null);
   const firstNewWine = useRef<number | null>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const { search } = useLocation();
+  const previousSearch = useRef(search);
+
+  // Links on this page change the URL and are often gone afterwards: a removed filter,
+  // «Nullstill filtre», a suggestion when nothing matched. The route stays the same, so
+  // the layout does not move focus. The h1 takes it, and the live region reads the result.
+  useEffect(() => {
+    if (previousSearch.current === search) return;
+    previousSearch.current = search;
+    focusIfLost(headingRef.current);
+  }, [search]);
 
   // The button can disappear after the last page, so keyboard and screen
   // reader users continue from the first new wine instead of losing their place.
@@ -90,7 +104,9 @@ export function SearchView(props: SearchViewProps) {
 
   return (
     <div className={`container ${styles.page}`}>
-      <h1 className={styles.title}>Utforsk viner</h1>
+      <h1 ref={headingRef} className={styles.title}>
+        Utforsk viner
+      </h1>
 
       <SearchForm
         label="Søk etter vin"

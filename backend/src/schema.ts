@@ -152,10 +152,16 @@ export const typeDefs = `#graphql
     }
 
     type Mutation {
-    "Adds a review, or updates the user's earlier review of the same wine. Requires login (UNAUTHENTICATED)."
+    """
+    Adds a review, or updates the user's earlier review of the same wine. Also puts the wine on
+    the user's TRIED list (and so takes it off WANT_TO_TRY). Requires login (UNAUTHENTICATED).
+    """
     saveReview(input: ReviewInput!): Review!
 
-    "Deletes the user's review of a wine. Returns false if there was none. Requires login (UNAUTHENTICATED)."
+    """
+    Deletes the user's review of a wine. Returns false if there was none. The wine stays on the
+    TRIED list. Requires login (UNAUTHENTICATED).
+    """
     deleteReview(wineId: ID!): Boolean!
     }
 `;

@@ -2,6 +2,7 @@
 // Without them, a page of 50 wines would run one query per wine for each field (the "N+1 problem").
 import DataLoader from 'dataloader';
 import { pool } from './db';
+import { sortLists, type WineList } from './lists/wine-lists';
 
 // A row from the wine table, as returned by pg.
 export interface WineRow {
@@ -125,7 +126,28 @@ export function createLoaders() {
         return userIds.map((id) => byId.get(id) ?? null);
     });
 
-    return { wines, studentRatings, ratingDistributions, reviews, usernames };
+    // One loader per user, because the user is part of the query. In practice there is only one:
+    // the logged-in user. A page of wines then asks for their lists in one query.
+    const listLoaders = new Map<number, DataLoader<number, WineList[]>>();
+
+    function myLists(userId: number) {
+        let loader = listLoaders.get(userId);
+        if (!loader) {
+            loader = new DataLoader<number, WineList[]>(async (wineIds) => {
+                const result = await pool.query<{ wine_id: number; list: WineList }>(
+                    'SELECT wine_id, list FROM user_wine WHERE user_id = $1 AND wine_id = ANY($2)',
+                    [userId, [...wineIds]],
+                );
+                return wineIds.map((id) =>
+                    sortLists(result.rows.filter((row) => row.wine_id === id).map((row) => row.list)),
+                );
+            });
+            listLoaders.set(userId, loader);
+        }
+        return loader;
+    }
+
+    return { wines, studentRatings, ratingDistributions, reviews, usernames, myLists };
 }
 
 export type Loaders = ReturnType<typeof createLoaders>;

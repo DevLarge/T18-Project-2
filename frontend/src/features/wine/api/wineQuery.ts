@@ -20,6 +20,7 @@ export const WINE_QUERY = gql`
       vintages
       communityRating
       communityRatingCount
+      myLists
     }
   }
 `;

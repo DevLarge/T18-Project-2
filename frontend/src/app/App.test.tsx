@@ -34,7 +34,8 @@ describe('AppRoutes', () => {
   it.each([
     ['/finnes-ikke', 'Fant ikke siden'],
     ['/vin/abc', 'Fant ikke vinen'],
-    ['/mine', 'Mine anmeldelser'],
+    // Behind login: a visitor is sent to /konto.
+    ['/mine', 'Logg inn'],
   ])('shows the right page for %s', async (route, heading) => {
     renderRoute(route);
     expect(await findHeading(heading)).toBeInTheDocument();
