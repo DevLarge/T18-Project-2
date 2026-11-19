@@ -236,14 +236,14 @@ const STEPS = [
     },
   },
   {
-    title: '«Vil prøve» on the wine page, then remove it on «Mine anmeldelser»',
-    expected: '«Fjernet fra listen. Listen er tom.» Focus on «Vil prøve, heading level 2».',
+    title: '«Vil prøve» on the wine page, then remove it on the «Vil prøve» list',
+    expected: '«Fjernet fra listen. Listen er tom.» Focus on «Vil prøve, heading level 1».',
     expect: [/fjernet fra listen/i, /vil prøve/i],
     ms: 10000,
     async run() {
       await press(main().getByRole('button', { name: 'Vil prøve', exact: true }), 'Space');
       await wait(1500);
-      await go('mine');
+      await go('mine/vil-prove');
       await press(
         main()
           .getByRole('button', { name: /^Vil prøve/ })

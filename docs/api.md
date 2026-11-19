@@ -102,15 +102,18 @@ mutation DeleteReview($wineId: ID!) {               # requires login, deletes on
 }
 ```
 
-A user's reviews are a field on `User`, newest first, with the same pages as the wine search.
-Reviews are public, so the field is meant for other users' profiles as well:
+A user's reviews are a field on `User`. Reviews are public, so the field is meant for other users'
+profiles as well. `order` is `NEWEST` (the default) or `OLDEST`, by when each review was *given*:
+an edit does not move a review, so a review edited while someone pages through the list is neither
+skipped nor shown twice. The cursor is the id of the last review on the page, in both orders; pass
+the same `order` with `after`.
 
 ```graphql
-query MyReviews($after: String) {
+query MyReviews($after: String, $order: ReviewOrder!) {
   me {
-    reviews(first: 10, after: $after) {
+    reviews(first: 10, after: $after, order: $order) {
       totalCount
-      edges { node { rating comment updatedAt wine { id name } } }
+      edges { node { rating comment createdAt updatedAt wine { id name } } }
       pageInfo { hasNextPage endCursor }
     }
   }
@@ -120,7 +123,7 @@ query MyReviews($after: String) {
 | Error code | When |
 |---|---|
 | `UNAUTHENTICATED` | `saveReview` or `deleteReview` without a valid session |
-| `BAD_USER_INPUT` | A rating that is not 0.5–5 in half stars, a too long comment, an unknown wine, or an invalid cursor |
+| `BAD_USER_INPUT` | A rating that is not 0.5–5 in half stars, a too long comment, an unknown wine, an invalid cursor, or an unknown `order` |
 
 `first` is limited to 50. `studentRating`, `reviews`, `Review.author` and `Review.wine` are loaded
 in batches with DataLoader, so a page of wines or reviews runs one query per field instead of one per row.
@@ -210,7 +213,7 @@ In the frontend, put the page under `<RequireAuth>` in `App.tsx`, and read the u
 | `auth/auth-service.test.ts` | Register, login, logout and session expiry with an in-memory store |
 | `auth/auth-api.test.ts` | Real GraphQL requests through Apollo Server, with a fake browser that keeps the cookie: two browsers, logout, forged cookies, error codes, and that no field exposes the password hash |
 | `auth/user-store.db.test.ts` | The SQL against PostgreSQL. Skipped unless `TEST_DATABASE_URL` is set |
-| `review-api.db.test.ts` | Reviews through Apollo Server against PostgreSQL, with one fake browser per user: login required, one review per user and wine, users cannot see or delete each other's reviews, the average follows at once, old anonymous reviews, and `User.reviews` with pages that neither skip nor repeat a review edited meanwhile. Skipped unless `TEST_DATABASE_URL` is set |
+| `review-api.db.test.ts` | Reviews through Apollo Server against PostgreSQL, with one fake browser per user: login required, one review per user and wine, users cannot see or delete each other's reviews, the average follows at once, old anonymous reviews, and `User.reviews` newest or oldest first, with pages that neither skip nor repeat a review edited meanwhile. Skipped unless `TEST_DATABASE_URL` is set |
 
 ## Wine lists
 
@@ -289,17 +292,41 @@ The code is in `frontend/src/features/lists/`.
 | Part | What it does |
 |---|---|
 | `lib/wineLists.ts` | The list rules, so a button can change before the API answers. The same rules as `backend/src/lists/wine-lists.ts`: change both together. Both are tested |
-| `myLists` in the wine queries | The search, the landing page, the wine page and «Mine anmeldelser» ask for `myLists` with each wine, so a page needs no extra request for the buttons |
+| `myLists` in the wine queries | The search, the landing page, the wine page, «Min side» and the list pages ask for `myLists` with each wine, so a page needs no extra request for the buttons |
 | `useWineList(wineId, list)` | Returns `{ isSaved, toggle, error }`. One change at a time per wine and list, also across buttons (a heart on a card and «Favoritt» on the wine page), so two requests never arrive in the wrong order. Reads `myLists` from the cache with `useFragment`, so every button for the same wine agrees. The button changes at once (`optimisticResponse`, with the same rules as the API in `lib/wineLists.ts`), and goes back with a Norwegian message if the request fails. A visitor is sent to `/konto` and back |
 | `WineListButtons` | «Favoritt», «Vil prøve» and «Har prøvd» on the wine page: toggle buttons (`aria-pressed`) with visible text, in a named group |
 | `WineCardListButtons` | The heart and the bookmark on each wine card. Icons only, with the wine's name in the accessible name |
-| `useMyWineList(list)` | One of the user's lists, 24 wines per page, for «Mine anmeldelser» (behind login) and later the profile |
+| `useMyWineList(list)` | One of the user's lists, 24 wines per page, for the list pages and the top 4 editor. It shows what the cache has at once, and always asks for a whole page too (`cache-and-network`), since «Min side» keeps only the first four of each list in the same place |
 | `updateListPages` | Keeps the cached list pages in step with a change: a wine that left a list is taken out at once, and a list the wine joined is fetched again the next time it is shown, with the new wine first |
 | `useLegacyWishlistImport` | Moves a «Vil prøve» list stored in the browser before login (`kk:wishlist`) to the user once, oldest first. A wine that no longer exists is skipped. The old list is only removed when every wine has been handled. The browser cannot know whose list it was, so on a shared computer it goes to the first user who logs in. It only covers lists from before login came, so we accept that |
 
 Frontend tests: `lib/wineLists.test.ts`, `features/lists/**/*.test.ts(x)`, `components/ui/WineCard.test.tsx`,
-`features/my/MyPage.test.tsx`, and `e2e/lists.spec.ts`, which runs the whole flow against a small fake
-API that remembers the lists.
+`features/my/**/*.test.ts(x)`, and `e2e/lists.spec.ts` and `e2e/profile.spec.ts`, which run the whole
+flow against the fake API in `e2e/support/fakeApi.ts`. It remembers the lists and the top 4.
+
+### «Min side»
+
+The code is in `frontend/src/features/my/`. Every page is behind `RequireAuth`.
+
+| Address | What it shows |
+|---|---|
+| `/mine` | «Min side»: the username and «Medlem siden …», the top 4, the four newest wines on each list with «Se alle», and the four newest reviews. All in one request (`MyProfile`) |
+| `/mine/favoritter`, `/mine/vil-prove`, `/mine/har-provd` | One whole list, newest first, 24 at a time with «Last inn flere». An unknown list shows «Fant ikke listen» |
+| `/mine/dommer` | All the user's reviews, «Nyeste først» or «Eldste først» (`?sortering=eldste` in the URL), 10 at a time |
+
+| Part | What it does |
+|---|---|
+| `useMyProfile` | The `MyProfile` query. The lists in it are stored by name (`User.wines` with `keyArgs: ['list']`), so they are the same ones the list pages show, and a button on a card updates both. While a list is fetched again, the page keeps what it had (`previousData`) |
+| `TopFavourites` | The top 4 in its own frame: always four numbered places, «Ledig plass» for a free one, and «Endre topp 4» when the user has favourites |
+| `TopFavouritesEditor` | Choosing the top 4 with buttons only (no drag and drop): «Flytt opp», «Flytt ned», «Ta ut» and «Legg til», named with the wine («Flytt opp Origem Merlot»). Each change is read out in a live region, and focus stays on the button or moves to the nearest one when it is gone. Nothing is saved before «Lagre topp 4». The answer from `setTopFavourites` is the user, so «Min side» updates from it without a new request |
+| `topFavouritesDraft.ts` | The steps of the editor as pure functions, with at most four wines, the same limit as the API |
+| `ReviewItem` | One review: the wine, the stars, «Gitt …» and «· endret …» when it was saved again later |
+| `useRemovalMessage` | When a wine taken off a list disappears from the page, says so in a live region and moves focus to the list's heading |
+
+Known limits, on purpose: when a wine is taken off a list on «Min side», the preview shows one wine
+fewer until the page is loaded again (fetching the list again would also reset «Last inn flere» on
+the list pages). «Min side» shows changes made in another tab or device after a reload. Changes in
+«Endre topp 4» are lost when the user leaves the page without saving.
 
 ## Demo user
 
