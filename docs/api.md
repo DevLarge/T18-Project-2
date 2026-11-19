@@ -51,6 +51,12 @@ query {
 During development, Vite forwards `/graphql` to the backend. On the VM, Apache forwards
 `/project2/graphql`. Use `${import.meta.env.BASE_URL}graphql` as the endpoint so both work.
 
+When any request answers `UNAUTHENTICATED`, the session has ended while the page was open (it
+expired, or the user logged out in another tab). A link in `lib/apollo.ts` then fetches `me` again,
+so the header, the review form and the list buttons all show that nobody is logged in. After a
+login or logout, `AuthProvider` calls `resetStore()`, which empties the cache and fetches the
+queries on the page again, `me` included, with the new cookie.
+
 ## Tests
 
 `npm test` in `backend/` runs the unit tests. The API tests that need PostgreSQL are described
@@ -274,6 +280,24 @@ Choices and why:
 |---|---|
 | `lists/lists-api.db.test.ts` | Through Apollo Server against PostgreSQL: login required, adding and removing twice, several lists, «Har prøvd» takes the wine off «Vil prøve», users kept apart, unknown wines and lists, pages that do not skip, one query for `myLists` on a page of 24, the top 4 rules and order, two changes at once, the database constraints, and that a saved review marks the wine as tried |
 | `demo/demo-user.db.test.ts` | The demo user: the documented password works, the data follows the rules, the averages are updated, and running it again gives the same state |
+
+### In the frontend
+
+The code is in `frontend/src/features/lists/`.
+
+| Part | What it does |
+|---|---|
+| `myLists` in the wine queries | The search, the landing page, the wine page and «Mine anmeldelser» ask for `myLists` with each wine, so a page needs no extra request for the buttons |
+| `useWineList(wineId, list)` | Returns `{ isSaved, toggle, error }`. Reads `myLists` from the cache with `useFragment`, so every button for the same wine agrees. The button changes at once (`optimisticResponse`, with the same rules as the API in `lib/wineLists.ts`), and goes back with a Norwegian message if the request fails. A visitor is sent to `/konto` and back |
+| `WineListButtons` | «Favoritt», «Vil prøve» and «Har prøvd» on the wine page: toggle buttons (`aria-pressed`) with visible text, in a named group |
+| `WineCardListButtons` | The heart and the bookmark on each wine card. Icons only, with the wine's name in the accessible name |
+| `useMyWineList(list)` | One of the user's lists, 24 wines per page, for «Mine anmeldelser» (behind login) and later the profile |
+| `updateListPages` | Keeps the cached list pages in step with a change: a wine that left a list is taken out at once, and a list the wine joined is fetched again the next time it is shown, with the new wine first |
+| `useLegacyWishlistImport` | Moves a «Vil prøve» list stored in the browser before login (`kk:wishlist`) to the user once, oldest first. A wine that no longer exists is skipped. The old list is only removed when every wine has been handled |
+
+Frontend tests: `lib/wineLists.test.ts`, `features/lists/**/*.test.ts(x)`, `components/ui/WineCard.test.tsx`,
+`features/my/MyPage.test.tsx`, and `e2e/lists.spec.ts`, which runs the whole flow against a small fake
+API that remembers the lists.
 
 ## Demo user
 
