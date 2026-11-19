@@ -233,6 +233,7 @@ The table `user_wine` has one row per user, list and wine: `id`, `user_id`, `win
 |---|---|
 | A wine is at most once on each list | `UNIQUE (user_id, list, wine_id)`. Adding it again changes nothing |
 | A wine can be on several lists, such as a favourite that is also tried | No rule against it |
+| A tried wine can go back on «Vil prøve», and is then on both | A choice: the user may want to taste it again, for example another vintage. Only putting a wine on «Har prøvd» moves it, not the other way. Tested in `lists-api.db.test.ts` and `lib/wineLists.test.ts` |
 | «Har prøvd» takes the wine off «Vil prøve» | `setWineInList` in `wine-lists.ts`, in the same transaction |
 | A saved review puts the wine on «Har prøvd» | `saveReview`, in the same transaction as the review. Deleting the review keeps the wine on «Har prøvd» |
 | The top 4 has at most four wines, each once, all favourites | `setTopFavourites` checks and gives a clear error. The database checks it too: `top_position BETWEEN 1 AND 4`, a unique index on `(user_id, top_position)`, and `CHECK (top_position IS NULL OR list = 'FAVOURITE')` |
@@ -323,6 +324,19 @@ cd backend
 DATABASE_URL=postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonopolet_test npm run db:migrate
 ```
 
+The migration uses `DATABASE_URL`, so it is set to the test database for this one command. The
+variable set in the command wins over the one in `backend/.env`. On Windows PowerShell, which does
+not understand `NAME=value command`, set it first and remove it afterwards, so the next migration
+goes to your own database again:
+
+```powershell
+$env:DATABASE_URL="postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonopolet_test"
+npm run db:migrate
+Remove-Item Env:DATABASE_URL
+```
+
+Run the same command for the test database every time you pull a new migration.
+
 Then run all tests, including the database tests:
 
 ```bash
@@ -330,6 +344,5 @@ TEST_DATABASE_URL=postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonop
 ```
 
 On Windows PowerShell, set the variable first: `$env:TEST_DATABASE_URL="postgresql://..."`, then `npm test`.
-Run the migration again after pulling a new migration.
 
 See [manual testing](manual-testing.md) for how to test users and user data by hand.

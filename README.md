@@ -108,9 +108,14 @@ To try the features that need login without registering, log in at `/konto` with
 | `demo` | `kork-og-krone` |
 
 The user has favourites with a top 4, wines on «Vil prøve» and «Har prøvd», and some reviews. It exists
-on the VM, and locally after `npm run db:seed:demo`, which also resets it if someone has changed it.
-Everyone can see the password, so do not store anything private on this user. Searching and reading
-reviews never require login.
+on the VM, and locally after `npm run db:seed:demo`.
+
+Everyone with the link can log in as `demo` and change its lists and reviews, and the lists are
+public. Do not store anything private on this user. If someone has left it in a strange state, run
+`npm run db:seed:demo` in `backend/` (on the VM too): it puts the lists, the reviews and the password
+back as they were.
+
+Searching and reading reviews never require login.
 
 ## Features
 
