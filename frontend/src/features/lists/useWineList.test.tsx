@@ -7,6 +7,7 @@ import { MockLink } from '@apollo/client/testing';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { createApolloCache } from '../../lib/apollo';
 import type { WineListName } from '../../lib/wineLists';
+import { HELD_BACK } from '../../test/heldBack';
 import { ME_QUERY } from '../auth/api/authQueries';
 import { AuthProvider } from '../auth/AuthProvider';
 import { useAuth } from '../auth/useAuth';
@@ -14,11 +15,6 @@ import { SET_WINE_IN_LIST_MUTATION, WINE_LISTS_FRAGMENT } from './api/listQuerie
 import { useWineList } from './useWineList';
 
 const WINE_ID = '7';
-/**
- * A delay for an answer the test never waits for. The change stays on its way for the rest of the
- * test, so the test does not depend on how fast the computer is.
- */
-const HELD_BACK = 10_000;
 const USER = { __typename: 'User', id: '1', username: 'kari', createdAt: '2026-11-19T12:00:00Z' };
 
 /** A plain button for one list, as the real buttons use the hook. */

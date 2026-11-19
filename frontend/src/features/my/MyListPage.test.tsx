@@ -8,6 +8,7 @@ import { axe } from 'vitest-axe';
 import { createApolloCache } from '../../lib/apollo';
 import { meMock, TEST_USER } from '../../test/authMocks';
 import { AuthReady } from '../../test/AuthReady';
+import { HELD_BACK } from '../../test/heldBack';
 import { AuthProvider } from '../auth/AuthProvider';
 import { SET_WINE_IN_LIST_MUTATION } from '../lists/api/listQueries';
 import { LIST_PAGE_SIZE } from '../lists/api/useMyWineList';
@@ -144,22 +145,34 @@ describe('MyListPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Vil prøve' })).toHaveFocus();
   });
 
-  it('shows the wines «Min side» already has at once, then the whole first page', async () => {
+  describe('when «Min side» has already fetched the first four', () => {
     const six = ['1', '2', '3', '4', '5', '6'].map((id) => ({ id, name: `Vin ${id}` }));
-    // «Min side» has fetched the first four, into the same place in the cache.
-    const cache = createApolloCache();
-    const firstFour = page(six.slice(0, 4), { totalCount: 6, next: 'c4' });
-    cache.writeQuery({
-      query: MY_WINE_LIST_QUERY,
-      variables: { list: 'WANT_TO_TRY', first: 4 },
-      data: (firstFour.result as { data: Record<string, unknown> }).data,
+
+    /** A cache with the four wines «Min side» fetched, in the same place as the list page's. */
+    function cacheFromMyPage() {
+      const cache = createApolloCache();
+      const firstFour = page(six.slice(0, 4), { totalCount: 6, next: 'c4' });
+      cache.writeQuery({
+        query: MY_WINE_LIST_QUERY,
+        variables: { list: 'WANT_TO_TRY', first: 4 },
+        data: (firstFour.result as { data: Record<string, unknown> }).data,
+      });
+      return cache;
+    }
+
+    it('shows those wines at once, while the whole first page is fetched', async () => {
+      // The answer is held back, so the page is seen before it arrives.
+      renderPage([{ ...page(six), delay: HELD_BACK }], '/mine/vil-prove', cacheFromMyPage());
+
+      expect(names(await list())).toEqual(['Vin 1', 'Vin 2', 'Vin 3', 'Vin 4']);
     });
 
-    renderPage([page(six)], '/mine/vil-prove', cache);
+    it('then shows the whole first page', async () => {
+      renderPage([page(six)], '/mine/vil-prove', cacheFromMyPage());
 
-    expect(names(await list())).toHaveLength(4);
-    await waitFor(() => expect(names(screen.getByRole('list'))).toHaveLength(6));
-    expect(screen.queryByRole('button', { name: 'Last inn flere' })).not.toBeInTheDocument();
+      await waitFor(() => expect(names(screen.getByRole('list'))).toHaveLength(6));
+      expect(screen.queryByRole('button', { name: 'Last inn flere' })).not.toBeInTheDocument();
+    });
   });
 
   it('loads more wines, and moves focus to the first new one', async () => {
