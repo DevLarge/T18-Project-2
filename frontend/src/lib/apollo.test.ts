@@ -68,6 +68,66 @@ describe('createApolloCache', () => {
   });
 });
 
+describe('createApolloCache – User.wines', () => {
+  const LIST = gql`
+    query List($list: WineList!, $after: String) {
+      me {
+        id
+        wines(list: $list, after: $after) {
+          totalCount
+          edges {
+            cursor
+            node {
+              id
+            }
+          }
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+        }
+      }
+    }
+  `;
+  const page = (list: string, ids: string[], after?: string) => ({
+    query: LIST,
+    variables: { list, after },
+    data: {
+      me: {
+        __typename: 'User',
+        id: '1',
+        wines: {
+          __typename: 'WineConnection',
+          totalCount: 3,
+          edges: ids.map((id) => ({
+            __typename: 'WineEdge',
+            cursor: id,
+            node: { __typename: 'Wine', id },
+          })),
+          pageInfo: { __typename: 'PageInfo', hasNextPage: true, endCursor: ids.at(-1) ?? null },
+        },
+      },
+    },
+  });
+  const idsOn = (cache: ReturnType<typeof createApolloCache>, list: string) =>
+    cache
+      .readQuery<{ me: { wines: { edges: { node: { id: string } }[] } } }>({
+        query: LIST,
+        variables: { list },
+      })
+      ?.me.wines.edges.map((edge) => edge.node.id);
+
+  it('keeps each list apart, and adds the next page of a list after the first', () => {
+    const cache = createApolloCache();
+    cache.writeQuery(page('FAVOURITE', ['1', '2']));
+    cache.writeQuery(page('TRIED', ['9']));
+    cache.writeQuery(page('FAVOURITE', ['3'], '2'));
+
+    expect(idsOn(cache, 'FAVOURITE')).toEqual(['1', '2', '3']);
+    expect(idsOn(cache, 'TRIED')).toEqual(['9']);
+  });
+});
+
 describe('createSessionLink', () => {
   const ME = gql`
     query Me {

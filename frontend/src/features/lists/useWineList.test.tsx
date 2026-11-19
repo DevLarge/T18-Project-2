@@ -167,7 +167,7 @@ describe('useWineList', () => {
     expect(button('WANT_TO_TRY')).toHaveAttribute('aria-pressed', 'true');
   });
 
-  it('removes the user’s list pages from the cache, so they are fetched again', async () => {
+  it('takes the wine off the user’s list pages in the cache at once', async () => {
     const { user, cache } = renderButtons([setWineInList('FAVOURITE', false, wineWith([]))], {
       lists: ['FAVOURITE'],
     });
@@ -177,6 +177,12 @@ describe('useWineList', () => {
           id
           wines(list: FAVOURITE) {
             totalCount
+            edges {
+              cursor
+              node {
+                id
+              }
+            }
           }
         }
       }
@@ -187,7 +193,13 @@ describe('useWineList', () => {
         me: {
           __typename: 'User',
           id: USER.id,
-          wines: { __typename: 'WineConnection', totalCount: 1 },
+          wines: {
+            __typename: 'WineConnection',
+            totalCount: 1,
+            edges: [
+              { __typename: 'WineEdge', cursor: 'c', node: { __typename: 'Wine', id: WINE_ID } },
+            ],
+          },
         },
       },
     });
@@ -195,7 +207,16 @@ describe('useWineList', () => {
 
     await user.click(button('FAVOURITE'));
 
-    await waitFor(() => expect(cache.readQuery({ query: LIST })).toBeNull());
+    // At once in the optimistic layer, which the page reads ...
+    expect(cache.readQuery({ query: LIST, optimistic: true })).toMatchObject({
+      me: { wines: { totalCount: 0, edges: [] } },
+    });
+    // ... and for good when the API has answered.
+    await waitFor(() =>
+      expect(cache.readQuery({ query: LIST })).toMatchObject({
+        me: { wines: { totalCount: 0, edges: [] } },
+      }),
+    );
   });
 
   it('sends a visitor to log in, and back to the same page afterwards', async () => {

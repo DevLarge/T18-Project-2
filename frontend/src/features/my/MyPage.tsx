@@ -1,10 +1,10 @@
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
-import { useWishlistWines } from './api/useWishlistWines';
+import { useMyWineList } from '../lists/api/useMyWineList';
 import { MyView } from './MyView';
 
-/** Route component for `/mine`. Connects the data source to the presentation. */
+/** Route component for `/mine`, behind RequireAuth. Connects the data source to the presentation. */
 export default function MyPage() {
   useDocumentTitle('Mine anmeldelser');
-  const result = useWishlistWines();
-  return <MyView {...result} />;
+  const wantToTry = useMyWineList('WANT_TO_TRY');
+  return <MyView wantToTry={wantToTry} />;
 }

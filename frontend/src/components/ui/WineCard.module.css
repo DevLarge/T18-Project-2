@@ -111,48 +111,6 @@
   color: var(--color-text);
 }
 
-.save {
-  position: absolute;
-  z-index: 1; /* over den utvidede lenken */
-  top: var(--space-2);
-  right: var(--space-2);
-  display: grid;
-  place-items: center;
-  width: var(--tap-target);
-  height: var(--tap-target);
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  cursor: pointer;
-}
-
-.save svg {
-  width: 1.4rem;
-  height: 1.4rem;
-  fill: none;
-  stroke: var(--color-brand);
-  stroke-width: 2;
-  transition: fill var(--transition);
-}
-
-.save:hover {
-  background: var(--color-surface-muted);
-}
-
-.save[aria-pressed='true'] svg {
-  fill: var(--color-brand);
-}
-
-@media (prefers-color-scheme: dark) {
-  .save svg {
-    stroke: var(--cork-300);
-  }
-  .save[aria-pressed='true'] svg {
-    fill: var(--cork-300);
-  }
-}
-
 /* Smale kort: stable vurderingene. */
 @container (max-width: 20rem) {
   .ratingRow dt {

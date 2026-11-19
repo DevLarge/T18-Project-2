@@ -3,6 +3,8 @@ import { render, screen, within } from '@testing-library/react';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter } from 'react-router';
 import { createApolloCache } from '../../lib/apollo';
+import { AuthProvider } from '../auth/AuthProvider';
+import { meMock } from '../../test/authMocks';
 import { LANDING_QUERY } from './api/landingQuery';
 import LandingPage from './LandingPage';
 
@@ -45,9 +47,12 @@ const mock = {
 describe('LandingPage', () => {
   it('shows data from the API and sets the page title', async () => {
     render(
-      <MockedProvider mocks={[mock]} cache={createApolloCache()}>
+      <MockedProvider mocks={[mock, meMock()]} cache={createApolloCache()}>
         <MemoryRouter>
-          <LandingPage />
+          {/* The wine cards have list buttons, which need to know who is logged in. */}
+          <AuthProvider>
+            <LandingPage />
+          </AuthProvider>
         </MemoryRouter>
       </MockedProvider>,
     );

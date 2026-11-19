@@ -1,10 +1,9 @@
 import { Link, useLocation } from 'react-router';
-import { useWishlist } from '../../hooks/useWishlist';
+import { WineCardListButtons } from '../../features/lists/components/WineCardListButtons';
 import { formatRatingSummary } from '../../lib/format';
 import type { WineSummary } from '../../lib/types';
 import { WINE_TYPES, wineTypeToken } from '../../lib/wineTypes';
 import { Bottle } from './Bottle';
-import { HeartIcon } from './HeartIcon';
 import styles from './WineCard.module.css';
 
 interface WineCardProps {
@@ -15,11 +14,10 @@ interface WineCardProps {
 
 /**
  * Vinkort brukt på forsiden og i søkeresultatet.
- * Hele kortet er klikkbart via en utvidet lenke på navnet (én tabstopp
- * for lenken + én for hjerteknappen), i stedet for en lenke rundt alt.
+ * Hele kortet er klikkbart via en utvidet lenke på navnet (én tabstopp for lenken, og én for
+ * hver av knappene for hjertet og bokmerket), i stedet for en lenke rundt alt.
  */
 export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) {
-  const { isSaved, toggle } = useWishlist(wine.id);
   const typeMeta = WINE_TYPES[wine.type];
   const { pathname, search } = useLocation();
 
@@ -59,15 +57,7 @@ export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) 
         </dl>
       </div>
 
-      <button
-        type="button"
-        className={styles.save}
-        aria-pressed={isSaved}
-        aria-label={`Vil prøve ${wine.name}`}
-        onClick={toggle}
-      >
-        <HeartIcon />
-      </button>
+      <WineCardListButtons wineId={wine.id} wineName={wine.name} />
     </article>
   );
 }

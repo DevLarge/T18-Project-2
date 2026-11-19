@@ -26,3 +26,13 @@ export const SET_WINE_IN_LIST_MUTATION = gql`
     }
   }
 `;
+
+export interface SetWineInListData {
+  setWineInList: { __typename: 'Wine'; id: string; myLists: WineListName[] };
+}
+
+export interface SetWineInListVariables {
+  wineId: string;
+  list: WineListName;
+  inList: boolean;
+}

@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { AppLayout } from '../components/layout/AppLayout';
+import { RequireAuth } from '../features/auth/RequireAuth';
 import NotFoundPage from './NotFoundPage';
 
 // Kodesplitting per rute: forsiden laster ikke koden for søk og detaljside.
@@ -20,7 +21,15 @@ export function AppRoutes() {
         <Route index element={<LandingPage />} />
         <Route path="sok" element={<SearchPage />} />
         <Route path="vin/:id" element={<WinePage />} />
-        <Route path="mine" element={<MyPage />} />
+        {/* The lists belong to a user, so the page asks visitors to log in and sends them back. */}
+        <Route
+          path="mine"
+          element={
+            <RequireAuth>
+              <MyPage />
+            </RequireAuth>
+          }
+        />
         <Route path="konto" element={<AccountPage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>

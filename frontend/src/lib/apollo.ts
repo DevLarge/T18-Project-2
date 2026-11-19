@@ -33,6 +33,18 @@ export function createApolloCache() {
     typePolicies: {
       // The landing page and the search page ask for different groups of the same object.
       FilterOptions: { merge: true },
+      User: {
+        fields: {
+          // One list per name (FAVOURITE, WANT_TO_TRY, TRIED), with its pages added after each
+          // other like the search results. See also updateListPages in features/lists.
+          wines: {
+            keyArgs: ['list'],
+            merge(existing: WineConnection | undefined, incoming: WineConnection, { args }) {
+              return mergeWineConnection(existing, incoming, args?.after as string | undefined);
+            },
+          },
+        },
+      },
       Query: {
         fields: {
           wines: {
