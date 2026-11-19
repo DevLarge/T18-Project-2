@@ -27,6 +27,7 @@ const mock = {
               wineryName: 'Produsent',
               communityRating: 4.5,
               communityRatingCount: 10,
+              myLists: [],
             },
           },
         ],

@@ -33,6 +33,7 @@ const wine = {
   vintages: [2020, 2005],
   communityRating: 4.12,
   communityRatingCount: 1234,
+  myLists: [],
 };
 
 const found = (result = wine): MockLink.MockedResponse => ({

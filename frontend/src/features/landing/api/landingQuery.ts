@@ -19,6 +19,7 @@ export const LANDING_QUERY = gql`
           wineryName
           communityRating
           communityRatingCount
+          myLists
         }
       }
     }

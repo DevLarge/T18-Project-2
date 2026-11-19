@@ -23,6 +23,7 @@ const wine = (id: number) => ({
   wineryName: 'Testprodusent',
   communityRating: 4.5,
   communityRatingCount: 10,
+  myLists: [],
 });
 
 function winesResponse({ search, after, first = 24 }: Variables) {

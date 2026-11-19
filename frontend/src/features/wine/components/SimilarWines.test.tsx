@@ -39,6 +39,7 @@ const apiWine = (id: string, name: string) => ({
   wineryName: 'Produsent',
   communityRating: 4,
   communityRatingCount: 10,
+  myLists: [],
 });
 
 /** One answer to the query the section sends for a wine with Merlot. */

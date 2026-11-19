@@ -12,6 +12,7 @@ const wine = (id: string, type = 'Red'): ApiWine => ({
   wineryName: 'Winery',
   communityRating: 4,
   communityRatingCount: 10,
+  myLists: [],
 });
 
 const query = (wines: ApiWine[] = [wine('1')]): LandingQueryData => ({

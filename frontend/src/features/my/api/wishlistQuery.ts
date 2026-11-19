@@ -34,6 +34,7 @@ export function wishlistQuery(ids: string[]) {
         wineryName
         communityRating
         communityRatingCount
+        myLists
       }`,
     )
     .join('');

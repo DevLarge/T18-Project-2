@@ -22,6 +22,7 @@ const wine = {
   vintages: [2020, 2005],
   communityRating: 4.12,
   communityRatingCount: 12,
+  myLists: [],
 };
 
 const searchResult = {

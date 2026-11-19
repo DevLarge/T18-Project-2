@@ -22,6 +22,7 @@ const apiWine = (id: string, name: string, type = 'Red') => ({
   wineryName: 'Produsent',
   communityRating: 4.2,
   communityRatingCount: 12,
+  myLists: [],
 });
 
 /** One answer for the wines on the list, in the order the page asks for them. */

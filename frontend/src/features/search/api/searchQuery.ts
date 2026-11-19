@@ -23,6 +23,7 @@ export const SEARCH_WINES_QUERY = gql`
           wineryName
           communityRating
           communityRatingCount
+          myLists
         }
       }
       pageInfo {
