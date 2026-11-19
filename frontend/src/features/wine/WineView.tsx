@@ -4,9 +4,8 @@ import { Bottle } from '../../components/ui/Bottle';
 import { ChipLink } from '../../components/ui/Chip';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
-import { HeartIcon } from '../../components/ui/HeartIcon';
 import { Skeleton } from '../../components/ui/Skeleton';
-import { useWishlist } from '../../hooks/useWishlist';
+import { WineListButtons } from '../lists/components/WineListButtons';
 import { formatAbv, formatRating, pluralize } from '../../lib/format';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { WineDetails } from '../../lib/types';
@@ -79,7 +78,6 @@ export function WineView({ wine, loading, error, refetch, notFound }: WineViewPr
 }
 
 function WineDetailsView({ wine }: { wine: WineDetails }) {
-  const { isSaved, toggle } = useWishlist(wine.id);
   const origin = [wine.country, wine.region].filter(Boolean).join(', ');
 
   return (
@@ -110,10 +108,7 @@ function WineDetailsView({ wine }: { wine: WineDetails }) {
           )}
         </div>
 
-        <button type="button" className={styles.save} aria-pressed={isSaved} onClick={toggle}>
-          <HeartIcon />
-          Vil prøve
-        </button>
+        <WineListButtons wineId={wine.id} />
       </div>
 
       <section className={styles.facts} aria-labelledby="facts-title">

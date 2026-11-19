@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { stubGraphQL } from './support/graphql';
+import { stubGraphQL, type Handler } from './support/graphql';
 
 /* E2E for the detail page. Runs against `vite preview` with a stubbed GraphQL API. */
 const wine = {
@@ -36,7 +36,11 @@ const searchResult = {
   },
 };
 
-async function stubApi(page: Page) {
+/** A logged-in user, for the tests of the list buttons. */
+const KARI = { __typename: 'User', id: '1', username: 'kari', createdAt: '2026-11-19T12:00:00Z' };
+
+/** `overrides` replaces or adds handlers, for example `Me` for a logged-in user. */
+async function stubApi(page: Page, overrides: Record<string, Handler> = {}) {
   await stubGraphQL(page, {
     Wine: (variables: { id?: string }) => ({
       data: { wine: variables.id === wine.id ? wine : null },
@@ -55,6 +59,7 @@ async function stubApi(page: Page) {
     }),
     // Both the search page and «Lignende viner» on the wine page use SearchWines.
     SearchWines: () => searchResult,
+    ...overrides,
   });
 }
 
@@ -98,16 +103,56 @@ test.describe('Detaljsiden', () => {
     await expect(page).toHaveURL(/\/sok\?mat=Beef$/);
   });
 
-  test('husker «Vil prøve» etter omlasting', async ({ page }) => {
+  test('en besøkende som vil lagre vinen, sendes til innlogging', async ({ page }) => {
     await stubApi(page);
     await page.goto('./vin/100062');
-    const button = page.getByRole('button', { name: 'Vil prøve' });
 
-    await button.click();
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Vil prøve' }).click();
+
+    await expect(page).toHaveURL(/\/konto$/);
+  });
+
+  test('listene ligger på serveren, så de er der etter omlasting', async ({ page }) => {
+    // A small fake server: it remembers the lists between requests, like the real API.
+    let myLists: string[] = [];
+    await stubApi(page, {
+      Me: () => ({ data: { me: KARI } }),
+      // Both queries that return this wine must give the same lists, like the real API does.
+      // The cache keeps one copy of the wine, and the answer that comes last decides.
+      Wine: () => ({ data: { wine: { ...wine, myLists } } }),
+      SearchWines: () => ({
+        data: {
+          wines: {
+            ...searchResult.data.wines,
+            edges: [{ __typename: 'WineEdge', cursor: '1', node: { ...wine, myLists } }],
+          },
+        },
+      }),
+      SetWineInList: (variables: { list: string; inList: boolean }) => {
+        myLists = variables.inList
+          ? [...myLists, variables.list]
+          : myLists.filter((list) => list !== variables.list);
+        return { data: { setWineInList: { __typename: 'Wine', id: wine.id, myLists } } };
+      },
+    });
+    await page.goto('./vin/100062');
+    // The header shows the username once the page knows who is logged in. A click before
+    // that is ignored on purpose, so the test waits for it.
+    await expect(page.getByRole('link', { name: 'kari' })).toBeAttached();
+    const favourite = page.getByRole('button', { name: 'Favoritt' });
+
+    // With the keyboard: focus the button and press Space.
+    await favourite.focus();
+    await page.keyboard.press('Space');
+    await expect(favourite).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => myLists).toEqual(['FAVOURITE']);
+
     await page.reload();
 
-    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Favoritt' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   test('forklarer når vinen ikke finnes', async ({ page }) => {

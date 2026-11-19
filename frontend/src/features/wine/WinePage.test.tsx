@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
@@ -33,7 +33,7 @@ const wine = {
   vintages: [2020, 2005],
   communityRating: 4.12,
   communityRatingCount: 1234,
-  myLists: [],
+  myLists: [] as string[],
 };
 
 const found = (result = wine): MockLink.MockedResponse => ({
@@ -70,6 +70,16 @@ const noReviews = (): MockLink.MockedResponse => ({
 const visitor = (): MockLink.MockedResponse => ({
   request: { query: ME_QUERY },
   result: { data: { me: null } },
+});
+
+/** Kari is logged in. Comes before `visitor()` in the mocks, so it is the answer that is used. */
+const loggedIn = (): MockLink.MockedResponse => ({
+  request: { query: ME_QUERY },
+  result: {
+    data: {
+      me: { __typename: 'User', id: '1', username: 'kari', createdAt: '2026-11-19T12:00:00Z' },
+    },
+  },
 });
 
 /** The similar wines section asks for its own data. These tests are about the rest of the page. */
@@ -199,13 +209,31 @@ describe('WinePage – innhold', () => {
     expect(screen.queryByRole('link', { name: /Nettsiden til/ })).not.toBeInTheDocument();
   });
 
-  it('«Vil prøve» er en toggle-knapp', async () => {
+  it('har knappene for listene, og sender en besøkende til innlogging', async () => {
     const { user } = renderPage([found()]);
     await heading();
-    const button = screen.getByRole('button', { name: 'Vil prøve' });
-    expect(button).toHaveAttribute('aria-pressed', 'false');
-    await user.click(button);
-    expect(button).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('group', { name: 'Lagre vinen i listene dine' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Vil prøve' }));
+
+    expect(await screen.findByText('Annen side')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/konto');
+  });
+
+  it('viser listene vinen står på for en innlogget bruker', async () => {
+    renderPage([loggedIn(), found({ ...wine, myLists: ['FAVOURITE'] })]);
+    await heading();
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Favoritt' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    expect(screen.getByRole('button', { name: 'Vil prøve' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 });
 
