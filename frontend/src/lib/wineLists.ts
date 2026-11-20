@@ -6,6 +6,7 @@ export type WineListName = (typeof WINE_LISTS)[number];
  * The lists a wine is on after putting it on `list` (inList: true) or taking it off. The same
  * rules as the API, so the buttons can change at once, before the answer comes:
  * «Har prøvd» takes the wine off «Vil prøve», and the order is fixed, as in the API.
+ * The API's version is in backend/src/lists/wine-lists.ts: change both together.
  */
 export function listsAfterChange(
   current: readonly WineListName[],

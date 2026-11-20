@@ -1,4 +1,6 @@
+import type { ApolloCache } from '@apollo/client';
 import { useMutation, useQuery } from '@apollo/client/react';
+import { useAuth } from '../../auth/useAuth';
 import type { RatingSummary } from '../../../lib/types';
 import {
   DELETE_REVIEW_MUTATION,
@@ -34,6 +36,7 @@ export interface WineReviewsResult {
 
 /** The student reviews of one wine, and functions to save or delete the user's own review. */
 export function useWineReviews(wineId: string): WineReviewsResult {
+  const { user } = useAuth();
   const { data, loading, error, refetch } = useQuery<WineReviewsData>(WINE_REVIEWS_QUERY, {
     variables: { id: wineId },
   });
@@ -45,18 +48,25 @@ export function useWineReviews(wineId: string): WineReviewsResult {
     awaitRefetchQueries: true,
   };
 
+  // Also the user's own reviews on «Min side», and the lists: a saved review puts the wine on
+  // «Har prøvd» and takes it off «Vil prøve». They are fetched again the next time they are shown.
+  function forgetChangedLists(cache: ApolloCache) {
+    cache.evict({ fieldName: 'recentReviews' });
+    const me = user && cache.identify({ __typename: 'User', id: user.id });
+    if (me) {
+      cache.evict({ id: me, fieldName: 'reviews' });
+      cache.evict({ id: me, fieldName: 'wines' });
+    }
+  }
+
   const [saveReview, saveState] = useMutation(SAVE_REVIEW_MUTATION, {
     ...afterChange,
-    update(cache) {
-      cache.evict({ fieldName: 'recentReviews' });
-    },
+    update: forgetChangedLists,
   });
 
   const [deleteReview, deleteState] = useMutation(DELETE_REVIEW_MUTATION, {
     ...afterChange,
-    update(cache) {
-      cache.evict({ fieldName: 'recentReviews' });
-    },
+    update: forgetChangedLists,
   });
 
   async function save({ rating, comment }: ReviewDraft): Promise<ReviewChange> {

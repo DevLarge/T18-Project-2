@@ -2,7 +2,10 @@ import { ApolloClient, ApolloLink, HttpLink, InMemoryCache } from '@apollo/clien
 import { CombinedGraphQLErrors } from '@apollo/client/errors';
 import { ErrorLink } from '@apollo/client/link/error';
 
-/** A page of the `wines` field as it is stored in the Apollo cache. */
+/**
+ * A page of the `wines` field as it is stored in the Apollo cache. The user's `reviews` have the
+ * same shape, with reviews instead of wines, so they are merged the same way.
+ */
 export interface WineConnection {
   totalCount: number;
   edges: { cursor: string; node: { __ref: string } }[];
@@ -39,6 +42,13 @@ export function createApolloCache() {
           // other like the search results. See also updateListPages in features/lists.
           wines: {
             keyArgs: ['list'],
+            merge(existing: WineConnection | undefined, incoming: WineConnection, { args }) {
+              return mergeWineConnection(existing, incoming, args?.after as string | undefined);
+            },
+          },
+          // The user's reviews, one list per order, with the pages added after each other.
+          reviews: {
+            keyArgs: ['order'],
             merge(existing: WineConnection | undefined, incoming: WineConnection, { args }) {
               return mergeWineConnection(existing, incoming, args?.after as string | undefined);
             },

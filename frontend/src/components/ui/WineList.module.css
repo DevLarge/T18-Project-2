@@ -11,3 +11,20 @@
 .grid > li {
   display: grid;
 }
+
+/* Four wines: one, two or four columns, so the last line is never a single wine. */
+.row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 36rem) {
+  .row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 64rem) {
+  .row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

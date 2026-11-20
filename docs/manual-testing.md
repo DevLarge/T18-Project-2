@@ -98,8 +98,8 @@ Things that should fail:
 | Logged out: press the heart on a wine card | You are sent to `/konto`. After logging in, you come back to the same page |
 | Logged in: press the heart and the bookmark on a card | Both fill in at once. The same wine elsewhere on the page, and on the wine page, shows the same |
 | On the wine page: «Vil prøve», then «Har prøvd» | «Vil prøve» turns off at once |
-| «Mine anmeldelser» | The wines with a bookmark, newest first. Logged out, the page sends you to `/konto` |
-| On «Mine anmeldelser»: press the bookmark on a wine | The card goes at once, «Fjernet fra listen …» is read, and focus moves to «Vil prøve» |
+| `/mine/vil-prove` | The wines with a bookmark, newest first. Logged out, the page sends you to `/konto` |
+| On `/mine/vil-prove`: press the bookmark on a wine | The card goes at once, «Fjernet fra listen …» is read, and focus moves to the heading «Vil prøve» |
 | The same user in a private window | The same lists: they are stored on the user, not in the browser |
 | Stop the backend and press a heart | The heart goes back, with «Vi fikk ikke lagret endringen.» and the reason |
 | Only the keyboard: Tab to the buttons, Space or Enter | Everything can be reached and changed, and focus is always visible |
@@ -110,7 +110,7 @@ Before login, «Vil prøve» was stored in the browser. It moves to the first us
 
 1. Logged out, in the DevTools console: `localStorage.setItem('kk:wishlist', JSON.stringify(['ID1', 'ID2']))`
    with two wine ids from your database, and one that does not exist (`'999999999'`).
-2. Log in and open «Mine anmeldelser». The two wines are there, `ID2` at the top.
+2. Log in and open `/mine/vil-prove`. The two wines are there, `ID2` at the top.
 3. `localStorage.getItem('kk:wishlist')` in the console gives `null`: the old list is gone and is not moved again.
 
 ## 7. Wine lists and the top 4 through the API
@@ -144,7 +144,38 @@ echo "VIN=$VIN"
 | Log in as `demo` / `kork-og-krone` at `/konto` | Logged in |
 | `q "{ me { topFavourites { name } wines(list: FAVOURITE) { totalCount } reviews { totalCount } } }"` as `demo` | Four wines in the top 4, six favourites and five reviews |
 
-## 9. Accessibility
+## 9. «Min side»
+
+Log in as `demo` (see section 8), which has favourites, a top 4, both other lists and reviews.
+
+| Step | Expected |
+|---|---|
+| «Min side» in the menu | The username and «Medlem siden …», the top 4 in its frame with four numbered places, the four newest wines on each list with «Se alle …», and «Mine dommer» |
+| Logged out: open `/mine`, `/mine/favoritter` or `/mine/dommer` | You are sent to `/konto`, and come back to the same page after logging in |
+| A new user with nothing saved | Every part explains how to fill it, with a link to the search. The top 4 shows four «Ledig plass» |
+| «Se alle … favoritter» | The whole list, «Tilbake til Min side» at the top. With more than 24, «Last inn flere», and focus on the first new wine |
+| A wine in a list on «Min side», then its back link | «Tilbake til Min side», or «Tilbake til listen» from a list page |
+| Take the heart off a wine in the top 4, in «Favoritter» | It leaves «Favoritter» and the top 4 at once. Focus moves to the heading, and «Fjernet fra listen …» is read |
+| «Endre topp 4» | Focus on the heading «Endre topp 4». The top 4 in order, with «Flytt opp», «Flytt ned» and «Ta ut», and the other favourites with «Legg til» |
+| Move a wine down, take one out, add another, «Lagre topp 4» | The new order in the frame, «Topp 4 er lagret.» is read, and focus is on «Endre topp 4». The same after a reload and in a private window |
+| Four wines chosen: «Legg til» on a fifth | Nothing happens, and the button is described by «Topp 4 er full …» |
+| Change something, then «Avbryt» | The top 4 as before |
+| `/mine/dommer`: «Eldste først», then reload | The oldest first, `?sortering=eldste` in the URL, and the same order after the reload |
+| Edit an old review on its wine page, back to `/mine/dommer` | It keeps its place, with «Gitt … · endret …» |
+| `/mine/noe-annet` | «Fant ikke listen», with a link to «Min side» |
+
+With only the keyboard (Tab, Shift+Tab, Enter, Space) and with a screen reader (NVDA: H for the
+next heading; VoiceOver: VO+Cmd+H):
+
+| Step | Expected |
+|---|---|
+| Move through «Min side» by headings | «Min side» (h1), then «Topp 4», «Favoritter», «Vil prøve», «Har prøvd» and «Mine dommer» (h2), and each wine or review (h3) |
+| The whole of «Endre topp 4» with only the keyboard | Every button can be reached and pressed, focus is always visible and never jumps to the top of the page |
+| «Flytt opp» on the wine in place 1 | Read as dimmed or unavailable, and it can still have focus |
+| Each change in «Endre topp 4» | Read out, for example «Origem Merlot er flyttet til plass 2.» |
+| axe DevTools on «Min side», with and without «Endre topp 4» open, and on `/mine/dommer` | No violations |
+
+## 10. Accessibility
 
 | Step | Expected |
 |---|---|

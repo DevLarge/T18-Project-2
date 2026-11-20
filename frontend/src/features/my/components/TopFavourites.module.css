@@ -1,0 +1,158 @@
+/* Its own frame, so the top 4 stands out from the lists below it. */
+.frame {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 2px solid var(--color-brand);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-muted);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+}
+
+.intro,
+.explain {
+  color: var(--color-text-muted);
+}
+
+/* Four places side by side, two by two on small screens. */
+.places {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 48rem) {
+  .places {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.place {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  transition:
+    box-shadow var(--transition),
+    transform var(--transition);
+}
+
+.place:not(.free):hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+
+.place:focus-within {
+  box-shadow: var(--shadow-md);
+}
+
+/* A free place: a dashed outline the size of a wine, so the shelf keeps its shape. */
+.free {
+  place-content: center;
+  min-height: 12rem;
+  border: 2px dashed var(--color-border);
+  background: transparent;
+  box-shadow: none;
+}
+
+.number {
+  position: absolute;
+  z-index: 1;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  height: 2rem;
+  padding-inline: var(--space-1);
+  border: 2px solid var(--color-brand);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.visual {
+  display: grid;
+  place-items: center;
+  padding: var(--space-4) 0;
+  border-radius: var(--radius-sm);
+  background: var(--tile-bg);
+}
+
+.name {
+  font-size: var(--text-md);
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+/* The whole tile opens the wine, like the wine cards. */
+.link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.link:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.meta {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.freeText {
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .place {
+    transition: none;
+  }
+}
+
+.edit {
+  min-height: var(--tap-target);
+  padding: 0 var(--space-5);
+  border: 2px solid var(--color-link);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.edit:hover {
+  background: var(--color-surface-muted);
+}

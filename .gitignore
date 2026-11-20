@@ -26,3 +26,9 @@ dist-ssr
 
 # Local Claude Code settings
 .claude/
+
+# Playwright and coverage
+test-results/
+playwright-report/
+blob-report/
+coverage/

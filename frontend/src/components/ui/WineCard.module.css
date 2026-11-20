@@ -111,6 +111,18 @@
   color: var(--color-text);
 }
 
+/* Narrow cards, such as four in a row: the bottle above the text, like a poster. */
+@container (max-width: 17rem) {
+  .visual,
+  .body {
+    grid-column: 1 / -1;
+  }
+
+  .visual {
+    width: auto;
+  }
+}
+
 /* Smale kort: stable vurderingene. */
 @container (max-width: 20rem) {
   .ratingRow dt {

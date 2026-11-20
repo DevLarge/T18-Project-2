@@ -4,6 +4,7 @@ import {
   formatAbv,
   formatCount,
   formatCountry,
+  formatMonthYear,
   formatRating,
   formatRatingSummary,
   formatRelativeTime,
@@ -87,5 +88,15 @@ describe('formatAuthor', () => {
   it('shows the username, and «Anonym student» for old reviews without one', () => {
     expect(formatAuthor('kari')).toBe('kari');
     expect(formatAuthor(null)).toBe('Anonym student');
+  });
+});
+
+describe('formatMonthYear', () => {
+  it('gives the month and year in Norwegian', () => {
+    expect(formatMonthYear('2026-11-19T12:00:00.000Z')).toBe('november 2026');
+  });
+
+  it('uses Norwegian time, so the last hour of a month in UTC is the next month', () => {
+    expect(formatMonthYear('2026-10-31T23:30:00.000Z')).toBe('november 2026');
   });
 });

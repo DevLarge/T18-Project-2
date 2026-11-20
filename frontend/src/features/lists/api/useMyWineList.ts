@@ -31,7 +31,13 @@ export interface MyWineListResult {
 export function useMyWineList(list: WineListName): MyWineListResult {
   const { data, error, networkStatus, fetchMore, refetch } = useQuery<MyWineListData>(
     MY_WINE_LIST_QUERY,
-    { variables: { list, first: LIST_PAGE_SIZE } },
+    {
+      variables: { list, first: LIST_PAGE_SIZE },
+      // «Min side» keeps the first four wines of each list in the same place in the cache. Show
+      // those at once, but always ask for a whole page too, so a list of six shows all six.
+      fetchPolicy: 'cache-and-network',
+      nextFetchPolicy: 'cache-first',
+    },
   );
   const isFetchingMore = useRef(false);
   const [loadMoreError, setLoadMoreError] = useState<Error>();
@@ -60,7 +66,8 @@ export function useMyWineList(list: WineListName): MyWineListResult {
       .map(({ node }) => toWineSummary(node))
       .filter((wine): wine is WineSummary => wine !== null),
     totalCount: connection?.totalCount,
-    loading: networkStatus === NetworkStatus.loading,
+    // Only the first load: with wines from the cache on the page, the page is not loading.
+    loading: networkStatus === NetworkStatus.loading && !connection,
     loadingMore,
     hasNextPage: Boolean(connection?.pageInfo.hasNextPage),
     error,

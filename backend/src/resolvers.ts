@@ -206,21 +206,30 @@ export const resolvers = {
 
     // User comes from auth/resolvers.ts. Fields that belong to other features are added here.
     User: {
-        // Newest written first. The order is by id, which an edit does not change, so editing a
-        // review while someone pages through the list neither skips nor repeats one.
-        async reviews(user: { id: string }, args: { first?: number | null; after?: string | null }) {
+        // By when the review was given, newest or oldest first. The order is by id, which an edit
+        // does not change, so editing a review while someone pages through the list neither skips
+        // nor repeats one. The cursor is the id of the last review on the page, in both orders.
+        async reviews(
+            user: { id: string },
+            args: { first?: number | null; after?: string | null; order?: 'NEWEST' | 'OLDEST' | null },
+        ) {
             const userId = Number(user.id);
             const first = limitReviews(args.first, 10);
-            const before = decodeIdCursor(args.after);
-            // The index review_user_id covers both queries.
-            const [list, count] = await Promise.all([
-                pool.query<ReviewRow>(
-                    `SELECT * FROM review
+            const afterId = decodeIdCursor(args.after);
+            // Fixed SQL for each order, never text from the request. The index review_user_id
+            // (user_id, id DESC) covers both, read forwards or backwards.
+            const page =
+                args.order === 'OLDEST'
+                    ? `SELECT * FROM review
+                    WHERE user_id = $1 AND ($2::integer IS NULL OR id > $2)
+                    ORDER BY id ASC
+                    LIMIT $3`
+                    : `SELECT * FROM review
                     WHERE user_id = $1 AND ($2::integer IS NULL OR id < $2)
                     ORDER BY id DESC
-                    LIMIT $3`,
-                    [userId, before, first + 1],
-                ),
+                    LIMIT $3`;
+            const [list, count] = await Promise.all([
+                pool.query<ReviewRow>(page, [userId, afterId, first + 1]),
                 pool.query<{ total: number }>('SELECT count(*)::int AS total FROM review WHERE user_id = $1', [
                     userId,
                 ]),

@@ -5,14 +5,17 @@
   top: var(--space-2);
   right: var(--space-2);
   display: grid;
-  gap: var(--space-1);
 }
 
+/*
+ * 44 px wide and 40 px tall: the icons sit closer together than with two 44 px squares, and each
+ * button is still far above the 24 px WCAG 2.5.8 asks for.
+ */
 .button {
   display: grid;
   place-items: center;
   width: var(--tap-target);
-  height: var(--tap-target);
+  height: 2.5rem;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -36,6 +39,14 @@
 
 .button[aria-pressed='true'] svg {
   fill: var(--color-brand);
+}
+
+/* On a narrow card the buttons lie over the bottle's box: keep them inside it, off the edge. */
+@container (max-width: 17rem) {
+  .actions {
+    top: var(--space-5);
+    right: var(--space-5);
+  }
 }
 
 /* Below the card's content, across both columns. */

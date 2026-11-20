@@ -7,7 +7,7 @@ import type { Credentials } from './AuthContext';
 import { useAuth } from './useAuth';
 import styles from './AccountPage.module.css';
 
-/** Where to go after logging in: back where the user came from, or to «Mine anmeldelser». */
+/** Where to go after logging in: back where the user came from, or to «Min side». */
 function nextPage(state: unknown): string {
   const from = (state as { from?: unknown } | null)?.from;
   return typeof from === 'string' && from.startsWith('/') && !from.startsWith('//')
@@ -58,7 +58,7 @@ export default function AccountPage() {
           Du er logget inn som <strong>{user.username}</strong>.
         </p>
         <p>
-          <Link to="/mine">Gå til Mine anmeldelser</Link>
+          <Link to="/mine">Gå til Min side</Link>
         </p>
         <p role="alert" className={styles.error}>
           {logoutError}

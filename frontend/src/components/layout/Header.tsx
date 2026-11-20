@@ -35,7 +35,7 @@ export function Header({ showSearch = true }: HeaderProps) {
             </li>
             <li>
               <NavLink to="/mine" className={styles.cta}>
-                Mine anmeldelser
+                Min side
               </NavLink>
             </li>
             {/* Nothing until we know who is logged in, so the menu does not flicker. */}

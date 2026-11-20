@@ -21,8 +21,8 @@ const url = process.env.TEST_DATABASE_URL;
 const SAVE = `mutation Save($input: ReviewInput!) { saveReview(input: $input) { id rating comment author } }`;
 const DELETE = `mutation Delete($wineId: ID!) { deleteReview(wineId: $wineId) }`;
 const MINE = `query Mine($wineId: ID!) { myReview(wineId: $wineId) { id rating comment author } }`;
-const MY_REVIEWS = `query MyReviews($first: Int, $after: String) {
-    me { reviews(first: $first, after: $after) {
+const MY_REVIEWS = `query MyReviews($first: Int, $after: String, $order: ReviewOrder) {
+    me { reviews(first: $first, after: $after, order: $order) {
         totalCount
         edges { node { rating wine { id } } }
         pageInfo { hasNextPage endCursor }
@@ -213,6 +213,42 @@ describe.skipIf(!url)('reviews API (PostgreSQL)', () => {
 
             const second = pageOf(await siv.request(MY_REVIEWS, { first: 1, after: first.pageInfo.endCursor }));
             expect(second.edges.map((edge) => edge.node)).toEqual([{ rating: 5, wine: { id: wineId } }]);
+        });
+
+        it('lists the oldest first with order: OLDEST, one page at a time, without skipping', async () => {
+            const eva = await createBrowser('eva');
+            await eva.request(SAVE, save(4));
+            await eva.request(SAVE, { input: { wineId: otherWineId, rating: 2 } });
+
+            const first = pageOf(await eva.request(MY_REVIEWS, { first: 1, order: 'OLDEST' }));
+            expect(first.totalCount).toBe(2);
+            expect(first.edges.map((edge) => edge.node)).toEqual([{ rating: 4, wine: { id: wineId } }]);
+            expect(first.pageInfo.hasNextPage).toBe(true);
+
+            // Editing the review already shown neither moves it nor repeats it on the next page.
+            await eva.request(SAVE, save(5));
+
+            const second = pageOf(
+                await eva.request(MY_REVIEWS, { first: 1, after: first.pageInfo.endCursor, order: 'OLDEST' }),
+            );
+            expect(second.edges.map((edge) => edge.node)).toEqual([{ rating: 2, wine: { id: otherWineId } }]);
+            expect(second.pageInfo.hasNextPage).toBe(false);
+        });
+
+        it('lists the newest first when the order is NEWEST or left out', async () => {
+            const ole = await createBrowser('ole');
+            await ole.request(SAVE, save(4));
+            await ole.request(SAVE, { input: { wineId: otherWineId, rating: 2 } });
+
+            for (const order of [undefined, 'NEWEST']) {
+                const page = pageOf(await ole.request(MY_REVIEWS, { order }));
+                expect(page.edges.map((edge) => edge.node.wine.id)).toEqual([otherWineId, wineId]);
+            }
+        });
+
+        it('rejects an order that does not exist', async () => {
+            const per = await createBrowser('per');
+            expect(codeOf(await per.request(MY_REVIEWS, { order: 'BEST' }))).toBe('BAD_USER_INPUT');
         });
 
         it('rejects a cursor that was not made by the API', async () => {

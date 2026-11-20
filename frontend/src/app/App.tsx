@@ -9,6 +9,8 @@ const LandingPage = lazy(() => import('../features/landing/LandingPage'));
 const SearchPage = lazy(() => import('../features/search/SearchPage'));
 const WinePage = lazy(() => import('../features/wine/WinePage'));
 const MyPage = lazy(() => import('../features/my/MyPage'));
+const MyListPage = lazy(() => import('../features/my/MyListPage'));
+const MyReviewsPage = lazy(() => import('../features/my/MyReviewsPage'));
 const AccountPage = lazy(() => import('../features/auth/AccountPage'));
 
 /** BASE_URL kommer fra `base` i vite.config.ts (f.eks. «/project2/»). */
@@ -21,12 +23,29 @@ export function AppRoutes() {
         <Route index element={<LandingPage />} />
         <Route path="sok" element={<SearchPage />} />
         <Route path="vin/:id" element={<WinePage />} />
-        {/* The lists belong to a user, so the page asks visitors to log in and sends them back. */}
+        {/* The lists belong to a user, so the pages ask visitors to log in and send them back. */}
         <Route
           path="mine"
           element={
             <RequireAuth>
               <MyPage />
+            </RequireAuth>
+          }
+        />
+        {/* A fixed path wins over :list, so «dommer» is never read as a list. */}
+        <Route
+          path="mine/dommer"
+          element={
+            <RequireAuth>
+              <MyReviewsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="mine/:list"
+          element={
+            <RequireAuth>
+              <MyListPage />
             </RequireAuth>
           }
         />
