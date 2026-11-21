@@ -1,4 +1,5 @@
-import { useId, useState, type ChangeEvent } from 'react';
+import { useId, useRef, useState, type ChangeEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { useOnlineStatus } from '../../../hooks/useOnlineStatus';
 import { classifyError, ERROR_DETAILS, isRetryable } from '../../../lib/errors';
 import { pluralize } from '../../../lib/format';
@@ -74,16 +75,59 @@ export function FilterPanel({ state, groups, error, onRetry, onChange }: FilterP
 
 function FilterGroup({ group, onToggle }: { group: Group; onToggle: (value: string) => void }) {
   const [expanded, setExpanded] = useState(false);
+  const [query, setQuery] = useState('');
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const searchId = useId();
+  const listId = useId();
   const { legend, options } = group;
-  // A selected value is always visible, so what filters the result can never be hidden.
+
+  const term = query.trim().toLocaleLowerCase('nb');
+  // A selected value is always visible when collapsed, so what filters the result is never hidden.
   const visible = expanded
-    ? options
+    ? options.filter((option) => option.label.toLocaleLowerCase('nb').includes(term))
     : options.filter((option, index) => index < COLLAPSED_COUNT || option.selected);
+
+  function toggle() {
+    if (!expanded) {
+      setExpanded(true);
+      return;
+    }
+    // Render the shorter list first, so the button is where it ends up before we scroll to it.
+    // Otherwise the user would be left far below the group they just closed.
+    flushSync(() => {
+      setExpanded(false);
+      setQuery('');
+    });
+    toggleRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }
 
   return (
     <fieldset className={styles.group}>
       <legend className={styles.legend}>{legend}</legend>
-      <ul role="list" className={styles.options}>
+      {expanded && (
+        <div className={styles.search}>
+          <label htmlFor={searchId} className="sr-only">
+            Søk i {legend}
+          </label>
+          <input
+            id={searchId}
+            type="search"
+            value={query}
+            placeholder={`Søk i ${legend.toLocaleLowerCase('nb')}`}
+            autoComplete="off"
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </div>
+      )}
+      {expanded && visible.length === 0 && (
+        <p className={styles.noMatch}>Ingen treff på «{query.trim()}».</p>
+      )}
+      {/* The expanded list scrolls by itself, so the page does not grow by up to 40 values. */}
+      <ul
+        id={listId}
+        role="list"
+        className={`${styles.options} ${expanded ? styles.scrollable : ''}`}
+      >
         {visible.map((option) => (
           <li key={option.value}>
             <label className={styles.option}>
@@ -101,10 +145,12 @@ function FilterGroup({ group, onToggle }: { group: Group; onToggle: (value: stri
       </ul>
       {options.length > COLLAPSED_COUNT && (
         <button
+          ref={toggleRef}
           type="button"
           className={styles.expand}
           aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
+          aria-controls={listId}
+          onClick={toggle}
         >
           {expanded ? `Vis færre i ${legend}` : `Vis alle i ${legend} (${options.length})`}
         </button>

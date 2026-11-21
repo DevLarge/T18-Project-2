@@ -125,6 +125,50 @@ describe('Filter på stor skjerm', () => {
     expect(within(grapes).getAllByRole('checkbox')).toHaveLength(6);
   });
 
+  it('har et søkefelt i en utvidet liste som snevrer inn valgene', async () => {
+    const { user } = renderPage([searchMock(() => 3).mock, filterOptionsMock().mock]);
+    const grapes = await screen.findByRole('group', { name: 'Drue' });
+    await within(grapes).findAllByRole('checkbox');
+    expect(within(grapes).queryByRole('searchbox')).not.toBeInTheDocument();
+
+    await user.click(within(grapes).getByRole('button', { name: 'Vis alle i Drue (8)' }));
+    await user.type(within(grapes).getByRole('searchbox', { name: 'Søk i Drue' }), 'drue8');
+
+    expect(within(grapes).getAllByRole('checkbox')).toHaveLength(1);
+    expect(within(grapes).getByRole('checkbox', { name: /Drue8/ })).toBeInTheDocument();
+  });
+
+  it('forklarer når søket i lista ikke gir treff', async () => {
+    const { user } = renderPage([searchMock(() => 3).mock, filterOptionsMock().mock]);
+    const grapes = await screen.findByRole('group', { name: 'Drue' });
+    await within(grapes).findAllByRole('checkbox');
+    await user.click(within(grapes).getByRole('button', { name: 'Vis alle i Drue (8)' }));
+
+    await user.type(within(grapes).getByRole('searchbox', { name: 'Søk i Drue' }), 'merlot');
+
+    expect(within(grapes).queryAllByRole('checkbox')).toHaveLength(0);
+    expect(within(grapes).getByText('Ingen treff på «merlot».')).toBeInTheDocument();
+  });
+
+  it('beholder fokus på knappen og holder den synlig når lista lukkes', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { user } = renderPage([searchMock(() => 3).mock, filterOptionsMock().mock]);
+    const grapes = await screen.findByRole('group', { name: 'Drue' });
+    await within(grapes).findAllByRole('checkbox');
+    await user.click(within(grapes).getByRole('button', { name: 'Vis alle i Drue (8)' }));
+    await user.type(within(grapes).getByRole('searchbox', { name: 'Søk i Drue' }), 'drue8');
+
+    await user.click(within(grapes).getByRole('button', { name: 'Vis færre i Drue' }));
+
+    const toggle = within(grapes).getByRole('button', { name: 'Vis alle i Drue (8)' });
+    expect(toggle).toHaveFocus();
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(toggle);
+    // The search is cleared, so the list is whole when it opens again.
+    expect(within(grapes).getAllByRole('checkbox')).toHaveLength(6);
+  });
+
   it('viser alltid et valgt filter, også når listen er kort', async () => {
     renderPage([searchMock(() => 3).mock, filterOptionsMock().mock], '/sok?drue=Drue8');
     const grapes = await screen.findByRole('group', { name: 'Drue' });
