@@ -64,6 +64,18 @@
     grid-template-columns: 16rem minmax(0, 1fr);
     gap: var(--space-6);
   }
+
+  /* The filters stay in view while the user scrolls through the results. If they are
+     taller than the window, they scroll by themselves instead of being cut off. */
+  .sidebar {
+    position: sticky;
+    top: var(--space-4);
+    align-self: start;
+    max-height: calc(100vh - 2 * var(--space-4));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-inline: var(--space-1) var(--space-2);
+  }
 }
 
 /* The height is reserved so the list does not jump when the text changes. */

@@ -173,3 +173,95 @@ test.describe('Filterdialogen på mobil', () => {
     }
   });
 });
+
+test.describe('Lange filterlister på stor skjerm', () => {
+  const codes =
+    'AR AT AU BG BR CA CH CL CN CZ DE ES FR GB GR HU IL IT JP LB MX NZ PT RO SI SK TR US UY ZA';
+
+  test.beforeEach(async ({ page, isMobile }) => {
+    test.skip(isMobile, 'Sidepanelet finnes bare på store skjermer.');
+    await stubGraphQL(page, {
+      FilterOptions: () => ({
+        data: {
+          filterOptions: {
+            ...filterResponse.data.filterOptions,
+            countries: codes.split(' ').map((code, index) => option(code, 60 - index)),
+          },
+        },
+      }),
+      SearchWines: () => {
+        const wines = Array.from({ length: 24 }, (_, index) => wine(index + 1, 'Red'));
+        return {
+          data: {
+            wines: {
+              __typename: 'WineConnection',
+              totalCount: wines.length,
+              edges: wines.map((node) => ({ __typename: 'WineEdge', cursor: node.id, node })),
+              pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
+            },
+          },
+        };
+      },
+    });
+    await page.goto('./sok');
+    await expect(results(page).getByRole('article')).toHaveCount(24);
+  });
+
+  test('en utvidet liste scroller selv, og knappen er synlig og har fokus når den lukkes', async ({
+    page,
+  }) => {
+    const countries = page.getByRole('group', { name: 'Land' });
+    const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+    const before = await pageHeight();
+
+    await countries.getByRole('button', { name: 'Vis alle i Land (30)' }).click();
+
+    const list = countries.getByRole('list');
+    const sizes = await list.evaluate((element) => ({
+      scroll: element.scrollHeight,
+      client: element.clientHeight,
+    }));
+    expect(sizes.scroll).toBeGreaterThan(sizes.client);
+    expect(await pageHeight()).toBeLessThan(before + 400);
+
+    // As in the issue: scroll to the bottom of the list, then close it.
+    await list.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+    await countries.getByRole('button', { name: 'Vis færre i Land' }).click();
+
+    const toggle = countries.getByRole('button', { name: 'Vis alle i Land (30)' });
+    await expect(toggle).toBeFocused();
+    await expect(toggle).toBeInViewport();
+  });
+
+  test('søk i en utvidet liste finner riktig land', async ({ page }) => {
+    const countries = page.getByRole('group', { name: 'Land' });
+    await countries.getByRole('button', { name: 'Vis alle i Land (30)' }).click();
+
+    await countries.getByRole('searchbox', { name: 'Søk i Land' }).fill('spa');
+
+    await expect(countries.getByRole('checkbox')).toHaveCount(1);
+    await countries.getByRole('checkbox', { name: /Spania/ }).check();
+    await expect(page).toHaveURL(/land=ES/);
+  });
+
+  test('filtrene blir stående synlige når brukeren scroller i resultatene', async ({ page }) => {
+    // Halfway through the results. At the very bottom the footer pushes the panel up, as it should.
+    await page.evaluate(() => window.scrollTo(0, 1200));
+    expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(1000);
+
+    await expect(page.getByRole('heading', { level: 2, name: 'Filtre' })).toBeInViewport();
+    await expect(page.getByRole('checkbox', { name: /Rødvin/ })).toBeInViewport();
+  });
+
+  test('har ingen axe-brudd med en utvidet liste og søk', async ({ page }) => {
+    const countries = page.getByRole('group', { name: 'Land' });
+    await countries.getByRole('button', { name: 'Vis alle i Land (30)' }).click();
+    await countries.getByRole('searchbox', { name: 'Søk i Land' }).fill('xyz');
+    await expect(countries.getByText('Ingen treff på «xyz».')).toBeVisible();
+
+    const axe = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(axe.violations).toEqual([]);
+  });
+});
