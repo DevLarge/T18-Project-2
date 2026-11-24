@@ -444,7 +444,7 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 - [x] Measure sustainability and fill in the budget table.
 - [ ] Compress API responses and set cache header in Apache.
 - [ ] Screen reader test and a written reflection on the use of AI.
-- [ ] Prettier and ESLint in the backend, like in the frontend.
+- [x] Prettier and ESLint in the backend, like in the frontend.
 
 ### Done
 
