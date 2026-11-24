@@ -247,16 +247,54 @@ ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
 
 <Directory /var/www/html/project2>
     FallbackResource /project2/index.html
+    Header set Cache-Control "no-cache"
+</Directory>
+
+<Directory /var/www/html/project2/assets>
+    FallbackResource disabled
+    Header set Cache-Control "public, max-age=31536000, immutable"
 </Directory>
 ```
 
 Enable the configuration and check its syntax:
 
 ```bash
-sudo a2enmod proxy proxy_http
+sudo a2enmod proxy proxy_http headers
 sudo a2enconf project2
 sudo apache2ctl configtest
 ```
+
+### Cache headers
+
+The two `Header` lines tell the browser what it can keep between visits:
+
+- **Files in `assets/`** have a hash of their content in the name, such as `index-BL5R2qxO.js`. A
+  changed file gets a new name, so the browser can keep each one for a year (`max-age=31536000`)
+  and never ask again (`immutable`). A returning visitor then downloads no JavaScript or CSS.
+- **`index.html`** always has the same name, and it names the hashed files. `no-cache` lets the
+  browser store it, but makes it ask Apache on every visit if it has changed. Without this, a
+  visitor could keep an old `index.html` after an update and ask for files that are gone.
+
+`FallbackResource disabled` makes a missing file in `assets/` give `404`. Without it, Apache would
+answer with `index.html` and let the browser keep that answer for a year under the missing file's name.
+
+The headers do not apply to `/project2/graphql`, because Apache forwards those requests and reads
+no file from the directories.
+
+After a reload, check the headers. Take a file name from the first command's output for the second:
+
+```bash
+curl -s http://localhost/project2/ | grep -o 'assets/index-[^"]*\.js'
+curl -sI http://localhost/project2/assets/<file>.js | grep -i cache-control
+curl -sI http://localhost/project2/ | grep -i cache-control
+curl -sI http://localhost/project2/sok | grep -i cache-control
+curl -sI http://localhost/project2/assets/missing.js | head -1
+```
+
+The first `Cache-Control` should be `public, max-age=31536000, immutable`, the next two `no-cache`,
+and the last line `HTTP/1.1 404 Not Found`. See Apache's
+[mod_headers documentation](https://httpd.apache.org/docs/2.4/mod/mod_headers.html#header) and MDN on
+[Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control).
 
 If the check reports `Syntax OK`, reload Apache and try a query:
 
