@@ -56,6 +56,27 @@ test.describe('Listene', () => {
     await expect(page.getByText(/Du har ikke lagret noen viner ennå/)).toBeVisible();
   });
 
+  test('en prøvd vin kan legges på «Vil prøve» igjen, og står da på begge', async ({ page }) => {
+    await fakeApi(page);
+    await page.goto('./vin/1');
+    await loggedIn(page);
+    const wantToTry = page.getByRole('button', { name: 'Vil prøve', exact: true });
+    const tried = page.getByRole('button', { name: 'Har prøvd', exact: true });
+    const note = page.getByText(/Vil du smake den igjen, kan du legge den på «Vil prøve» på nytt/);
+    await expect(note).toBeHidden();
+    await page.getByRole('button', { name: 'Slik virker listene' }).click();
+    await expect(note).toBeVisible();
+
+    await tried.click();
+    await expect(tried).toHaveAttribute('aria-pressed', 'true');
+    await wantToTry.click();
+
+    await expect(wantToTry).toHaveAttribute('aria-pressed', 'true');
+    await expect(tried).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('./mine/vil-prove');
+    await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1']);
+  });
+
   test('en besøkende logger inn og kommer tilbake til søket', async ({ page }) => {
     await fakeApi(page, { loggedIn: false });
     await page.goto('./sok?q=rod');

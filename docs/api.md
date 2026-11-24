@@ -238,7 +238,7 @@ The table `user_wine` has one row per user, list and wine: `id`, `user_id`, `win
 |---|---|
 | A wine is at most once on each list | `UNIQUE (user_id, list, wine_id)`. Adding it again changes nothing |
 | A wine can be on several lists, such as a favourite that is also tried | No rule against it |
-| A tried wine can go back on «Vil prøve», and is then on both | A choice: the user may want to taste it again, for example another vintage. Only putting a wine on «Har prøvd» moves it, not the other way. Tested in `lists-api.db.test.ts` and `lib/wineLists.test.ts` |
+| A tried wine can go back on «Vil prøve», and is then on both | A choice: the user may want to taste it again, for example another vintage. Only putting a wine on «Har prøvd» moves it, not the other way. Because this is not obvious, the wine page explains it behind the button «Slik virker listene» under the list buttons (`WineListButtons.tsx`). Tested in `lists-api.db.test.ts`, `lib/wineLists.test.ts`, `WineListButtons.test.tsx` and `e2e/lists.spec.ts` |
 | «Har prøvd» takes the wine off «Vil prøve» | `setWineInList` in `wine-lists.ts`, in the same transaction |
 | A saved review puts the wine on «Har prøvd» | `saveReview`, in the same transaction as the review. Deleting the review keeps the wine on «Har prøvd» |
 | The top 4 has at most four wines, each once, all favourites | `setTopFavourites` checks and gives a clear error. The database checks it too: `top_position BETWEEN 1 AND 4`, a unique index on `(user_id, top_position)`, and `CHECK (top_position IS NULL OR list = 'FAVOURITE')` |
