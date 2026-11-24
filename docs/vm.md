@@ -49,6 +49,25 @@ Files from earlier builds stay in `/var/www/html/project2/assets` for 14 days, a
 by the next deploy. A visitor who has the old page open can then still load the parts of it they
 have not opened yet.
 
+### If the script stops
+
+The last line, in red, says what failed. Every step can be repeated, so fix the cause and run the
+script again. Where it stopped tells you what state the site is in:
+
+| It stopped at                                                     | The site now                                                                       | Do this                                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Check before start, Get the newest `main`, the builds, the backup | As before the deploy                                                               | Fix what the message says and run again                               |
+| Update the database                                               | The old backend runs, and its code is back in place. Migrations that finished stay | Fix the migration or the demo user in a new commit, merge, run again  |
+| Restart the backend                                               | The previous backend runs again. The message says so if it does not                | Read the log above the message, fix the code, merge, run again        |
+| Publish the frontend, Check the site                              | The new backend runs. The frontend can be the old or the new one                   | Often the Apache configuration, see [Apache](#apache). Then run again |
+
+If the backend is down and the fix takes time, put the previous backend back by hand:
+
+```bash
+sudo rsync -a --delete --exclude .env /opt/project2/backend.previous/ /opt/project2/backend/
+sudo systemctl restart project2-backend
+```
+
 ## Check the services and read the logs
 
 ```bash

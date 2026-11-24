@@ -118,14 +118,11 @@ publish_backend() {
   fi
 
   step "Update the database"
-  # Safe to run every time: only the migrations that are missing are run.
-  as_service node node_modules/node-pg-migrate/bin/node-pg-migrate.js up
-  # The demo user in the README: creates it, or puts it back as it was. It reviews wines, so a
-  # new database gets it on the first deploy after the dataset is loaded.
-  if [ "$(sudo -u postgres psql -At -d "$DATABASE" -c 'SELECT count(*) FROM wine')" -gt 0 ]; then
-    as_service node --import tsx src/scripts/seed-demo-user.ts
-  else
-    echo "The database has no wines yet, so the demo user is not made. See \"Load the dataset\" in docs/vm.md."
+  if ! update_database; then
+    # The old process still runs, but a restart would start the new code. Put the code back,
+    # so a restart or a crash gives the same backend as before the deploy.
+    restore_previous_backend
+    fail "the database update failed, and its error is above. The previous backend code is back in place and still runs. Migrations that finished are not undone."
   fi
 
   step "Restart the backend"
@@ -133,7 +130,7 @@ publish_backend() {
   if ! wait_for_backend; then
     sudo journalctl -u "$SERVICE" -n 30 --no-pager >&2 || true
     echo "The new backend did not answer within 30 seconds. Going back to the previous code." >&2
-    sudo rsync -a --delete --exclude .env "$APP_DIR/backend.previous/" "$APP_DIR/backend/"
+    restore_previous_backend
     sudo systemctl restart "$SERVICE"
     if wait_for_backend; then
       fail "the new backend did not start, and its log is above. The previous backend runs again. Migrations that ran are not undone."
@@ -141,6 +138,25 @@ publish_backend() {
     fail "the new backend did not start, and the previous one did not either. The log is above."
   fi
   echo "The backend answers on $API_URL"
+}
+
+# Runs the migrations and makes the demo user. Returns an error at the first step that fails.
+update_database() {
+  # Safe to run every time: only the migrations that are missing are run.
+  as_service node node_modules/node-pg-migrate/bin/node-pg-migrate.js up || return 1
+  # The demo user in the README: creates it, or puts it back as it was. It reviews wines, so a
+  # new database gets it on the first deploy after the dataset is loaded.
+  local wines
+  wines="$(sudo -u postgres psql -At -d "$DATABASE" -c 'SELECT count(*) FROM wine')" || return 1
+  if [ "$wines" -gt 0 ]; then
+    as_service node --import tsx src/scripts/seed-demo-user.ts || return 1
+  else
+    echo "The database has no wines yet, so the demo user is not made. See \"Load the dataset\" in docs/vm.md."
+  fi
+}
+
+restore_previous_backend() {
+  sudo rsync -a --delete --exclude .env "$APP_DIR/backend.previous/" "$APP_DIR/backend/"
 }
 
 # Waits up to 30 seconds for the API to answer.
