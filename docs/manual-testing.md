@@ -98,6 +98,8 @@ Things that should fail:
 | Logged out: press the heart on a wine card | You are sent to `/konto`. After logging in, you come back to the same page |
 | Logged in: press the heart and the bookmark on a card | Both fill in at once. The same wine elsewhere on the page, and on the wine page, shows the same |
 | On the wine page: «Vil prøve», then «Har prøvd» | «Vil prøve» turns off at once |
+| On the wine page: «Har prøvd», then «Vil prøve» | Both stay on. The wine is on `/mine/vil-prove` and on `/mine/har-provd` |
+| On the wine page, logged in and out: press «Slik virker listene» | The note «"Har prøvd" tar vinen av "Vil prøve" …» opens under it, and closes on the next press. A screen reader says if the button is expanded or collapsed |
 | `/mine/vil-prove` | The wines with a bookmark, newest first. Logged out, the page sends you to `/konto` |
 | On `/mine/vil-prove`: press the bookmark on a wine | The card goes at once, «Fjernet fra listen …» is read, and focus moves to the heading «Vil prøve» |
 | The same user in a private window | The same lists: they are stored on the user, not in the browser |
