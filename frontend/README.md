@@ -17,7 +17,6 @@ error message if the request fails.
 For production hosting, configure the web server to forward `/api/hello` to the
 backend's `/` endpoint as well.
 
-To build and publish on the VM, run `npm run buildvm` from `frontend/`.
-This builds for `/project2/` and uses `sudo` to copy the output into
-`/var/www/html/project2`. See the [VM guide](../docs/vm.md) for deployment
-and backend start/stop instructions.
+To build and publish on the VM, run `./scripts/deploy.sh` from the repository root on the VM.
+It builds for `/project2/` and uses `sudo` to copy the output into `/var/www/html/project2`.
+See the [VM guide](../docs/vm.md).

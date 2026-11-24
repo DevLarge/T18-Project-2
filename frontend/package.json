@@ -6,7 +6,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "buildvm": "npm run build -- --base=/project2/ && sudo mkdir -p /var/www/html/project2 && sudo cp -a dist/. /var/www/html/project2/",
     "lint": "eslint .",
     "preview": "vite preview",
     "format": "prettier --write .",

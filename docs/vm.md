@@ -1,245 +1,153 @@
 # VM
 
-Use the NTNU network or VPN. Connect with your own VM account:
+The site runs on `it2810-18.idi.ntnu.no`, at [/project2/](http://it2810-18.idi.ntnu.no/project2/).
+Use the NTNU network or VPN, and connect with your own VM account:
 
 ```bash
 ssh <username>@it2810-18.idi.ntnu.no
 ```
 
-On Windows, run this command in PowerShell. Replace `<username>` with your VM username.
-If `ssh` is missing, install OpenSSH Client through Windows Optional Features.
-See [Microsoft's instructions](https://learn.microsoft.com/en-us/windows-server/administration/OpenSSH/openssh-overview).
-After connecting, run the Linux commands below on the VM.
+| Part     | Where on the VM            | Run by                                 |
+| -------- | -------------------------- | -------------------------------------- |
+| Frontend | `/var/www/html/project2`   | Apache                                 |
+| Backend  | `/opt/project2/backend`    | The systemd service `project2-backend` |
+| Database | PostgreSQL, `vinmonopolet` | The systemd service `postgresql`       |
+| Backups  | `/opt/project2/backups`    | Written by the deploy script           |
 
-## Install
+## Deploy
 
-Run these commands on the VM:
-
-```bash
-sudo apt update
-sudo apt install apache2 postgresql git curl ca-certificates
-sudo systemctl enable --now apache2 postgresql
-```
-
-Install nvm as your normal user:
-
-```bash
-curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
-```
-
-For Bash, add this block to `~/.bash_profile` once:
-
-```bash
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
-```
-
-Load nvm and install Node.js:
-
-```bash
-source ~/.bash_profile
-nvm install 24
-nvm alias default 24
-```
-
-Each user needs their own nvm installation. Check the selected Node.js version:
-
-```bash
-node --version
-npm --version
-```
-
-Keep the repository in your home directory, outside Apache's document root.
-If you already cloned it into `~/ntnuhome/T18-Project-2`, use that checkout.
-Otherwise, clone it once:
-
-```bash
-mkdir -p ~/ntnuhome
-cd ~/ntnuhome
-git clone https://git.ntnu.no/IT2810-H26/T18-Project-2.git
-```
-
-Git access uses your repository credentials, separately from your VM account.
-For an SSH clone URL, configure your VM account's SSH key for git.ntnu.no.
-
-Follow [setup](setup.md) to configure `backend/.env`.
-Use the Ubuntu steps in [database](database.md) to create the database and user once.
-
-## `backend/.env` on the VM
-
-The backend reads `DATABASE_URL` from `backend/.env` in the checkout it runs from. Git does not
-copy `.env`, so every checkout that starts the backend needs its own. The password is the one for
-the database user `vinmonopolet_app` on the VM, not your VM password.
-
-Find the checkout the running backend uses, and so the `.env` that works. The file can be read with
-`sudo`, also for the course staff:
-
-```bash
-sudo readlink "/proc/$(pgrep -f 'src/server.ts' | head -1)/cwd"   # e.g. /home/<user>/ntnuhome/T18-Project-2/backend
-sudo ls -l /home/*/ntnuhome/T18-Project-2/backend/.env
-```
-
-To create your own, ask the group for the password, then:
-
-```bash
-cd ~/ntnuhome/T18-Project-2/backend
-cp .env.example .env
-chmod 600 .env
-nano .env
-```
-
-- Write `@`, `:`, `/`, `#` and `%` in the password as `%40`, `%3A`, `%2F`, `%23` and `%25`.
-- Leave `COOKIE_SECURE` commented out. The VM serves plain HTTP, and secure cookies are only sent
-  over HTTPS, so login would stop working.
-
-Check the connection. The first line about GSSAPI or Kerberos is harmless; only
-`password authentication failed` means the password is wrong:
-
-```bash
-psql "$(grep ^DATABASE_URL .env | cut -d= -f2-)" -c "SELECT current_user;"
-```
-
-If nobody knows the password, a group member with `sudo` can set a new one. Every other `.env` on
-the VM then stops working until it is updated, so tell the group first:
-
-```bash
-sudo -u postgres psql -c "ALTER ROLE vinmonopolet_app WITH PASSWORD 'new_password';"
-```
-
-## Publish the frontend
-
-Run on the VM from the checkout's `frontend/` directory:
+Run this on the VM, as your own user, from your own checkout of the repository:
 
 ```bash
 cd ~/ntnuhome/T18-Project-2
-git pull --ff-only
-cd frontend
-npm ci
-npm run buildvm
-curl -I http://localhost/project2/
+git switch main
+./scripts/deploy.sh
 ```
 
-`npm run buildvm` builds with the `/project2/` base path, creates
-`/var/www/html/project2` if needed, and copies the contents of `frontend/dist` there.
-The copy runs only after a successful build.
-Run this command as your normal VM user.
-`sudo` may prompt for your password when publishing the files.
+The script asks for your `sudo` password once. It stops at the first error, and it builds and checks
+everything before it touches the running site, so a failed build leaves the site as it was. It does this:
 
-The `dist/.` source copies the files directly into `project2`, including hidden files.
-It avoids an extra `project2/dist` directory on repeated deployments.
-Old files absent from the new build remain in the destination.
+1. Checks that the checkout is clean and on `main`, and gets the newest `main`.
+2. Builds the frontend, installs the backend's packages and type-checks the backend.
+3. Backs up the database to `/opt/project2/backups` and keeps the newest five backups.
+4. Copies the backend to `/opt/project2/backend`, runs the database migrations, and restarts the
+   backend. If the new backend does not answer within 30 seconds, the script puts the previous code
+   back and starts that. Migrations that ran are not undone.
+5. Copies the frontend to `/var/www/html/project2`.
+6. Checks that the site answers, that the API answers through Apache, and that the cache headers are right.
 
-Open [the application](http://it2810-18.idi.ntnu.no/project2/).
-A successful HTTP check returns `200 OK`.
-Apache serves the frontend after logout. You do not need `nohup` for the frontend.
+Tell the group before you deploy. The site is unavailable for a few seconds while the backend restarts.
 
-## Backend with nohup
-
-The backend listens on port `3001`.
-Configure PostgreSQL and `backend/.env` using the setup guides above before starting the backend.
-Keep PostgreSQL on localhost, port `5432`. Keep credentials out of Git.
-
-### Start
-
-Use your normal VM account. Check whether port `3001` already has a listener:
+Afterwards, look at the site in a private browser window, so no old code is cached. Delete test
+users you made:
 
 ```bash
-ss -ltnp 'sport = :3001'
+sudo -u postgres psql -d vinmonopolet -c "DELETE FROM app_user WHERE username LIKE 'test\_%';"
 ```
 
-If a backend already uses the port, stop it before starting another instance.
-See who started it and from which checkout, and coordinate with the group if it is another user.
-Never stop another user's process without asking:
+Files from earlier builds stay in `/var/www/html/project2/assets` for 14 days, and are then deleted
+by the next deploy. A visitor who has the old page open can then still load the parts of it they
+have not opened yet.
+
+### If the script stops
+
+The last line, in red, says what failed. Every step can be repeated, so fix the cause and run the
+script again. Where it stopped tells you what state the site is in:
+
+| It stopped at                                                     | The site now                                                                       | Do this                                                               |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Check before start, Get the newest `main`, the builds, the backup | As before the deploy                                                               | Fix what the message says and run again                               |
+| Update the database                                               | The old backend runs, and its code is back in place. Migrations that finished stay | Fix the migration or the demo user in a new commit, merge, run again  |
+| Restart the backend                                               | The previous backend runs again. The message says so if it does not                | Read the log above the message, fix the code, merge, run again        |
+| Publish the frontend, Check the site                              | The new backend runs. The frontend can be the old or the new one                   | Often the Apache configuration, see [Apache](#apache). Then run again |
+
+If the backend is down and the fix takes time, put the previous backend back by hand:
 
 ```bash
-pgrep -af 'src/server.ts'
-ps -o pid,user,args -p "$(pgrep -f 'src/server.ts' | head -1)"
+sudo rsync -a --delete --exclude .env /opt/project2/backend.previous/ /opt/project2/backend/
+sudo systemctl restart project2-backend
 ```
 
-Start the backend from its directory:
+## Check the services and read the logs
 
 ```bash
-cd ~/ntnuhome/T18-Project-2/backend
-npm ci
-mkdir -p logs
-nohup node --import tsx src/server.ts >> logs/backend.log 2>&1 < /dev/null &
-echo $! > logs/backend.pid
+systemctl status project2-backend apache2 postgresql --no-pager
+sudo journalctl -u project2-backend -n 50 --no-pager   # the backend's log; add -f to follow it
+sudo cat /opt/project2/REVISION                        # the commit that is deployed
+curl -s http://127.0.0.1:3001/graphql -H 'content-type: application/json' -d '{"query":"{ wines(first: 1) { totalCount } }"}'
 ```
 
-`nohup` lets the process continue after SSH logout. The `&` starts it in the background.
-The command appends output and errors to `logs/backend.log`.
-It saves the Node process ID in `logs/backend.pid`.
-The repository ignores `logs` directories.
+systemd starts the backend when the VM starts, and starts it again if it crashes. Restart it by hand
+with `sudo systemctl restart project2-backend`.
 
-Check that the backend started:
+## Restore a backup
+
+The backups hold everything except the 21 million X-Wines ratings: accounts, reviews, lists and
+wines. Use one if a deploy has damaged the data. Reviews and accounts made after the backup are lost.
 
 ```bash
-ps -p "$(cat logs/backend.pid)" -o pid,user,args
-tail -n 50 logs/backend.log
-curl -i http://127.0.0.1:3001/
-curl -s http://127.0.0.1:3001/graphql -H 'content-type: application/json' -d '{"query":"{ me { id } wines(first: 1) { totalCount } }"}'
+sudo ls -lh /opt/project2/backups
+sudo systemctl stop project2-backend
+sudo cat /opt/project2/backups/<file>.dump | sudo -u postgres pg_restore --clean --if-exists -d vinmonopolet
 ```
 
-The log should say `Backend listening`. The first `curl` shows HTTP `200` and database information;
-`503` means the database query failed, so check the log and `backend/.env`. The second should answer
-`{"data":{"me":null,"wines":{"totalCount":…}}}`. An error about a missing table or column means a
-migration has not been run (see [Update and restart](#update-and-restart)).
+Then [load the dataset](#load-the-dataset) again to get the ratings back, and run the deploy script.
+It runs the migrations that the backup lacks and starts the backend.
 
-Follow the log with:
+## First-time setup
 
-```bash
-tail -f logs/backend.log
-```
+This is done once per VM. Steps 1 to 3 are done once for each person who deploys.
 
-Press **Ctrl+C** to stop following the log. The backend continues to run.
+1. **Install the programs:**
 
-### Stop
+   ```bash
+   sudo apt update
+   sudo apt install apache2 postgresql git curl rsync ca-certificates
+   sudo systemctl enable --now apache2 postgresql
+   ```
 
-After reconnecting, use the same VM account and checkout that started the backend:
+2. **Install Node.js 24** with [nvm](https://github.com/nvm-sh/nvm), as your own user:
 
-```bash
-cd ~/ntnuhome/T18-Project-2/backend
-backend_pid=$(cat logs/backend.pid)
-ps -p "$backend_pid" -o pid,user,args
-```
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.8/install.sh | bash
+   exit                # then connect again, so the shell loads nvm
+   nvm install 24
+   nvm alias default 24
+   ```
 
-Check that the output identifies your Node process and this checkout's `src/server.ts`.
-Then stop that process:
+3. **Clone the repository** into your home directory:
 
-```bash
-kill -TERM "$backend_pid"
-```
+   ```bash
+   mkdir -p ~/ntnuhome && cd ~/ntnuhome
+   git clone https://git.ntnu.no/IT2810-H26/T18-Project-2.git
+   ```
 
-Confirm that the process exited and port `3001` is free:
+4. **Create the database** and its user with the Ubuntu steps in [database](database.md).
 
-```bash
-ps -p "$backend_pid" -o pid,user,args
-ss -ltnp 'sport = :3001'
-```
+5. **Create the user that runs the backend**, and give it the database password. The backend reads
+   `DATABASE_URL` from `/opt/project2/backend/.env`. This is the only `.env` on the VM:
 
-An absent process produces no process row. An unused port produces no listener row.
-A saved PID can become stale after a crash or reboot.
-If it identifies another process, do not use it. Find the backend with `ss` first.
+   ```bash
+   sudo useradd --system --home-dir /opt/project2 --shell /usr/sbin/nologin project2
+   sudo mkdir -p /opt/project2/backend
+   sudo install -m 600 -o project2 -g project2 ~/ntnuhome/T18-Project-2/backend/.env.example /opt/project2/backend/.env
+   sudo nano /opt/project2/backend/.env
+   ```
 
-For a foreground backend started with `npm start`, press **Ctrl+C** in its terminal to stop it.
-`nohup` does not restart the backend after a crash or VM reboot.
-Start it again with the commands above. Use systemd if automatic restarts are needed.
+   Write `@`, `:`, `/`, `#` and `%` in the password as `%40`, `%3A`, `%2F`, `%23` and `%25`.
+   Leave `COOKIE_SECURE` commented out: the VM serves plain HTTP, and login would stop working.
+   If nobody knows the password, set a new one with
+   `sudo -u postgres psql -c "ALTER ROLE vinmonopolet_app WITH PASSWORD 'new_password';"`.
 
-## Apache configuration
+6. **Configure Apache** as described under [Apache](#apache).
 
-Apache serves the built frontend and forwards GraphQL requests to the backend.
-The frontend asks for `/project2/graphql`, and Apache passes that on to the backend on port 3001.
+7. **Run the deploy script.** It installs the systemd service, creates the tables, and publishes the
+   site. A new database has no wines, so [load the dataset](#load-the-dataset) afterwards.
 
-`FallbackResource` makes deep links such as `/project2/sok` work on reload: the files do not
-exist on disk, so Apache serves `index.html` and React Router takes over.
+## Apache
 
-Configure this once, after starting the backend:
-
-```bash
-sudo nano /etc/apache2/conf-available/project2.conf
-```
-
-The file should contain:
+Apache serves the built frontend and forwards `/project2/graphql` to the backend on port 3001.
+The configuration is in `/etc/apache2/conf-available/project2.conf`:
 
 ```apache
 ProxyPass "/project2/graphql" "http://127.0.0.1:3001/graphql"
@@ -256,17 +164,18 @@ ProxyPassReverse "/project2/graphql" "http://127.0.0.1:3001/graphql"
 </Directory>
 ```
 
-Enable the configuration and check its syntax:
+After a change, enable it, check the syntax and reload:
 
 ```bash
 sudo a2enmod proxy proxy_http headers
 sudo a2enconf project2
-sudo apache2ctl configtest
+sudo apache2ctl configtest && sudo systemctl reload apache2
 ```
 
-### Cache headers
+`FallbackResource` makes deep links such as `/project2/sok` work on reload: the files do not exist
+on disk, so Apache serves `index.html` and React Router takes over.
 
-The two `Header` lines tell the browser what it can keep between visits:
+### Cache headers
 
 - **Files in `assets/`** have a hash of their content in the name, such as `index-BL5R2qxO.js`. A
   changed file gets a new name, so the browser can keep each one for a year (`max-age=31536000`)
@@ -274,195 +183,58 @@ The two `Header` lines tell the browser what it can keep between visits:
 - **`index.html`** always has the same name, and it names the hashed files. `no-cache` lets the
   browser store it, but makes it ask Apache on every visit if it has changed. Without this, a
   visitor could keep an old `index.html` after an update and ask for files that are gone.
+- **`FallbackResource disabled`** makes a missing file in `assets/` give `404`. Without it, Apache
+  would answer with `index.html`, and the browser would keep that for a year under the missing
+  file's name.
 
-`FallbackResource disabled` makes a missing file in `assets/` give `404`. Without it, Apache would
-answer with `index.html` and let the browser keep that answer for a year under the missing file's name.
-
-The headers do not apply to `/project2/graphql`, because Apache forwards those requests and reads
-no file from the directories.
-
-After a reload, check the headers. Take a file name from the first command's output for the second:
-
-```bash
-curl -s http://localhost/project2/ | grep -o 'assets/index-[^"]*\.js'
-curl -sI http://localhost/project2/assets/<file>.js | grep -i cache-control
-curl -sI http://localhost/project2/ | grep -i cache-control
-curl -sI http://localhost/project2/sok | grep -i cache-control
-curl -sI http://localhost/project2/assets/missing.js | head -1
-```
-
-The first `Cache-Control` should be `public, max-age=31536000, immutable`, the next two `no-cache`,
-and the last line `HTTP/1.1 404 Not Found`. See Apache's
-[mod_headers documentation](https://httpd.apache.org/docs/2.4/mod/mod_headers.html#header) and MDN on
+The headers do not apply to `/project2/graphql`, because Apache forwards those requests. The deploy
+script checks both headers. See Apache's
+[mod_headers](https://httpd.apache.org/docs/2.4/mod/mod_headers.html#header) and MDN on
 [Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control).
-
-If the check reports `Syntax OK`, reload Apache and try a query:
-
-```bash
-sudo systemctl reload apache2
-curl -s -X POST http://localhost/project2/graphql -H 'Content-Type: application/json' -d '{"query":"{ wines(first: 1) { totalCount } }"}'
-```
-
-Expect a number of wines back. A `503` means Apache is running but cannot reach the backend,
-so check that the backend process is still up.
-
-The file on the VM also has an older `ProxyPass "/api/hello"` from the first submission.
-It does nothing now and can be removed the next time the configuration is touched.
-See Apache's [reverse proxy documentation](https://httpd.apache.org/docs/2.4/mod/mod_proxy.html#examples).
-
-## Update and restart
-
-Do the backend first: new frontend code expects the new API, so publishing the frontend before the
-backend runs the new code gives errors on the site until the backend is back. Tell the group before
-you start, and check who runs the backend (see [Start](#start)).
-
-1. **Back up the database.** Migrations change tables, and the backup is the way back.
-   `sudo -u postgres` works without the database password. With the Full dataset the dump is
-   large, so check that the disk has room for it first:
-
-   ```bash
-   df -h ~                                                              # free space
-   sudo -u postgres psql -Atc "SELECT pg_size_pretty(pg_database_size('vinmonopolet'));"
-   mkdir -p ~/backups
-   sudo -u postgres pg_dump -Fc vinmonopolet > ~/backups/vinmonopolet-$(date +%F-%H%M).dump
-   ls -lh ~/backups
-   ```
-
-   The compressed dump (`-Fc`) is smaller than the database, but plan for it to be a sizeable
-   part of it. Delete old dumps in `~/backups` when the update has gone well.
-
-2. **Stop the backend** using [Stop](#stop) above.
-3. **Update the checkout** to `main`:
-
-   ```bash
-   cd ~/ntnuhome/T18-Project-2
-   git status          # clean, on main
-   git pull --ff-only
-   ```
-
-4. **Install, migrate and start the backend.** The migration is safe to run every time: it only
-   runs the migrations that are missing. Without it, the new code asks for tables and columns
-   the database does not have yet:
-
-   ```bash
-   cd backend
-   node --version      # 24 or newer; otherwise `source ~/.bash_profile`
-   npm ci
-   npm run db:migrate
-   npm run db:seed:demo   # the demo user in the README: creates it, or puts it back as it was
-   ```
-
-   Then start it with the `nohup` commands in [Start](#start), and run the checks there. Check
-   that the API knows the newest fields before you publish the frontend, for example:
-
-   ```bash
-   curl -s http://127.0.0.1:3001/graphql -H 'content-type: application/json' -d '{"query":"{ wines(first: 1) { edges { node { myLists } } } }"}'
-   ```
-
-   `Cannot query field` means the old backend is still running, or the migration did not run.
-
-5. **Publish the frontend:**
-
-   ```bash
-   cd ../frontend
-   npm ci
-   npm run buildvm
-   curl -I http://localhost/project2/
-   ```
-
-6. **Check the site** in a private browser window, so no old code is cached: the landing page and
-   search show wines, a wine shows its reviews, and you can log in, write a review, reload and
-   still be logged in. Delete test users afterwards:
-
-   ```bash
-   sudo -u postgres psql -d vinmonopolet -c "DELETE FROM app_user WHERE username LIKE 'test\_%';"
-   ```
-
-### Restore a backup
-
-If an update went wrong and the data must go back: stop the backend, restore, check out the
-version that matches the backup, and start again. Reviews and accounts created after the backup
-are lost.
-
-```bash
-sudo -u postgres pg_restore --clean --if-exists -d vinmonopolet ~/backups/<file>.dump
-```
 
 ## Load the dataset
 
-The VM uses the Full version of X-Wines (100 646 wines, 21 013 536 ratings). It replaced Slim on
-17 November 2026. The database is now about 2.4 GB, and the VM had 2.7 GB of disk left afterwards.
+The VM uses the Full version of X-Wines (100 646 wines, 21 013 536 ratings), which makes the database
+about 2.4 GB. The files are not in the repository. The X-Wines authors share them in a
+[Google Drive folder](https://drive.google.com/drive/folders/1LqguJNV-aKh1PuWMVx5ELA61LPfGfuu_),
+linked from the [X-Wines repository](https://github.com/rogerioxavier/X-Wines).
 
-The files are not in the repository, and they are not kept on the VM. The X-Wines authors share them
-in a [Google Drive folder](https://drive.google.com/drive/folders/1LqguJNV-aKh1PuWMVx5ELA61LPfGfuu_),
-linked from the [X-Wines repository](https://github.com/rogerioxavier/X-Wines). The two files are in
-its `last` folder: `XWines_Full_100K_wines.csv` (36 MB) and `XWines_Full_21M_ratings.csv` (1.1 GB).
-
-1. **Back up the database** as in step 1 of [Update and restart](#update-and-restart). The import does
-   not touch student reviews or user accounts, but the backup is the way back if it goes wrong.
-   The backup taken before the switch is `~/vinmonopolet-slim-2026-11-17.dump` in `williasc`'s home.
-2. **Check that the disk has room.** The database grows to about 2.4 GB, and PostgreSQL needs up to
-   1 GB more while it writes. Start only if `df -h /` shows at least 4 GB free:
+1. **Check that the disk has room.** PostgreSQL needs up to 1 GB more than the database while it
+   writes. Start only if this shows at least 4 GB free:
 
    ```bash
    df -h /
    ```
 
-3. **Download the files on the VM** into `/tmp`. `/tmp` is kept in memory, so the files do not use
-   disk space, and it is emptied when the VM restarts:
+2. **Download the files** into `/tmp`, which is kept in memory and uses no disk space:
 
    ```bash
    mkdir -p /tmp/xwines-full && cd /tmp/xwines-full
-   curl -fL -o XWines_Full_100K_wines.csv 'https://drive.usercontent.google.com/download?id=1uEEipmKNxdiKUAhjH-K14JOSQ2BLRFss&export=download&confirm=t'
-   curl -fL -o XWines_Full_21M_ratings.csv 'https://drive.usercontent.google.com/download?id=15mwSBmGv-FY3-gJzL0wd1grav6CpYw8j&export=download&confirm=t'
-   wc -l XWines_Full_21M_ratings.csv   # 21013537, including the header
+   curl -fL -o wines.csv 'https://drive.usercontent.google.com/download?id=1uEEipmKNxdiKUAhjH-K14JOSQ2BLRFss&export=download&confirm=t'
+   curl -fL -o ratings.csv 'https://drive.usercontent.google.com/download?id=15mwSBmGv-FY3-gJzL0wd1grav6CpYw8j&export=download&confirm=t'
+   wc -l ratings.csv   # 21013537, including the header
    ```
 
-4. **Import them** with `nohup`, so the import is not stopped if the SSH connection drops:
+3. **Import them** as a background service, so the import continues if the SSH connection drops:
 
    ```bash
-   cd ~/ntnuhome/T18-Project-2/backend
-   mkdir -p logs
-   nohup npx tsx src/scripts/seed-xwines.ts /tmp/xwines-full/XWines_Full_100K_wines.csv /tmp/xwines-full/XWines_Full_21M_ratings.csv >> logs/seed-full.log 2>&1 < /dev/null &
-   tail -f logs/seed-full.log
+   sudo systemd-run --unit=project2-import --uid=project2 --working-directory=/opt/project2/backend /opt/project2/bin/node --import tsx src/scripts/seed-xwines.ts /tmp/xwines-full/wines.csv /tmp/xwines-full/ratings.csv
+   sudo journalctl -u project2-import -f
    ```
 
-   The import takes about 8 minutes on the VM: 14 s for the wines, 7.5 minutes for the ratings and
-   13 s for the averages. The log reports every 500 000 ratings and ends with `Updated average ratings`.
-   Until then, the site shows old or missing averages.
+   It takes about 8 minutes on the VM. The log reports every 500 000 ratings and ends with
+   `Updated average ratings`. Until then, the site shows old or missing averages.
 
-5. **Update the query statistics and delete the files:**
+4. **Update the query statistics and delete the files:**
 
    ```bash
-   psql -h localhost -U vinmonopolet_app -d vinmonopolet -c 'VACUUM (ANALYZE) wine' -c 'VACUUM (ANALYZE) community_rating'
+   sudo -u postgres psql -d vinmonopolet -c 'VACUUM (ANALYZE) wine' -c 'VACUUM (ANALYZE) community_rating'
    rm -rf /tmp/xwines-full
    ```
 
-The import is safe to run more than once: wines that are already there are updated, not duplicated,
-and ratings that are already there are skipped. Student reviews and user accounts are not touched.
-The backend does not need a restart.
+The import is safe to run more than once: wines that are already there are updated, and ratings that
+are already there are skipped. Reviews and accounts are not touched, and the backend needs no restart.
 
-The same script loads the Slim version (1 007 wines, 150 000 ratings) from
-[Kaggle](https://www.kaggle.com/datasets/rogerioxavier/x-wines-slim-version), and the Test version
-in `backend/data/xwines-test` (`npm run db:seed:test`), for a smaller local database. Loading Slim
-does not remove Full wines that are already there. To go back to Slim on the VM, restore the backup
-from before the switch (see [Restore a backup](#restore-a-backup)).
-
-## Command reference
-
-- [GNU nohup manual](https://www.gnu.org/software/coreutils/manual/html_node/nohup-invocation.html)
-- [Bash background commands](https://www.gnu.org/software/bash/manual/html_node/Lists.html)
-
-## Check services and logs
-
-```bash
-systemctl status apache2 postgresql --no-pager
-ss -ltnp
-pgrep -af 'node|npm'
-sudo journalctl -u apache2 -n 30 --no-pager
-pg_isready -h localhost -p 5432
-sudo -u postgres psql
-```
-
-Use `sudo systemctl start`, `stop`, or `restart`, followed by the service name.
-In `psql`, use `\l` to list databases and `\q` to exit.
+The same script loads the Slim version (1 007 wines, 150 000 ratings) from the same folder, and the
+Test version in `backend/data/xwines-test`. Loading a smaller version does not remove wines that are
+already there.
