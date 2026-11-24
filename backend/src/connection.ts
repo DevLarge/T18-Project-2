@@ -39,7 +39,7 @@ export function toConnection<Row, Node>({
  */
 
 /** The largest value of a PostgreSQL `integer`. A larger id cannot exist, and the query would fail. */
-const MAX_INTEGER = 2_147_483_647;
+export const MAX_INTEGER = 2_147_483_647;
 
 export function encodeIdCursor(id: number): string {
   return Buffer.from(`id:${id}`).toString('base64');
