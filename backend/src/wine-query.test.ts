@@ -26,7 +26,7 @@ describe('buildWinesQuery', () => {
     expect(query.countSql).not.toContain('community_count');
     // The other sort orders are unchanged.
     expect(buildWinesQuery({ sort: 'MOST_RATED' }).listSql).not.toContain(
-    `>= ${TOP_RATED_MIN_COUNT}`,
+      `>= ${TOP_RATED_MIN_COUNT}`,
     );
   });
 
