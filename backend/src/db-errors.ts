@@ -4,8 +4,8 @@
 const FOREIGN_KEY_VIOLATION = '23503';
 
 interface PgError {
-    code?: unknown;
-    constraint?: unknown;
+  code?: unknown;
+  constraint?: unknown;
 }
 
 /**
@@ -14,6 +14,6 @@ interface PgError {
  * since one table can have several.
  */
 export function isForeignKeyViolation(error: unknown, constraint: string): boolean {
-    const pgError = error as PgError | null;
-    return pgError?.code === FOREIGN_KEY_VIOLATION && pgError.constraint === constraint;
+  const pgError = error as PgError | null;
+  return pgError?.code === FOREIGN_KEY_VIOLATION && pgError.constraint === constraint;
 }
