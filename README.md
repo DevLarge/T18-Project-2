@@ -288,11 +288,11 @@ We follow the principle from the course: measure, set a budget and show the numb
 - The Apollo cache, so we do not fetch the same data twice. Going back to a wine the user has already seen sends no requests at all.
 - Debounce on the search field (300 ms). An end-to-end test checks that a whole word sends only one search.
 - Apache compresses HTML, CSS and JavaScript with gzip. The main JavaScript file goes from 435 kB to 136 kB.
+- Apache sends cache headers for the built files. The JavaScript and CSS files have a hash of their content in the name, so the browser keeps them for a year and does not ask for them again (`Cache-Control: public, max-age=31536000, immutable`). `index.html` gets `no-cache`: the browser asks on every visit if it has changed, and gets a short «not changed» answer when it has not. Before, Apache sent only an `ETag`, so the browser had to guess how long to keep each file or ask again for every one. The [VM guide](docs/vm.md#cache-headers) has the configuration.
 - The main area of every page is at least one screen tall, so the footer does not jump while a page's code loads (see the layout shift below).
 
 **Planned:**
 - Compress the API's JSON responses in Apache. Today they are sent uncompressed.
-- Cache headers in Apache for the built files. Their names contain a hash of the content, so they can be cached for a long time. Today Apache sends only an `ETag`, so the browser has to guess how long to keep them or ask again.
 
 ### Budget and measurements
 
