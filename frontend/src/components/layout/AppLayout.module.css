@@ -15,8 +15,15 @@
   transform: none;
 }
 
+/*
+* At least one screen tall, so the footer starts below the fold. Without it, the footer sat
+* just under "Laster ..." while a page's code loaded, and was pushed down when the page came:
+* Lighthouse measured that as a layout shift of 0.34 (CLS, where under 0.1 is good).
+*/
 .main {
   display: block;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .main:focus {
