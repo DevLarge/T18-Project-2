@@ -16,6 +16,7 @@ describe('buildWinesQuery', () => {
     expect(query.listSql).toContain(
       `ORDER BY (community_count >= ${TOP_RATED_MIN_COUNT}) DESC, community_avg DESC NULLS LAST`,
     );
+    expect(query.first).toBe(24);
     expect(query.offset).toBe(0);
   });
 
