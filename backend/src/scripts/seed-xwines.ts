@@ -49,8 +49,8 @@ const INSERT_RATINGS = `
 `;
 
 function toWineRow(row: Record<string, string>) {
-    const grapes = parseTextList(row.Grapes);
-    return {
+  const grapes = parseTextList(row.Grapes);
+  return {
     id: Number(row.WineID),
     name: row.WineName,
     type: row.Type,
@@ -69,96 +69,96 @@ function toWineRow(row: Record<string, string>) {
     website: row.Website || null,
     vintages: parseYearList(row.Vintages),
     search_text: toSearchText(row.WineName, row.WineryName, row.RegionName, ...grapes),
-    };
+  };
 }
 
 function toRatingRow(row: Record<string, string>) {
-    return {
+  return {
     id: Number(row.RatingID),
     wine_id: Number(row.WineID),
     user_id: Number(row.UserID),
     vintage: parseNumber(row.Vintage), // "N.V." becomes null
     rating: Number(row.Rating),
     rated_at: row.Date,
-    };
+  };
 }
 
 async function insertInBatches(sql: string, rows: object[], size: number) {
-    for (let start = 0; start < rows.length; start += size) {
+  for (let start = 0; start < rows.length; start += size) {
     await pool.query(sql, [JSON.stringify(rows.slice(start, start + size))]);
-    }
+  }
 }
 
 /** Reads the ratings file line by line, so only one batch is in memory at a time. */
 async function importRatings(file: string): Promise<number> {
-    const lines = createInterface({
+  const lines = createInterface({
     input: createReadStream(file, 'utf8'),
     crlfDelay: Infinity,
-    });
+  });
 
-    let header: string[] | null = null;
-    let batch: object[] = [];
-    let total = 0;
-    let reported = 0;
+  let header: string[] | null = null;
+  let batch: object[] = [];
+  let total = 0;
+  let reported = 0;
 
-    for await (const line of lines) {
+  for await (const line of lines) {
     if (line.trim() === '') continue;
 
     const cells = splitCsvLine(line);
     if (!header) {
-        header = cells.map((name) => name.replace(/^\uFEFF/, ''));
-        continue;
+      header = cells.map((name) => name.replace(/^\uFEFF/, ''));
+      continue;
     }
 
     batch.push(toRatingRow(Object.fromEntries(header.map((name, i) => [name, cells[i] ?? '']))));
 
     if (batch.length >= RATING_BATCH_SIZE) {
-        await pool.query(INSERT_RATINGS, [JSON.stringify(batch)]);
-        total += batch.length;
-        batch = [];
-        if (total - reported >= PROGRESS_EVERY) {
+      await pool.query(INSERT_RATINGS, [JSON.stringify(batch)]);
+      total += batch.length;
+      batch = [];
+      if (total - reported >= PROGRESS_EVERY) {
         reported = total;
         console.log(`  ${total.toLocaleString('en')} ratings …`);
-        }
+      }
     }
-    }
+  }
 
-    if (batch.length > 0) {
+  if (batch.length > 0) {
     await pool.query(INSERT_RATINGS, [JSON.stringify(batch)]);
     total += batch.length;
-    }
+  }
 
-    return total;
+  return total;
 }
 
 /** Seconds since `start`, with one decimal. */
 function secondsSince(start: number): string {
-    return `${((Date.now() - start) / 1000).toFixed(1)} s`;
+  return `${((Date.now() - start) / 1000).toFixed(1)} s`;
 }
 
 async function main() {
-    const [winesFile, ratingsFile] = process.argv.slice(2);
-    if (!winesFile || !ratingsFile) {
+  const [winesFile, ratingsFile] = process.argv.slice(2);
+  if (!winesFile || !ratingsFile) {
     throw new Error('Usage: seed-xwines <wines.csv> <ratings.csv>');
-    }
+  }
 
-    const wineStart = Date.now();
-    const wines = parseCsv(readFileSync(winesFile, 'utf8')).map(toWineRow);
-    await insertInBatches(UPSERT_WINES, wines, WINE_BATCH_SIZE);
-    console.log(`Saved ${wines.length} wines in ${secondsSince(wineStart)}.`);
+  const wineStart = Date.now();
+  const wines = parseCsv(readFileSync(winesFile, 'utf8')).map(toWineRow);
+  await insertInBatches(UPSERT_WINES, wines, WINE_BATCH_SIZE);
+  console.log(`Saved ${wines.length} wines in ${secondsSince(wineStart)}.`);
 
-    const ratingStart = Date.now();
-    const ratings = await importRatings(ratingsFile);
-    console.log(`Saved ${ratings} ratings in ${secondsSince(ratingStart)}.`);
+  const ratingStart = Date.now();
+  const ratings = await importRatings(ratingsFile);
+  console.log(`Saved ${ratings} ratings in ${secondsSince(ratingStart)}.`);
 
-    const statsStart = Date.now();
-    await pool.query(UPDATE_ALL_RATING_STATS);
-    console.log(`Updated average ratings in ${secondsSince(statsStart)}.`);
+  const statsStart = Date.now();
+  await pool.query(UPDATE_ALL_RATING_STATS);
+  console.log(`Updated average ratings in ${secondsSince(statsStart)}.`);
 }
 
 main()
-    .catch((error: unknown) => {
+  .catch((error: unknown) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
-    })
-    .finally(() => pool.end());
+  })
+  .finally(() => pool.end());

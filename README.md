@@ -379,8 +379,8 @@ npm test
 
 ### Tools
 
-- ESLint with TypeScript and React Hooks rules, and Prettier for formatting.
-- Strict TypeScript in both frontend and backend.
+- ESLint and Prettier in both frontend and backend, with the same settings. The frontend also has the React Hooks rules.
+- Strict TypeScript in both frontend and backend. Both use TypeScript 6, because typescript-eslint does not support TypeScript 7 yet.
 
 <!--
 When added, write: "eslint-plugin-jsx-a11y checks accessibility rules in JSX."
@@ -444,7 +444,7 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 - [x] Measure sustainability and fill in the budget table.
 - [ ] Compress API responses and set cache header in Apache.
 - [ ] Screen reader test and a written reflection on the use of AI.
-- [ ] Prettier and ESLint in the backend, like in the frontend.
+- [x] Prettier and ESLint in the backend, like in the frontend.
 
 ### Done
 

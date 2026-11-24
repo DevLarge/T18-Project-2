@@ -7,18 +7,18 @@ import { createCookieJar, parseCookies } from './auth/cookies';
 import { createLoaders, type Loaders } from './loaders';
 
 export interface Context {
-    loaders: Loaders;
-    auth: AuthContext;
+  loaders: Loaders;
+  auth: AuthContext;
 }
 
 export function createContextFactory(authService: AuthService) {
-    return async ({ req, res }: { req: Request; res: Response }): Promise<Context> => ({
-        // Fresh loaders for every request, so batched data is never shared between requests or users.
-        loaders: createLoaders(),
-        auth: createAuthContext(
-            authService,
-            parseCookies(req.headers.cookie).get(SESSION_COOKIE),
-            createCookieJar(res, COOKIE_SECURE),
-        ),
-    });
+  return async ({ req, res }: { req: Request; res: Response }): Promise<Context> => ({
+    // Fresh loaders for every request, so batched data is never shared between requests or users.
+    loaders: createLoaders(),
+    auth: createAuthContext(
+      authService,
+      parseCookies(req.headers.cookie).get(SESSION_COOKIE),
+      createCookieJar(res, COOKIE_SECURE),
+    ),
+  });
 }

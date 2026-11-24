@@ -5,39 +5,47 @@ import { DEFAULT_SCRYPT_PARAMS, hashPassword, verifyPassword } from './password'
 const FAST = { N: 1024, r: 8, p: 1 };
 
 describe('hashPassword', () => {
-    it('stores the parameters, salt and hash, never the password', async () => {
-        const stored = await hashPassword('hemmelig-passord', FAST);
-        expect(stored).toMatch(/^scrypt\$1024\$8\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
-        expect(stored).not.toContain('hemmelig-passord');
-    });
+  it('stores the parameters, salt and hash, never the password', async () => {
+    const stored = await hashPassword('hemmelig-passord', FAST);
+    expect(stored).toMatch(/^scrypt\$1024\$8\$1\$[A-Za-z0-9+/=]+\$[A-Za-z0-9+/=]+$/);
+    expect(stored).not.toContain('hemmelig-passord');
+  });
 
-    it('gives a different hash for the same password, because the salt is random', async () => {
-        expect(await hashPassword('samme-passord', FAST)).not.toBe(await hashPassword('samme-passord', FAST));
-    });
+  it('gives a different hash for the same password, because the salt is random', async () => {
+    expect(await hashPassword('samme-passord', FAST)).not.toBe(
+      await hashPassword('samme-passord', FAST),
+    );
+  });
 
-    it('works with the default parameters', async () => {
-        const stored = await hashPassword('standard-passord');
-        expect(stored.startsWith(`scrypt$${DEFAULT_SCRYPT_PARAMS.N}$`)).toBe(true);
-        expect(await verifyPassword('standard-passord', stored)).toBe(true);
-    });
+  it('works with the default parameters', async () => {
+    const stored = await hashPassword('standard-passord');
+    expect(stored.startsWith(`scrypt$${DEFAULT_SCRYPT_PARAMS.N}$`)).toBe(true);
+    expect(await verifyPassword('standard-passord', stored)).toBe(true);
+  });
 });
 
 describe('verifyPassword', () => {
-    it('accepts the right password and rejects a wrong one', async () => {
-        const stored = await hashPassword('riktig passord', FAST);
-        expect(await verifyPassword('riktig passord', stored)).toBe(true);
-        expect(await verifyPassword('feil passord', stored)).toBe(false);
-        expect(await verifyPassword('riktig passord ', stored)).toBe(false);
-    });
+  it('accepts the right password and rejects a wrong one', async () => {
+    const stored = await hashPassword('riktig passord', FAST);
+    expect(await verifyPassword('riktig passord', stored)).toBe(true);
+    expect(await verifyPassword('feil passord', stored)).toBe(false);
+    expect(await verifyPassword('riktig passord ', stored)).toBe(false);
+  });
 
-    it('handles passwords with æ, ø, å and emoji', async () => {
-        const stored = await hashPassword('blåbærsyltetøy 🍷', FAST);
-        expect(await verifyPassword('blåbærsyltetøy 🍷', stored)).toBe(true);
-    });
+  it('handles passwords with æ, ø, å and emoji', async () => {
+    const stored = await hashPassword('blåbærsyltetøy 🍷', FAST);
+    expect(await verifyPassword('blåbærsyltetøy 🍷', stored)).toBe(true);
+  });
 
-    it('returns false for malformed hashes instead of throwing', async () => {
-        for (const stored of ['', 'plaintext', 'bcrypt$1$2$3$a$b', 'scrypt$x$8$1$c2FsdA==$aGFzaA==', 'scrypt$1000$8$1$c2FsdA==$aGFzaA==']) {
-            expect(await verifyPassword('passord', stored)).toBe(false);
-        }
-    });
+  it('returns false for malformed hashes instead of throwing', async () => {
+    for (const stored of [
+      '',
+      'plaintext',
+      'bcrypt$1$2$3$a$b',
+      'scrypt$x$8$1$c2FsdA==$aGFzaA==',
+      'scrypt$1000$8$1$c2FsdA==$aGFzaA==',
+    ]) {
+      expect(await verifyPassword('passord', stored)).toBe(false);
+    }
+  });
 });

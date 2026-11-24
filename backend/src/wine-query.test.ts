@@ -1,131 +1,133 @@
 import { describe, expect, it } from 'vitest';
 import {
-    buildFilterOptionsQueries,
-    buildWinesQuery,
-    decodeCursor,
-    encodeCursor,
-    MAX_FACET_VALUES,
-    MAX_PAGE_SIZE,
+  buildFilterOptionsQueries,
+  buildWinesQuery,
+  decodeCursor,
+  encodeCursor,
+  MAX_FACET_VALUES,
+  MAX_PAGE_SIZE,
 } from './wine-query';
 
 describe('buildWinesQuery', () => {
-    it('returns all wines sorted by top rating when there are no arguments', () => {
+  it('returns all wines sorted by top rating when there are no arguments', () => {
     const query = buildWinesQuery({});
     expect(query.listSql).not.toContain('WHERE');
     expect(query.listSql).toContain('ORDER BY community_avg DESC NULLS LAST');
     expect(query.first).toBe(24);
     expect(query.offset).toBe(0);
-    });
+  });
 
-    it('never puts the search text in the SQL itself', () => {
+  it('never puts the search text in the SQL itself', () => {
     const query = buildWinesQuery({ search: "'; DROP TABLE wine; --" });
     expect(query.listSql).not.toContain('DROP TABLE');
     expect(query.listParams[0]).toBe("%'; drop table wine; --%");
-    });
+  });
 
-    it('makes the search case and accent insensitive', () => {
+  it('makes the search case and accent insensitive', () => {
     expect(buildWinesQuery({ search: '  ROSÉ ' }).listParams[0]).toBe('%rose%');
-    });
+  });
 
-    it('escapes % and _ in the search text', () => {
+  it('escapes % and _ in the search text', () => {
     expect(buildWinesQuery({ search: '100%_' }).listParams[0]).toBe('%100\\%\\_%');
-    });
+  });
 
-    it('combines search and filters with AND', () => {
+  it('combines search and filters with AND', () => {
     const query = buildWinesQuery({
-        search: 'pinot',
-        filter: { types: ['Red'], countryCodes: ['FR'], grapes: ['Pinot Noir'], minRating: 4 },
+      search: 'pinot',
+      filter: { types: ['Red'], countryCodes: ['FR'], grapes: ['Pinot Noir'], minRating: 4 },
     });
     expect(query.countSql).toContain(
-        'WHERE search_text ILIKE $1 AND type = ANY($2) AND country_code = ANY($3) AND grapes && $4::text[] AND community_avg >= $5',
+      'WHERE search_text ILIKE $1 AND type = ANY($2) AND country_code = ANY($3) AND grapes && $4::text[] AND community_avg >= $5',
     );
     expect(query.countParams).toEqual(['%pinot%', ['Red'], ['FR'], ['Pinot Noir'], 4]);
-    });
+  });
 
-    it('ignores empty filter lists', () => {
+  it('ignores empty filter lists', () => {
     expect(buildWinesQuery({ filter: { types: [], grapes: null } }).listSql).not.toContain('WHERE');
-    });
+  });
 
-    it('limits the page size', () => {
+  it('limits the page size', () => {
     expect(buildWinesQuery({ first: 1000 }).first).toBe(MAX_PAGE_SIZE);
     expect(buildWinesQuery({ first: 0 }).first).toBe(1);
-    });
+  });
 
-    it('fetches one extra row to know if there is a next page', () => {
+  it('fetches one extra row to know if there is a next page', () => {
     const query = buildWinesQuery({ first: 10, after: encodeCursor(20) });
     expect(query.listParams.slice(-2)).toEqual([11, 20]);
-    });
+  });
 });
 
 describe('buildFilterOptionsQueries', () => {
-    const args = {
+  const args = {
     search: 'pinot',
     filter: {
-        types: ['Red'],
-        countryCodes: ['FR'],
-        grapes: ['Merlot'],
-        harmonize: ['Beef'],
-        minRating: 4,
+      types: ['Red'],
+      countryCodes: ['FR'],
+      grapes: ['Merlot'],
+      harmonize: ['Beef'],
+      minRating: 4,
     },
-    };
+  };
 
-    it('counts all wines when there is no search or filter', () => {
+  it('counts all wines when there is no search or filter', () => {
     const { types } = buildFilterOptionsQueries({});
     expect(types.sql).not.toContain('WHERE');
     expect(types.params).toEqual([]);
-    });
+  });
 
-    it('leaves out its own filter, so the other values in the group still have a count', () => {
+  it('leaves out its own filter, so the other values in the group still have a count', () => {
     const { types, countries, grapes, harmonize } = buildFilterOptionsQueries(args);
     expect(types.params).toEqual(['%pinot%', ['FR'], ['Merlot'], ['Beef'], 4]);
     expect(countries.params).toEqual(['%pinot%', ['Red'], ['Merlot'], ['Beef'], 4]);
     expect(grapes.params).toEqual(['%pinot%', ['Red'], ['FR'], ['Beef'], 4]);
     expect(harmonize.params).toEqual(['%pinot%', ['Red'], ['FR'], ['Merlot'], 4]);
-    });
+  });
 
-    it('keeps the search and the other filters', () => {
+  it('keeps the search and the other filters', () => {
     const { types } = buildFilterOptionsQueries(args);
     expect(types.sql).toContain('search_text ILIKE $1');
     expect(types.sql).toContain('country_code = ANY($2)');
     expect(types.sql).not.toContain('type = ANY');
-    });
+  });
 
-    it('leaves out wines without a country', () => {
+  it('leaves out wines without a country', () => {
     expect(buildFilterOptionsQueries({}).countries.sql).toContain('WHERE country_code IS NOT NULL');
     expect(buildFilterOptionsQueries(args).countries.sql).toContain('AND country_code IS NOT NULL');
-    });
+  });
 
-    it('splits the lists of grapes and food into one row per value', () => {
+  it('splits the lists of grapes and food into one row per value', () => {
     const { grapes, harmonize } = buildFilterOptionsQueries({});
     expect(grapes.sql).toContain('unnest(grapes)');
     expect(harmonize.sql).toContain('unnest(harmonize)');
-    });
+  });
 
-    it('limits the number of grapes and food values, since there can be thousands', () => {
+  it('limits the number of grapes and food values, since there can be thousands', () => {
     const { grapes, harmonize } = buildFilterOptionsQueries({});
     expect(grapes.sql).toContain(`LIMIT ${MAX_FACET_VALUES}`);
     expect(harmonize.sql).toContain(`LIMIT ${MAX_FACET_VALUES}`);
-    });
+  });
 
-    it('never puts the search text in the SQL itself', () => {
+  it('never puts the search text in the SQL itself', () => {
     const { grapes } = buildFilterOptionsQueries({ search: "'; DROP TABLE wine; --" });
     expect(grapes.sql).not.toContain('DROP TABLE');
-    });
+  });
 });
 
 describe('cursor', () => {
-    it('round-trips an offset', () => {
+  it('round-trips an offset', () => {
     expect(decodeCursor(encodeCursor(48))).toBe(48);
     expect(decodeCursor(null)).toBe(0);
-    });
+  });
 
-    it('rejects an invalid cursor', () => {
+  it('rejects an invalid cursor', () => {
     expect(() => decodeCursor('not-a-cursor')).toThrow('Invalid cursor.');
-    });
+  });
 
-    it('rejects an offset too large for the database, instead of a server error', () => {
+  it('rejects an offset too large for the database, instead of a server error', () => {
     const huge = Buffer.from(`offset:${'9'.repeat(25)}`).toString('base64');
     expect(() => decodeCursor(huge)).toThrow('Invalid cursor.');
-    expect(() => decodeCursor(Buffer.from('offset:1000000001').toString('base64'))).toThrow('Invalid cursor.');
-    });
+    expect(() => decodeCursor(Buffer.from('offset:1000000001').toString('base64'))).toThrow(
+      'Invalid cursor.',
+    );
+  });
 });
