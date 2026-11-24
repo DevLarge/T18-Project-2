@@ -25,6 +25,8 @@ https://doi.org/10.3390/bdcc7010020
 ## Queries
 
 - `wines(search, filter, sort, first, after)`: search, filter and sort the whole catalog.
+  `TOP_RATED` (the default) puts wines with at least 50 ratings first, then the rest, each part by
+  average. The limit is `TOP_RATED_MIN_COUNT` in `backend/src/wine-query.ts`.
   Returns `totalCount`, `edges { cursor node }` and `pageInfo { hasNextPage endCursor }`.
   Pass `pageInfo.endCursor` as `after` to load the next page. `first` is at most 50.
 - `wine(id)`: one wine, or `null` if it does not exist.
