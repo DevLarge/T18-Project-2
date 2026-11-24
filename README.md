@@ -137,29 +137,6 @@ This section describes what users can do. "Backend" means the API supports the f
 | User accounts | Done | Done | Register, log in and log out at `/konto`. Errors are shown next to the field they are about, in Norwegian. Sessions in PostgreSQL with an `httpOnly` cookie |
 | Reviews with login | Done | Done | Only logged-in users can write, change or delete a review, and only their own. Visitors see the reviews and a link to log in, which brings them back to the wine. `User.reviews` lists a user's reviews for the profile page |
 
-### «Vil prøve» and «Har prøvd»
-
-The two lists work together, and one part of it is a deliberate choice that may not be obvious:
-
-| The user does | Result |
-|---|---|
-| Puts a wine on «Vil prøve», then on «Har prøvd» | The wine moves: it is taken off «Vil prøve» |
-| Saves a review of a wine | The wine goes on «Har prøvd», and off «Vil prøve» |
-| Puts a wine that is on «Har prøvd» on «Vil prøve» | The wine is on both lists. Nothing is taken off |
-| Takes a wine off «Har prøvd» | Only that. It does not go back on «Vil prøve» |
-
-The third row is the one that can surprise. We allow it because a user may want to taste a wine
-again, for example another vintage, in the same way as one may want to rewatch a film. A wine on
-both lists means "I have tried it, and I want to try it again". Taking it off «Har prøvd» instead
-would lose that the user has tried it, and blocking it would stop a normal use.
-
-To make this clear on the site, the wine page has a small button «Slik virker listene» with an
-info icon under the three list buttons. It opens a short note: «"Har prøvd" tar vinen av "Vil
-prøve". Vil du smake den igjen, kan du legge den på "Vil prøve" på nytt. Da står den på begge
-listene.» The note is closed at first, so it does not take up space for users who already know.
-The button tells screen readers if it is open (`aria-expanded`), like «Vis alle» in the filters.
-The rules, and where they are enforced, are in the [API documentation](docs/api.md#rules).
-
 ## Architecture and technology choices
 
 ```
