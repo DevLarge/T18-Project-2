@@ -6,15 +6,28 @@ import {
   encodeCursor,
   MAX_FACET_VALUES,
   MAX_PAGE_SIZE,
+  TOP_RATED_MIN_COUNT,
 } from './wine-query';
 
 describe('buildWinesQuery', () => {
   it('returns all wines sorted by top rating when there are no arguments', () => {
     const query = buildWinesQuery({});
     expect(query.listSql).not.toContain('WHERE');
-    expect(query.listSql).toContain('ORDER BY community_avg DESC NULLS LAST');
-    expect(query.first).toBe(24);
+    expect(query.listSql).toContain(
+      `ORDER BY (community_count >= ${TOP_RATED_MIN_COUNT}) DESC, community_avg DESC NULLS LAST`,
+    );
     expect(query.offset).toBe(0);
+  });
+
+  it('puts wines with few ratings after the others in «Best vurdert», without hiding them', () => {
+    const query = buildWinesQuery({ sort: 'TOP_RATED' });
+    expect(query.listSql).toContain(`(community_count >= ${TOP_RATED_MIN_COUNT}) DESC`);
+    // The limit only changes the order, never which wines match.
+    expect(query.countSql).not.toContain('community_count');
+    // The other sort orders are unchanged.
+    expect(buildWinesQuery({ sort: 'MOST_RATED' }).listSql).not.toContain(
+    `>= ${TOP_RATED_MIN_COUNT}`,
+    );
   });
 
   it('never puts the search text in the SQL itself', () => {
