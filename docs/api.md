@@ -435,4 +435,24 @@ TEST_DATABASE_URL=postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonop
 
 On Windows PowerShell, set the variable first: `$env:TEST_DATABASE_URL="postgresql://..."`, then `npm test`.
 
+## End-to-end tests with the backend
+
+The Playwright tests in `frontend/e2e/` stub the API. The tests in `frontend/e2e-api/` do not: a
+click in the browser goes through the frontend, GraphQL and the backend to PostgreSQL and back. They
+use the same test database as the database tests above:
+
+```bash
+cd frontend
+TEST_DATABASE_URL=postgresql://vinmonopolet_app:PASSWORD@localhost:5432/vinmonopolet_test npm run e2e:api
+```
+
+Without `TEST_DATABASE_URL` the tests are skipped. `npm run check -- --e2e` from the repository root
+runs them too.
+
+Playwright starts its own backend on port 3101 and its own frontend on port 4174
+(`frontend/playwright.api.config.ts`), so your dev servers can keep running, and the tests never use
+the database in `backend/.env`. Before the tests, the backend runs the migrations, loads the 100
+wines in `backend/data/xwines-test`, and deletes the users from earlier runs. Every test makes its
+own user with a name that starts with `e2e_`, so the tests can run at the same time.
+
 See [manual testing](manual-testing.md) for how to test users and user data by hand.

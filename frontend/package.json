@@ -15,6 +15,7 @@
     "test:coverage": "node scripts/coverage.mjs",
     "typecheck": "tsc -b --noEmit",
     "e2e": "playwright test",
+    "e2e:api": "playwright test --config playwright.api.config.ts",
     "voiceover": "node scripts/voiceover.mjs"
   },
   "dependencies": {
