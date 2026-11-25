@@ -147,6 +147,7 @@ This is done once per VM. Steps 1 to 3 are done once for each person who deploys
 ## Apache
 
 Apache serves the built frontend and forwards `/project2/graphql` to the backend on port 3001.
+The backend listens only on `127.0.0.1`, so port 3001 cannot be reached from outside the VM.
 The configuration is in `/etc/apache2/conf-available/project2.conf`:
 
 ```apache
