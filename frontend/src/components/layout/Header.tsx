@@ -1,4 +1,5 @@
-import { Link, NavLink } from 'react-router';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/useAuth';
 import { SearchForm } from '../ui/SearchForm';
 import { LogoMark } from './Logo';
@@ -11,6 +12,22 @@ interface HeaderProps {
 
 export function Header({ showSearch = true }: HeaderProps) {
   const { user, loading } = useAuth();
+  const { key } = useLocation();
+  const menuButton = useRef<HTMLButtonElement>(null);
+  // The menu is open only on the page where it was opened, so every navigation closes it.
+  const [openedOn, setOpenedOn] = useState<string | null>(null);
+  const open = openedOn === key;
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setOpenedOn(null);
+      menuButton.current?.focus();
+    };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [open]);
 
   return (
     <header className={styles.header}>
@@ -20,34 +37,56 @@ export function Header({ showSearch = true }: HeaderProps) {
           <span>Kork &amp; Krone</span>
         </Link>
 
-        {showSearch && (
-          <div className={styles.search}>
-            <SearchForm label="Søk etter vin" hideLabel landmarkLabel="Søk i toppmenyen" />
-          </div>
-        )}
+        {/* Only shown on narrow screens. On wide screens the search and the links are always visible. */}
+        <button
+          ref={menuButton}
+          type="button"
+          className={styles.menuButton}
+          aria-expanded={open}
+          aria-controls="header-menu"
+          onClick={() => setOpenedOn(open ? null : key)}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
+            <path
+              d={open ? 'M6 6l12 12M18 6L6 18' : 'M4 7h16M4 12h16M4 17h16'}
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            />
+          </svg>
+          Meny
+        </button>
 
-        <nav aria-label="Hovedmeny" className={styles.nav}>
-          <ul>
-            <li>
-              <NavLink to="/sok" className={styles.navLink}>
-                Utforsk
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/mine" className={styles.cta}>
-                Min side
-              </NavLink>
-            </li>
-            {/* Nothing until we know who is logged in, so the menu does not flicker. */}
-            {!loading && (
+        <div id="header-menu" className={styles.menu} data-open={open}>
+          {showSearch && (
+            <div className={styles.search}>
+              <SearchForm label="Søk etter vin" hideLabel landmarkLabel="Søk i toppmenyen" />
+            </div>
+          )}
+
+          <nav aria-label="Hovedmeny" className={styles.nav}>
+            <ul>
               <li>
-                <NavLink to="/konto" className={styles.navLink}>
-                  {user ? user.username : 'Logg inn'}
+                <NavLink to="/sok" className={styles.navLink}>
+                  Utforsk
                 </NavLink>
               </li>
-            )}
-          </ul>
-        </nav>
+              <li>
+                <NavLink to="/mine" className={styles.cta}>
+                  Min side
+                </NavLink>
+              </li>
+              {/* Nothing until we know who is logged in, so the menu does not flicker. */}
+              {!loading && (
+                <li>
+                  <NavLink to="/konto" className={styles.navLink}>
+                    {user ? user.username : 'Logg inn'}
+                  </NavLink>
+                </li>
+              )}
+            </ul>
+          </nav>
+        </div>
       </div>
     </header>
   );
