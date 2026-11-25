@@ -6,6 +6,7 @@ import {
   encodeCursor,
   MAX_FACET_VALUES,
   MAX_PAGE_SIZE,
+  MAX_SEARCH_WORDS,
   TOP_RATED_MIN_COUNT,
 } from './wine-query';
 
@@ -34,7 +35,26 @@ describe('buildWinesQuery', () => {
   it('never puts the search text in the SQL itself', () => {
     const query = buildWinesQuery({ search: "'; DROP TABLE wine; --" });
     expect(query.listSql).not.toContain('DROP TABLE');
-    expect(query.listParams[0]).toBe("%'; drop table wine; --%");
+    expect(query.countParams).toEqual(["%';%", '%drop%', '%table%', '%wine;%', '%--%']);
+  });
+
+  it('requires each word of the search, in any order', () => {
+    const query = buildWinesQuery({ search: 'Noir  pinot' });
+    expect(query.countSql).toContain('WHERE search_text ILIKE $1 AND search_text ILIKE $2');
+    expect(query.countParams).toEqual(['%noir%', '%pinot%']);
+  });
+
+  it('uses a repeated word once', () => {
+    expect(buildWinesQuery({ search: 'pinot Pinot' }).countParams).toEqual(['%pinot%']);
+  });
+
+  it('ignores a search with only spaces', () => {
+    expect(buildWinesQuery({ search: '   ' }).countSql).not.toContain('WHERE');
+  });
+
+  it(`uses at most ${MAX_SEARCH_WORDS} words`, () => {
+    const search = Array.from({ length: 30 }, (_, index) => `word${index}`).join(' ');
+    expect(buildWinesQuery({ search }).countParams).toHaveLength(MAX_SEARCH_WORDS);
   });
 
   it('makes the search case and accent insensitive', () => {

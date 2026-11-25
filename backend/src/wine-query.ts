@@ -72,6 +72,17 @@ function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
+/** More words than this are ignored, so one request cannot ask for hundreds of conditions. */
+export const MAX_SEARCH_WORDS = 10;
+
+/** The words of the search text, lowercase and without accents. A word is listed once. */
+function toSearchWords(search: string | null | undefined): string[] {
+  const words = toSearchText(search ?? '')
+    .split(' ')
+    .filter(Boolean);
+  return [...new Set(words)].slice(0, MAX_SEARCH_WORDS);
+}
+
 /** Adds a value to params and returns its placeholder ($1, $2, ...). Never put user input in the SQL string. */
 function addParam(params: unknown[], value: unknown): string {
   params.push(value);
@@ -83,8 +94,11 @@ function buildWhere(args: FilterArgs, params: unknown[], omit?: keyof WineFilter
   const where: string[] = [];
   const param = (value: unknown) => addParam(params, value);
 
-  const search = toSearchText(args.search ?? '');
-  if (search) where.push(`search_text ILIKE ${param(`%${escapeLike(search)}%`)}`);
+  // One condition per word, so the words can come in any order and with other words between
+  // them: «noir pinot» finds Pinot Noir. Each condition can use the trigram index.
+  for (const word of toSearchWords(args.search)) {
+    where.push(`search_text ILIKE ${param(`%${escapeLike(word)}%`)}`);
+  }
 
   const filter: WineFilter = { ...args.filter, ...(omit && { [omit]: null }) };
   if (filter.types?.length) where.push(`type = ANY(${param(filter.types)})`);
