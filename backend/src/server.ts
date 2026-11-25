@@ -9,6 +9,8 @@ import { allResolvers, allTypeDefs } from './graphql';
 
 const PORT = Number(process.env.PORT ?? 3001);
 
+const HOST = '127.0.0.1';
+
 async function main() {
   const app = express();
   // Each feature adds its own types and resolvers. See graphql.ts.
@@ -39,9 +41,9 @@ async function main() {
   // SameSite=Lax cookie is not sent with cross-site POSTs. Together they protect the login cookie.
   app.use('/graphql', express.json(), expressMiddleware(apollo, { context: createContext }));
 
-  app.listen(PORT, () => {
-    console.log(`Backend listening on http://localhost:${PORT}`);
-    console.log(`GraphQL: http://localhost:${PORT}/graphql`);
+  app.listen(PORT, HOST, () => {
+    console.log(`Backend listening on http://${HOST}:${PORT}`);
+    console.log(`GraphQL: http://${HOST}:${PORT}/graphql`);
   });
 }
 
