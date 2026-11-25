@@ -3,9 +3,9 @@
 // lists are here, and run in one transaction. The frontend repeats them in
 // frontend/src/lib/wineLists.ts, so a button can change before the answer: change both together.
 import type { PoolClient } from 'pg';
-import { decodeIdCursor } from '../connection';
 import { pool } from '../db';
 import type { WineRow } from '../loaders';
+import { buildListPageQuery, type ListedWineRow, type ListPageArgs } from './list-query';
 
 /** The same values as the GraphQL enum WineList and the CHECK on user_wine.list. */
 export const WINE_LISTS = ['FAVOURITE', 'WANT_TO_TRY', 'TRIED'] as const;
@@ -109,40 +109,17 @@ export async function findTopFavourites(userId: number) {
   return rows;
 }
 
-/** A row of the wine table, plus the id of its row in the list (for the cursor). */
-export interface ListedWineRow extends WineRow {
-  entry_id: number;
-}
-
-/** One page of a list, newest first, and how many wines the list has in all. */
-export async function findListPage({
-  userId,
-  list,
-  first,
-  after,
-}: {
-  userId: number;
-  list: WineList;
-  first: number;
-  after?: string | null;
-}) {
-  const before = decodeIdCursor(after);
-  // The index user_wine_list_newest covers both queries.
+/**
+ * One page of a list in the chosen order, and how many wines match in all. The SQL is built in
+ * list-query.ts. The index user_wine_list_newest finds the user's list for every order; NEWEST
+ * also reads it in order. The other orders sort the user's list in memory, which is fast for
+ * lists of a few hundred wines.
+ */
+export async function findListPage(args: ListPageArgs) {
+  const query = buildListPageQuery(args);
   const [page, count] = await Promise.all([
-    pool.query<ListedWineRow>(
-      `SELECT wine.*, user_wine.id AS entry_id
-            FROM user_wine
-            JOIN wine ON wine.id = user_wine.wine_id
-            WHERE user_wine.user_id = $1 AND user_wine.list = $2
-                AND ($3::integer IS NULL OR user_wine.id < $3)
-            ORDER BY user_wine.id DESC
-            LIMIT $4`,
-      [userId, list, before, first + 1],
-    ),
-    pool.query<{ total: number }>(
-      'SELECT count(*)::int AS total FROM user_wine WHERE user_id = $1 AND list = $2',
-      [userId, list],
-    ),
+    pool.query<ListedWineRow>(query.listSql, query.listParams),
+    pool.query<{ total: number }>(query.countSql, query.countParams),
   ]);
-  return { rows: page.rows, totalCount: count.rows[0].total };
+  return { rows: page.rows, totalCount: count.rows[0].total, sort: query.sort };
 }
