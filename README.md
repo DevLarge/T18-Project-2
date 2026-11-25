@@ -123,7 +123,7 @@ This section describes what users can do. "Backend" means the API supports the f
 
 | Feature | Backend | UI | Description |
 |---|---|---|---|
-| Search | Done | Done | Ignores case and accents. Matches name, winery, region and grapes as one phrase. Waits 300 ms after the last key press |
+| Search | Done | Done | Ignores case and accents. Matches name, winery, region and grapes. Every word must match, in any order. Waits 300 ms after the last key press |
 | Filtering | Done | Done | Type, country, grapes, food pairing, minimum rating and alcohol range. Several values can be selected. The counts follow the search and the other filters. On small screens the filters open in a dialog |
 | Sorting | Done | Done | Top rated, most rated, name and alcohol. Always sorts the whole result, not only the loaded page. «Best vurdert» puts wines with at least 50 ratings first, so a 5.0 from five people does not top the list |
 | Pagination | Done | Done | Pages behind an opaque cursor that holds an offset. The user loads more results with a button, not with infinite scroll. Focus moves to the first new wine |
@@ -460,7 +460,7 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 
 ### Some known issues
 
-- Search matches the text as one phrase, so "noir pinot" finds nothing. Country is not part of the search text, because the country filter covers it.
+- Country is not part of the search text, because the country filter covers it.
 - The cursors in the API hold an offset, which is slower deep into large results. To be solved together with the larger dataset.
 - The database and its user are still called `vinmonopolet` and `vinmonopolet_app`, from before we switched dataset. Renaming would mean everyone rebuilding their database, so we kept the names.
 - Reviews from before login have no account and are shown as «Anonym student». The old `student` table they belong to will be removed later.
