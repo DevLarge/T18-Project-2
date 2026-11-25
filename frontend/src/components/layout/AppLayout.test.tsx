@@ -63,6 +63,40 @@ describe('AppLayout', () => {
     expect(screen.getByRole('search', { name: 'Søk i toppmenyen' })).toBeInTheDocument();
   });
 
+  it('åpner og lukker menyen med «Meny»-knappen', async () => {
+    const user = userEvent.setup();
+    renderApp('/mine');
+    const button = screen.getByRole('button', { name: 'Meny' });
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveAttribute('aria-controls', 'header-menu');
+
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'true');
+    await user.click(button);
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('lukker menyen med Escape og setter fokus tilbake på knappen', async () => {
+    const user = userEvent.setup();
+    renderApp('/mine');
+    const button = screen.getByRole('button', { name: 'Meny' });
+    await user.click(button);
+    await user.tab();
+    expect(button).not.toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    expect(button).toHaveFocus();
+  });
+
+  it('lukker menyen når brukeren går til en annen side', async () => {
+    const user = userEvent.setup();
+    renderApp('/mine');
+    await user.click(screen.getByRole('button', { name: 'Meny' }));
+    await user.click(screen.getByRole('link', { name: 'Utforsk' }));
+    expect(screen.getByRole('button', { name: 'Meny' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('venter på h1 som dukker opp senere (lazy-lastede sider)', async () => {
     const main = document.createElement('main');
     document.body.append(main);

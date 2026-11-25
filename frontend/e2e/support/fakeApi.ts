@@ -162,6 +162,9 @@ export async function fakeApi(page: Page, { loggedIn = true } = {}) {
   return { top: () => [...top] };
 }
 
-/** The header shows the username once the page knows who is logged in. Clicks wait for that. */
+/**
+ * The header shows the username once the page knows who is logged in. Clicks wait for that.
+ * On a narrow screen the link is in the closed menu, so hidden links count too.
+ */
 export const loggedIn = (page: Page) =>
-  expect(page.getByRole('link', { name: 'kari' })).toBeAttached();
+  expect(page.getByRole('link', { name: 'kari', includeHidden: true })).toBeAttached();

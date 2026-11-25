@@ -27,18 +27,39 @@
   text-decoration: none;
 }
 
-.search {
-  order: 3;
-  flex-basis: 100%;
+/* Narrow screens: the brand and the menu button share one line. The button opens the search
+   and the links below it. */
+.menuButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap-target);
+  margin-left: auto;
+  padding: 0 var(--space-4);
+  border: 1px solid currentcolor;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.nav {
-  margin-left: auto;
+.menu {
+  display: none;
+  flex-basis: 100%;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-2);
+}
+
+.menu[data-open='true'] {
+  display: flex;
 }
 
 .nav ul {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: var(--space-2);
   margin: 0;
   padding: 0;
@@ -75,18 +96,27 @@
   background: var(--color-accent-strong);
 }
 
+/* Wide screens: no menu button. The search and the links sit on the line with the brand. */
 @media (min-width: 48rem) {
+  .menuButton {
+    display: none;
+  }
+
+  .menu {
+    display: contents;
+  }
+
   .search {
-    order: 0;
     flex: 1;
-    flex-basis: auto;
     max-width: 30rem;
   }
-}
 
-/* Svært smale skjermer (320 px / 400 % zoom): skjul «Utforsk», søket dekker behovet. */
-@media (max-width: 22rem) {
-  .nav li:first-child {
-    display: none;
+  .nav {
+    margin-left: auto;
+  }
+
+  .nav ul {
+    flex-direction: row;
+    align-items: center;
   }
 }

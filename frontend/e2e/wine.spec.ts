@@ -138,7 +138,7 @@ test.describe('Detaljsiden', () => {
     await page.goto('./vin/100062');
     // The header shows the username once the page knows who is logged in. A click before
     // that is ignored on purpose, so the test waits for it.
-    await expect(page.getByRole('link', { name: 'kari' })).toBeAttached();
+    await expect(page.getByRole('link', { name: 'kari', includeHidden: true })).toBeAttached();
     const favourite = page.getByRole('button', { name: 'Favoritt' });
 
     // With the keyboard: focus the button and press Space.

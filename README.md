@@ -440,7 +440,7 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 - [x] The lists in the interface: heart, bookmark and «Har prøvd» on the wines.
 - [x] Profile page («Min side») with the top 4, the lists and the user's reviews.
 - [x] Wishlist stored in the backend, so it follows the user between devices.
-- [ ] Calmer landing page: less text, a separate «Om» page, and a burger menu on mobile.
+- [ ] Calmer landing page: less text, and a separate «Om» page.
 - [ ] CI, an enforced coverage threshold, and eslint-plugin-jsx-a11y.
 - [x] Measure sustainability and fill in the budget table.
 - [ ] Compress API responses and set cache header in Apache.
