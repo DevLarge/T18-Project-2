@@ -88,6 +88,8 @@ Fixed:
 
 - **Lists were not read as lists.** Safari and VoiceOver ignore the list role on a `<ul>` or `<ol>` without bullets (`list-style: none`), unless it is inside `<nav>` or has `role="list"`. The suggestions on the front page were read as «group» instead of «list, 5 items», and the same went for search results, filters, reviews and categories. All 11 lists now have `role="list"`, and `src/test/listRoles.test.ts` fails if a new list does not.
 
+- **«invalid data» before the user had done anything.** Safari reads an empty `required` field as invalid unless `aria-invalid` says otherwise. The login fields and the stars now always have `aria-invalid`, which is `false` until a failed attempt. VoiceOver now reads «Brukernavn, kreves, tekstfelt». `AuthForm.test.tsx` and `ReviewForm.test.tsx` fail without the fix.
+
 Confirmed with VoiceOver: the focus fixes above work. After removing the last filter, VoiceOver says «heading level 1, Utforsk viner», then the new number of hits. After saving a review it says «Oppdater dommen, button», then «Dommen er lagret.» The live regions for search results, reviews, «Vil prøve» and failed login are all read. The field rules are read with the fields: «Brukernavn, 3–30 tegn: små bokstaver, tall og understrek.»
 
 The four steps that failed, and what they mean:
@@ -102,7 +104,5 @@ The four steps that failed, and what they mean:
 Checked by hand on 25 November 2026: steps 3, 5 and 15 work. In step 2, Tab goes to the second link, because VoiceOver already stands on the skip link when the page loads. Shift + Tab reaches it, and Enter goes to the main content.                                                                                                  |
 
 Not fixed yet:
-
-- **«invalid data» before the user has done anything.** Fields with `required` are read as «required, invalid data» while they are still empty, for example the star rating and the login fields. That can make a user think they did something wrong. One fix is to check the fields ourselves on submit instead of using `required`, and set `aria-invalid` only after a failed attempt.
 
 If there is time, also test with NVDA and Firefox on Windows, and VoiceOver on an iPhone.

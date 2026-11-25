@@ -64,8 +64,15 @@ describe('AuthForm', () => {
     await user.click(screen.getByRole('button', { name: 'Lag bruker' }));
     await user.type(usernameField(), 'k');
 
-    expect(usernameField()).not.toHaveAttribute('aria-invalid');
+    expect(usernameField()).toHaveAttribute('aria-invalid', 'false');
     expect(screen.queryByText('Skriv inn brukernavn.')).not.toBeInTheDocument();
+  });
+
+  it('does not mark the empty fields as invalid before the user has tried to log in', () => {
+    renderForm('login');
+
+    expect(usernameField()).toHaveAttribute('aria-invalid', 'false');
+    expect(passwordField()).toHaveAttribute('aria-invalid', 'false');
   });
 
   it('puts an API error about a field next to that field', async () => {
