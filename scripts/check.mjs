@@ -5,7 +5,8 @@
 //
 //   npm run check            all checks
 //   npm run check -- --fix   run Prettier and ESLint fixes first
-//   npm run check -- --e2e   also run the Playwright tests
+//   npm run check -- --e2e   also run the Playwright tests. With TEST_DATABASE_URL set, the
+//                            tests against the real backend run too (see docs/api.md)
 //
 // A step is skipped when its npm script does not exist in that package (for example
 // lint in the backend before ESLint is set up). Every step runs even if an earlier one
@@ -26,6 +27,8 @@ const STEPS = [
   { pkg: 'frontend', name: 'Tests + coverage', script: 'test:coverage' },
   { pkg: 'frontend', name: 'Build', script: 'build' },
   { pkg: 'frontend', name: 'E2E (Playwright)', script: 'e2e', only: '--e2e' },
+  // Against the real backend and the test database. Skips itself without TEST_DATABASE_URL.
+  { pkg: 'frontend', name: 'E2E with backend', script: 'e2e:api', only: '--e2e' },
   { pkg: 'backend', name: 'Prettier', script: 'format:check', fix: 'format' },
   { pkg: 'backend', name: 'ESLint', script: 'lint', fix: 'lint -- --fix' },
   { pkg: 'backend', name: 'TypeScript', script: 'typecheck' },
