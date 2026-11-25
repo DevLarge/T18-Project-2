@@ -31,9 +31,17 @@ export const MAX_PAGE_SIZE = 50;
 // Enough for the filter panel. The Full dataset has far more grapes than anyone scrolls through.
 export const MAX_FACET_VALUES = 40;
 
+/**
+ * «Best vurdert» puts wines with at least this many ratings first, so a 5.0 from five people
+ * does not beat a 4.9 from hundreds. Wines with fewer ratings are not hidden, only sorted after
+ * the others, so the number of hits stays the same for every sort order. Median is about 58.
+ * The index wine_top_rated uses the same number: change the migration too if this changes.
+ */
+export const TOP_RATED_MIN_COUNT = 50;
+
 // Only these ORDER BY clauses can ever reach the database. "id" last makes the order stable.
 const ORDER_BY: Record<WineSort, string> = {
-  TOP_RATED: 'community_avg DESC NULLS LAST, community_count DESC, id',
+  TOP_RATED: `(community_count >= ${TOP_RATED_MIN_COUNT}) DESC, community_avg DESC NULLS LAST, community_count DESC, id`,
   MOST_RATED: 'community_count DESC, community_avg DESC NULLS LAST, id',
   NAME_ASC: 'name ASC, id',
   NAME_DESC: 'name DESC, id',

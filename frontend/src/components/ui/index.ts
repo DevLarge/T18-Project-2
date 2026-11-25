@@ -6,6 +6,7 @@ export { StarIcon, Stars } from './Stars';
 export { EmptyState } from './EmptyState';
 export { ErrorNotice } from './ErrorNotice';
 export { HeartIcon } from './HeartIcon';
+export { InfoIcon } from './InfoIcon';
 export { SearchForm } from './SearchForm';
 export { Skeleton } from './Skeleton';
 export { WineCard } from './WineCard';

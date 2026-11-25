@@ -25,6 +25,8 @@ https://doi.org/10.3390/bdcc7010020
 ## Queries
 
 - `wines(search, filter, sort, first, after)`: search, filter and sort the whole catalog.
+  `TOP_RATED` (the default) puts wines with at least 50 ratings first, then the rest, each part by
+  average. The limit is `TOP_RATED_MIN_COUNT` in `backend/src/wine-query.ts`.
   Returns `totalCount`, `edges { cursor node }` and `pageInfo { hasNextPage endCursor }`.
   Pass `pageInfo.endCursor` as `after` to load the next page. `first` is at most 50.
 - `wine(id)`: one wine, or `null` if it does not exist.
@@ -236,7 +238,7 @@ The table `user_wine` has one row per user, list and wine: `id`, `user_id`, `win
 |---|---|
 | A wine is at most once on each list | `UNIQUE (user_id, list, wine_id)`. Adding it again changes nothing |
 | A wine can be on several lists, such as a favourite that is also tried | No rule against it |
-| A tried wine can go back on «Vil prøve», and is then on both | A choice: the user may want to taste it again, for example another vintage. Only putting a wine on «Har prøvd» moves it, not the other way. Tested in `lists-api.db.test.ts` and `lib/wineLists.test.ts` |
+| A tried wine can go back on «Vil prøve», and is then on both | A choice: the user may want to taste it again, for example another vintage. Only putting a wine on «Har prøvd» moves it, not the other way. Because this is not obvious, the wine page explains it behind the button «Slik virker listene» under the list buttons (`WineListButtons.tsx`). Tested in `lists-api.db.test.ts`, `lib/wineLists.test.ts`, `WineListButtons.test.tsx` and `e2e/lists.spec.ts` |
 | «Har prøvd» takes the wine off «Vil prøve» | `setWineInList` in `wine-lists.ts`, in the same transaction |
 | A saved review puts the wine on «Har prøvd» | `saveReview`, in the same transaction as the review. Deleting the review keeps the wine on «Har prøvd» |
 | The top 4 has at most four wines, each once, all favourites | `setTopFavourites` checks and gives a clear error. The database checks it too: `top_position BETWEEN 1 AND 4`, a unique index on `(user_id, top_position)`, and `CHECK (top_position IS NULL OR list = 'FAVOURITE')` |
@@ -247,9 +249,16 @@ The table `user_wine` has one row per user, list and wine: `id`, `user_id`, `win
 
 ```graphql
 enum WineList { FAVOURITE WANT_TO_TRY TRIED }
+enum WineListSort { NEWEST OWN_RATING COMMUNITY_RATING NAME }
 
 extend type User {
-  wines(list: WineList!, first: Int = 24, after: String): WineConnection!   # newest first, first <= 50
+  wines(                                         # first <= 50
+    list: WineList!
+    sort: WineListSort = NEWEST
+    minRating: Float                             # 0 to 5, on the shared rating
+    first: Int = 24
+    after: String
+  ): WineConnection!
   topFavourites: [Wine!]!                                                    # in the chosen order
 }
 extend type Wine { myLists: [WineList!]! }                                  # [] when logged out
@@ -265,7 +274,7 @@ top 4 at once: send the wines in the new order, or `[]` to clear it.
 | Error code | When |
 |---|---|
 | `UNAUTHENTICATED` | Either mutation without a logged-in user |
-| `BAD_USER_INPUT` | An invalid or unknown wine id, an unknown list, an invalid cursor, or a top 4 that breaks the rules above. A refused top 4 keeps the old one |
+| `BAD_USER_INPUT` | An invalid or unknown wine id, an unknown list, an invalid cursor or one from another sort order, a `minRating` outside 0 to 5, or a top 4 that breaks the rules above. A refused top 4 keeps the old one |
 
 Choices and why:
 
@@ -278,11 +287,64 @@ Choices and why:
 | `Wine.myLists` with a DataLoader per user | A page of 24 wines asks for the lists in one query | One query per wine |
 | Changes to the top 4 lock the user's row (`FOR NO KEY UPDATE`) | Two changes at the same time are done one after the other instead of colliding on the unique index | Retrying on a unique violation |
 
+### Sorting and filtering a list
+
+`User.wines` takes a sort order and an optional lowest shared rating. The SQL is built in
+`backend/src/lists/list-query.ts`, in the same way as the wine search in `wine-query.ts`.
+
+| `sort` | Order | Ties and missing values |
+|---|---|---|
+| `NEWEST` (default) | Newest added first | No ties: every row has its own id |
+| `OWN_RATING` | The list owner's own review, highest first | Wines the owner has not reviewed come last |
+| `COMMUNITY_RATING` | The shared rating (`Wine.communityRating`), highest first | Wines without ratings come last |
+| `NAME` | The wine's name, A to Z, in the database's collation | |
+
+Every order ends with the row id, so wines with the same value come newest added first, and the
+order is the same every time. `minRating` keeps only wines whose shared rating is at least that
+value, in any order. Wines without ratings are left out, also with `minRating: 0`. `totalCount` counts
+only the wines that match, across all pages.
+
+```graphql
+query {
+  me {
+    wines(list: TRIED, sort: COMMUNITY_RATING, minRating: 4, first: 24) {
+      totalCount
+      edges { node { id name communityRating } }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}
+```
+
+Load the next page with the same `list`, `sort` and `minRating`, and `pageInfo.endCursor` as
+`after`. A cursor from another sort order gives `BAD_USER_INPUT`, so a page can never continue
+from the wrong place.
+
+Choices and why:
+
+| Choice | Why | Alternatives considered |
+|---|---|---|
+| Keyset pages for every order: the cursor holds the sort value and the row id of the last wine | A wine taken off the list while the user pages neither skips nor repeats a wine. That matters here, as the list pages remove a wine at once | Offset, as for the wine search |
+| `NEWEST` keeps the plain id cursor | Pages loaded by a frontend from before the sort orders still work after a deploy | One cursor format for all orders |
+| The other cursors name their order (`sort:NAME:42:Château …`, base64) | A cursor used with another order is refused instead of giving a wrong page | Trusting the frontend to send the right one |
+| A missing rating sorts as 0 (`COALESCE`), below the lowest real rating (0.5) | Wines without ratings come last, and the cursor never has to compare with null | `NULLS LAST`, which a keyset condition cannot compare |
+| `OWN_RATING` uses the review of the user who owns the list | It means the same on every profile, and never depends on who is asking | The rating of the logged-in user |
+| Only fixed `ORDER BY` clauses, chosen by the enum value | Nothing from the request reaches the SQL. The cursor's value is a parameter, and it is checked before use | |
+| No new index | The index `user_wine_list_newest` finds the user's list for every order. The orders other than `NEWEST` then sort that list in memory, which is fast for lists of a few hundred wines | An index per order, which `OWN_RATING` and `COMMUNITY_RATING` cannot use, as the values are in other tables |
+
+Known limit: a rating can change while someone pages (a new review changes the shared rating).
+The wine then moves in the order, and the next page can miss it or have it again. The frontend
+leaves out a wine it already has when a page is added (`mergeWineConnection` in
+`frontend/src/lib/apollo.ts`), so it is never shown twice, and a reload gives the right order. The list pages on «Min
+side» do not use `sort` yet. When they do, add `sort` and `minRating` to `keyArgs` for
+`User.wines` in `frontend/src/lib/apollo.ts`, so each order is kept apart in the cache.
+
 ### Tests
 
 | File | Tests |
 |---|---|
-| `lists/lists-api.db.test.ts` | Through Apollo Server against PostgreSQL: login required, adding and removing twice, several lists, «Har prøvd» takes the wine off «Vil prøve», users kept apart, unknown wines and lists, pages that do not skip, one query for `myLists` on a page of 24, the top 4 rules and order, two changes at once, the database constraints, and that a saved review marks the wine as tried |
+| `lists/list-query.test.ts` | Without a database: the default order, the row id last in every order, the owner's rating, `minRating` in both the page and the count and its limits, an unknown order, keyset conditions with the cursor's value as a parameter, and the cursors: the plain id cursor for `NEWEST`, round trips with names that hold colons and accents, and refused cursors from another order, with invalid values or ids |
+| `lists/lists-api.db.test.ts` | Through Apollo Server against PostgreSQL: login required, adding and removing twice, several lists, «Har prøvd» takes the wine off «Vil prøve», users kept apart, unknown wines and lists, pages that do not skip, each sort order one wine per page and all at once (with ties and wines without ratings, and only the owner's own reviews), `minRating` and `totalCount`, a wine taken off while paging by name, a cursor from another order, one query for `myLists` on a page of 24, the top 4 rules and order, two changes at once, the database constraints, and that a saved review marks the wine as tried |
 | `demo/demo-user.db.test.ts` | The demo user: the documented password works, the data follows the rules, the averages are updated, and running it again gives the same state |
 
 ### In the frontend
