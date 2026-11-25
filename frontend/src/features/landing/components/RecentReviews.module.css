@@ -7,6 +7,7 @@
 }
 
 .review {
+  position: relative;
   display: flex;
   gap: var(--space-4);
   padding: var(--space-4);
@@ -28,6 +29,23 @@
 
 .wine a {
   color: var(--color-text);
+}
+
+/* The whole card opens the wine, as on the wine cards. The name alone is too small to tap. */
+.wine a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+
+.wine a:focus-visible {
+  outline: none;
+}
+
+.wine a:focus-visible::after {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .type {

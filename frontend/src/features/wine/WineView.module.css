@@ -7,11 +7,14 @@
 
 .back {
   justify-self: start;
-  padding-block: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  gap: var(--space-1);
 }
 
 .back::before {
-  content: '← ';
+  content: '←';
 }
 
 .wine {
@@ -107,7 +110,9 @@
 
 .website {
   justify-self: start;
-  padding-block: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
   overflow-wrap: anywhere;
 }
 
