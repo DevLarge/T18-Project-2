@@ -1,6 +1,6 @@
 import { ChipLink } from '../../../components/ui/Chip';
 import { Bottle } from '../../../components/ui/Bottle';
-import { SearchForm } from '../../../components/ui/SearchForm';
+import { HeroSearch } from './HeroSearch';
 import { buildSearchUrl } from '../../../lib/searchParams';
 import { SUGGESTIONS } from '../suggestions';
 import styles from './Hero.module.css';
@@ -20,11 +20,7 @@ export function Hero() {
           </p>
 
           <div className={styles.search}>
-            <SearchForm
-              label="Hva har du lyst til å smake?"
-              size="lg"
-              landmarkLabel="Søk etter vin"
-            />
+            <HeroSearch />
           </div>
 
           <div className={styles.suggestions}>
