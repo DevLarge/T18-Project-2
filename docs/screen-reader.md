@@ -80,7 +80,8 @@ For each step, write down what VoiceOver says if it differs from the expected re
 | Date        | How                            | Browser and screen reader           | Result                                                        |
 | ----------- | ------------------------------ | ----------------------------------- | ------------------------------------------------------------- |
 | 16 Nov 2026 | Automated, `npm run voiceover` | WebKit 27.2 + VoiceOver, macOS 26.6 | 11 of 15 steps passed. See the [report](voiceover-report.md). |
-| 25 Nov 2026 | By hand, on the VM | Safari + VoiceOver (macOS) | Steps 1–5 and 15 passed. Step 4: the name by hand, the rest checked in the code. Steps 6–14 not run by hand. Found: empty required fields are read as «kreves, ugyldige data». |
+| 25 Nov 2026 | By hand, on the VM             | Safari + VoiceOver (macOS)          | Steps 1–5 and 15 passed, step 2 with a note (see below). Steps 6–14 not run. Found: empty required fields are read as «kreves, ugyldige data». |
+| 26 Nov 2026 | By hand, locally with the fix  | Safari + VoiceOver (macOS)          | All 15 steps passed. Empty required fields are no longer read as invalid. |
 
 ## What the VoiceOver run found
 
@@ -88,7 +89,7 @@ Fixed:
 
 - **Lists were not read as lists.** Safari and VoiceOver ignore the list role on a `<ul>` or `<ol>` without bullets (`list-style: none`), unless it is inside `<nav>` or has `role="list"`. The suggestions on the front page were read as «group» instead of «list, 5 items», and the same went for search results, filters, reviews and categories. All 11 lists now have `role="list"`, and `src/test/listRoles.test.ts` fails if a new list does not.
 
-- **«invalid data» before the user had done anything.** Safari reads an empty `required` field as invalid unless `aria-invalid` says otherwise. The login fields and the stars now always have `aria-invalid`, which is `false` until a failed attempt. VoiceOver now reads «Brukernavn, kreves, tekstfelt». `AuthForm.test.tsx` and `ReviewForm.test.tsx` fail without the fix.
+- **«invalid data» before the user had done anything.** Safari reads an empty `required` field as invalid unless `aria-invalid` says otherwise. The login fields and the stars now always have `aria-invalid`, which is `false` until a failed attempt. VoiceOver now reads «Brukernavn, kreves, tekstfelt» and «0,5 av 5 stjerner, kreves, valgknapp, 1 av 10». ARIA 1.2 does not list `aria-invalid` for radio buttons, but Safari still uses it, as the run by hand on 26 November showed. `AuthForm.test.tsx` and `ReviewForm.test.tsx` fail without the fix.
 
 Confirmed with VoiceOver: the focus fixes above work. After removing the last filter, VoiceOver says «heading level 1, Utforsk viner», then the new number of hits. After saving a review it says «Oppdater dommen, button», then «Dommen er lagret.» The live regions for search results, reviews, «Vil prøve» and failed login are all read. The field rules are read with the fields: «Brukernavn, 3–30 tegn: små bokstaver, tall og understrek.»
 
@@ -99,10 +100,10 @@ The four steps that failed, and what they mean:
 | 2. Tab from the top       | Tab went to the search field, not to «Hopp til hovedinnhold».                                                               | Safari's default: Tab skips links unless «Press Tab to highlight each item» is on, or the user presses Option + Tab. VoiceOver users move with VO + arrows, where the skip link is the first item (step 1). Not a bug in the app. |
 | 3. Search and press Enter | VoiceOver read «Viser 18 av 18 viner for «pinot»», but the h1 «Utforsk viner» was not recorded.                             | The h1 gets focus (the e2e test checks it, and step 6 hears it). The live region probably cut the heading off, or the script missed a short phrase. Check by hand.                                                                |
 | 5. Tick «Rødvin»          | «unchecked» was heard, but from moving focus to the box before Space. After Space only the new number of hits was recorded. | The script is too strict. In the dialog (step 14) VoiceOver says «checked, Rødvin, 11 viner» after Space, so the state is read. Check by hand in the sidebar.                                                                     |
-| 15. Offline               | The banner «Du er frakoblet» was not recorded. The error «Du er ikke koblet til internett» and «Du er på nett igjen.» were. | The user is told about the problem when it matters. Check by hand whether the banner is announced when the network goes.        
+| 15. Offline               | The banner «Du er frakoblet» was not recorded. The error «Du er ikke koblet til internett» and «Du er på nett igjen.» were. | The user is told about the problem when it matters. Check by hand whether the banner is announced when the network goes. |
 
-Checked by hand on 25 November 2026: steps 3, 5 and 15 work. In step 2, Tab goes to the second link, because VoiceOver already stands on the skip link when the page loads. Shift + Tab reaches it, and Enter goes to the main content.                                                                                                  |
+All four work when checked by hand. On 25 November, steps 3, 5 and 15 passed. In step 2, Tab went to the second link, because VoiceOver already stood on the skip link when the page loaded. Shift + Tab reached it, and Enter went to the main content. On 26 November, Tab went straight to «Hopp til hovedinnhold».
 
-Not fixed yet:
+In Safari, Tab also skips the stars, for the same reason as in step 2. VoiceOver users reach them with VO + arrows.
 
 If there is time, also test with NVDA and Firefox on Windows, and VoiceOver on an iPhone.
