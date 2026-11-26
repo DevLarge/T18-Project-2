@@ -18,18 +18,11 @@ async function main() {
   const createContext = createContextFactory(createAuthService(createPgUserStore(pool)));
   await apollo.start();
 
-  // Database check, same as before: shows that the backend can reach PostgreSQL.
+  // Health check: says only whether the backend can reach the database.
   app.get('/', async (_req, res) => {
     try {
-      const { rows } = await pool.query(
-        'SELECT current_database() AS database, current_user AS username, now() AS time',
-      );
-      const info = rows[0];
-      res
-        .type('text')
-        .send(
-          `Hello from PostgreSQL!\nDatabase: ${info.database}\nUser: ${info.username}\nServer time: ${info.time.toISOString()}\n`,
-        );
+      await pool.query('SELECT 1');
+      res.type('text').send('OK\n');
     } catch (error) {
       console.error('Database query failed:', error instanceof Error ? error.message : error);
       res.status(503).type('text').send('Database unavailable\n');
