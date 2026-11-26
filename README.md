@@ -264,8 +264,7 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 
 ### Some known gaps
 
-- VoiceOver has been run automated (11 of 15 steps passed, see the [VoiceOver report](docs/voiceover-report.md)), but not yet by hand. Empty required fields are read as «invalid data» before the user has done anything. See [screen reader testing](docs/screen-reader.md).
-- eslint-plugin-jsx-a11y is not set up yet.
+- VoiceOver has been tested on macOS with Safari, automated and by hand. NVDA on Windows and VoiceOver on iPhone are not tested yet. See [screen reader testing](docs/screen-reader.md).- eslint-plugin-jsx-a11y is not set up yet.
 
 ## Sustainability
 

@@ -24,6 +24,7 @@ export function ReviewForm({ myReview, saving, onSave, onDelete }: ReviewFormPro
   const [rating, setRating] = useState<number | null>(myReview?.rating ?? null);
   const [hovered, setHovered] = useState<number | null>(null);
   const [comment, setComment] = useState(myReview?.comment ?? '');
+  const [triedWithoutRating, setTriedWithoutRating] = useState(false);
   const commentId = useId();
   const countId = useId();
 
@@ -57,6 +58,8 @@ export function ReviewForm({ myReview, saving, onSave, onDelete }: ReviewFormPro
                     onChange={() => setRating(value)}
                     className={styles.radio}
                     required
+                    onInvalid={() => setTriedWithoutRating(true)}
+                    aria-invalid={triedWithoutRating && rating === null}
                   />
                   <span className="sr-only">{formatStars(value)} av 5 stjerner</span>
                 </label>
