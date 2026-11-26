@@ -1,0 +1,59 @@
+/* The suggestions float over the content below, so the page does not jump while typing. */
+.combobox {
+  position: relative;
+}
+
+.menu {
+  display: none;
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: var(--space-2) 0 0;
+  padding: var(--space-1);
+  list-style: none;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+}
+
+.open {
+  display: block;
+}
+
+.item {
+  display: grid;
+  gap: 2px;
+  min-height: var(--tap-target);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+/* The highlighted suggestion is also what the arrow keys and Enter act on. */
+.highlighted {
+  background: var(--color-surface-muted);
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.details {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.all {
+  align-self: center;
+  color: var(--color-link);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}

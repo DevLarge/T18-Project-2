@@ -145,6 +145,25 @@ test.describe('Søkesiden', () => {
     await expect(searchbox(page)).toBeFocused();
   });
 
+  test('«Hopp til resultatene» går forbi søkefeltet og filtrene', async ({ page }) => {
+    await stubApi(page);
+    await page.goto('./sok');
+    await expect(results(page).getByRole('article')).toHaveCount(24);
+
+    // «Hopp til hovedinnhold» first, and then the next Tab is the link to the results.
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Tab');
+    const skip = page.getByRole('link', { name: 'Hopp til resultatene' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+
+    await page.keyboard.press('Enter');
+    await expect(searchStatus(page)).toBeFocused();
+    await expect(searchStatus(page)).toHaveText('Viser 24 av 30 viner');
+    await expect(page).not.toHaveURL(/#results/);
+  });
+
   test('har ingen axe-brudd (WCAG 2.1 AA)', async ({ page }) => {
     await stubApi(page);
     await page.goto('./sok?q=pinot');
