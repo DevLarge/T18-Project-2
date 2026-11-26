@@ -48,8 +48,9 @@
 
 .search {
   margin-top: var(--space-3);
-  /* Feltet ligger på hvit bakgrunn, men ledeteksten står på vinrødt. */
+  /* The field is white, but its label and the ring around it stand on wine red. */
   color: var(--color-on-brand);
+  --field-focus-ring: var(--color-focus-on-brand);
 }
 
 .chips {

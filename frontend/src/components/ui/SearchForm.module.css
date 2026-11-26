@@ -23,6 +23,7 @@
 
 .field:focus-within {
   border-color: var(--color-focus);
+  outline: 3px solid var(--field-focus-ring, transparent);
 }
 
 .icon {
