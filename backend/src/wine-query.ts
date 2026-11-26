@@ -67,8 +67,8 @@ export function decodeCursor(cursor: string | null | undefined): number {
   return offset;
 }
 
-/** Escapes % and _ so the user's text is matched literally by ILIKE. */
-function escapeLike(text: string): string {
+/** Escapes % and _ so the user's text is matched literally by LIKE and ILIKE. */
+export function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
@@ -76,7 +76,7 @@ function escapeLike(text: string): string {
 export const MAX_SEARCH_WORDS = 10;
 
 /** The words of the search text, lowercase and without accents. A word is listed once. */
-function toSearchWords(search: string | null | undefined): string[] {
+export function toSearchWords(search: string | null | undefined): string[] {
   const words = toSearchText(search ?? '')
     .split(' ')
     .filter(Boolean);
@@ -84,7 +84,7 @@ function toSearchWords(search: string | null | undefined): string[] {
 }
 
 /** Adds a value to params and returns its placeholder ($1, $2, ...). Never put user input in the SQL string. */
-function addParam(params: unknown[], value: unknown): string {
+export function addParam(params: unknown[], value: unknown): string {
   params.push(value);
   return `$${params.length}`;
 }

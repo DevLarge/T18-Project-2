@@ -22,12 +22,16 @@ export interface MyReviewsResult {
   refetch: () => void;
 }
 
-/** The logged-in user's reviews in one order, with «Last inn flere». */
-export function useMyReviews(order: ReviewOrder): MyReviewsResult {
+/**
+ * The logged-in user's reviews in one order, optionally only those that match `search`, with
+ * «Last inn flere». A blank search is left out of the request, so the reviews without a search
+ * are stored in the same place in the cache as on «Min side».
+ */
+export function useMyReviews(order: ReviewOrder, search = ''): MyReviewsResult {
   const { data, error, networkStatus, fetchMore, refetch } = useQuery<MyReviewsData>(
     MY_REVIEWS_QUERY,
     {
-      variables: { first: REVIEWS_PAGE_SIZE, order },
+      variables: { first: REVIEWS_PAGE_SIZE, order, ...(search && { search }) },
       // «Min side» keeps the newest reviews in the same place in the cache. Show those at once,
       // but always ask for a whole page too, like the list pages.
       fetchPolicy: 'cache-and-network',
@@ -35,7 +39,9 @@ export function useMyReviews(order: ReviewOrder): MyReviewsResult {
     },
   );
   const isFetchingMore = useRef(false);
-  const [failedLoad, setFailedLoad] = useState<{ order: ReviewOrder; error: Error }>();
+  // A failure belongs to the order and search it happened in, not to the others.
+  const shown = `${order}:${search}`;
+  const [failedLoad, setFailedLoad] = useState<{ shown: string; error: Error }>();
   const connection = data?.me?.reviews;
 
   async function loadMore() {
@@ -48,7 +54,7 @@ export function useMyReviews(order: ReviewOrder): MyReviewsResult {
       setFailedLoad(undefined);
     } catch (cause) {
       // The reviews already loaded stay. The page offers to try the next page again.
-      setFailedLoad({ order, error: cause instanceof Error ? cause : new Error(String(cause)) });
+      setFailedLoad({ shown, error: cause instanceof Error ? cause : new Error(String(cause)) });
     } finally {
       isFetchingMore.current = false;
     }
@@ -61,8 +67,7 @@ export function useMyReviews(order: ReviewOrder): MyReviewsResult {
     loadingMore: networkStatus === NetworkStatus.fetchMore,
     hasNextPage: Boolean(connection?.pageInfo.hasNextPage),
     error,
-    // A failure belongs to the order it happened in, not to the other one.
-    loadMoreError: failedLoad?.order === order ? failedLoad.error : undefined,
+    loadMoreError: failedLoad?.shown === shown ? failedLoad.error : undefined,
     loadMore,
     refetch: () => void refetch().catch(() => undefined),
   };

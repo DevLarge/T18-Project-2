@@ -257,6 +257,7 @@ describe('WinePage – tilbakelenke', () => {
     ['/mine', 'Tilbake til Min side'],
     ['/mine/favoritter', 'Tilbake til listen'],
     ['/mine/dommer?sortering=eldste', 'Tilbake til Mine dommer'],
+    ['/mine/dommer?q=r%C3%B8d+lam&sortering=eldste', 'Tilbake til Mine dommer'],
   ])('går tilbake til %s', async (from, label) => {
     renderPage([found()], { pathname: '/vin/100062', state: { from } });
     await heading();
@@ -272,17 +273,22 @@ describe('WinePage – tilbakelenke', () => {
     );
   });
 
-  it.each(['https://evil.example', '//evil.example', 42, '/mine/../konto', '/mine/x?a=<b>'])(
-    'ignorerer ugyldig tilstand: %s',
-    async (from) => {
-      renderPage([found()], { pathname: '/vin/100062', state: { from } });
-      await heading();
-      expect(screen.getByRole('link', { name: 'Utforsk alle viner' })).toHaveAttribute(
-        'href',
-        '/sok',
-      );
-    },
-  );
+  it.each([
+    'https://evil.example',
+    '//evil.example',
+    42,
+    '/mine/../konto',
+    '/mine/x?a=<b>',
+    '/mine/dommer?q=//evil.example',
+    '/mine/dommer?q=javascript:alert(1)',
+  ])('ignorerer ugyldig tilstand: %s', async (from) => {
+    renderPage([found()], { pathname: '/vin/100062', state: { from } });
+    await heading();
+    expect(screen.getByRole('link', { name: 'Utforsk alle viner' })).toHaveAttribute(
+      'href',
+      '/sok',
+    );
+  });
 });
 
 describe('WinePage – tilstander', () => {

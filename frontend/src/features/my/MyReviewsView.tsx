@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
+import { SearchForm } from '../../components/ui/SearchForm';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { formatCount, pluralize } from '../../lib/format';
 import { buildSearchUrl } from '../../lib/searchParams';
@@ -17,26 +18,54 @@ const ORDER_LABELS: Record<ReviewOrder, string> = {
 interface MyReviewsViewProps {
   order: ReviewOrder;
   onChangeOrder: (order: ReviewOrder) => void;
+  /** What is in the search field right now. */
+  searchText: string;
+  onSearchTextChange: (text: string) => void;
+  /** Search at once, on Enter or «Søk». */
+  onSearch: () => void;
+  /** The search the reviews are shown for: the one in the URL. Empty for every review. */
+  search: string;
   result: MyReviewsResult;
   /** Can be set in tests for stable relative times. */
   now?: Date;
 }
 
-/** The text in the live region, which screen readers read when it changes. */
+/**
+ * The text in the live region, which screen readers read when it changes: also the number of
+ * hits after a search, like on the search page.
+ */
 function describeStatus(
   { reviews, totalCount, loading, loadingMore }: MyReviewsResult,
   order: ReviewOrder,
+  search: string,
 ) {
   if (loading) return 'Laster dommene …';
   if (loadingMore) return 'Laster flere dommer …';
+  if (totalCount === 0 && search) return `Ingen dommer for «${search}»`;
   if (!totalCount) return '';
-  return `Viser ${formatCount(reviews.length)} av ${pluralize(totalCount, 'dom', 'dommer')}, ${ORDER_LABELS[order].toLowerCase()}`;
+  const forSearch = search ? ` for «${search}»` : '';
+  return `Viser ${formatCount(reviews.length)} av ${pluralize(totalCount, 'dom', 'dommer')}${forSearch}, ${ORDER_LABELS[order].toLowerCase()}`;
 }
 
-/** All the user's reviews, by when they were given, newest or oldest first. */
-export function MyReviewsView({ order, onChangeOrder, result, now }: MyReviewsViewProps) {
+/**
+ * All the user's reviews, by when they were given, newest or oldest first, with a search in the
+ * wine names and the comments.
+ */
+export function MyReviewsView({
+  order,
+  onChangeOrder,
+  searchText,
+  onSearchTextChange,
+  onSearch,
+  search,
+  result,
+  now,
+}: MyReviewsViewProps) {
   const { reviews, totalCount, loading, loadingMore, hasNextPage, error, loadMoreError } = result;
   const orderId = useId();
+  // The search field and the order are for a user with reviews, also when a search finds none.
+  // They stay while a new search or order loads, so focus is not lost.
+  const canSearch = totalCount !== 0 || search !== '';
 
   // «Last inn flere» can disappear after the last page, so focus moves to the first new review.
   const listRef = useRef<HTMLOListElement>(null);
@@ -64,25 +93,35 @@ export function MyReviewsView({ order, onChangeOrder, result, now }: MyReviewsVi
         Sortert etter når du ga dommen. En endret dom beholder plassen sin.
       </p>
 
-      {totalCount !== 0 && (
-        <p className={styles.order}>
-          <label htmlFor={orderId}>Rekkefølge</label>
-          <select
-            id={orderId}
-            value={order}
-            onChange={(event) => onChangeOrder(event.target.value as ReviewOrder)}
-          >
-            {(Object.keys(ORDER_LABELS) as ReviewOrder[]).map((value) => (
-              <option key={value} value={value}>
-                {ORDER_LABELS[value]}
-              </option>
-            ))}
-          </select>
-        </p>
+      {canSearch && (
+        <>
+          <SearchForm
+            label="Søk i dommene dine"
+            landmarkLabel="Søk i dommene dine"
+            placeholder="Vinens navn eller et ord i kommentaren"
+            value={searchText}
+            onValueChange={onSearchTextChange}
+            onSubmit={onSearch}
+          />
+          <p className={styles.order}>
+            <label htmlFor={orderId}>Rekkefølge</label>
+            <select
+              id={orderId}
+              value={order}
+              onChange={(event) => onChangeOrder(event.target.value as ReviewOrder)}
+            >
+              {(Object.keys(ORDER_LABELS) as ReviewOrder[]).map((value) => (
+                <option key={value} value={value}>
+                  {ORDER_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </p>
+        </>
       )}
 
       <p role="status" className={styles.muted}>
-        {describeStatus(result, order)}
+        {describeStatus(result, order, search)}
       </p>
 
       {loading && <Skeleton rows={2} tall={false} />}
@@ -95,7 +134,7 @@ export function MyReviewsView({ order, onChangeOrder, result, now }: MyReviewsVi
         />
       )}
 
-      {totalCount === 0 && (
+      {totalCount === 0 && !search && (
         <p className={styles.muted}>
           Du har ikke gitt noen dommer ennå. Finn en vin du har smakt, og gi den stjerner.{' '}
           <Link to={buildSearchUrl()}>Utforsk viner</Link>

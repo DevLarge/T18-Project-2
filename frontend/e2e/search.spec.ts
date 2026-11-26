@@ -94,11 +94,18 @@ test.describe('Søkesiden', () => {
   });
 
   test('sender bare ett søk når brukeren skriver et helt ord', async ({ page }) => {
+    await page.clock.install();
     const searches = await stubApi(page);
     await page.goto('./sok');
     await expect(results(page).getByRole('article')).toHaveCount(24);
 
-    await searchbox(page).pressSequentially('riesling', { delay: 30 });
+    // The page's clock stands still while the user types, so no pause between two keys can
+    // run out, however slow the machine is. Then it runs past the 300 ms pause, once.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 1000));
+    await searchbox(page).pressSequentially('riesling');
+    await page.clock.runFor(300);
+    await page.clock.resume();
+
     await expect(page).toHaveURL(/\/sok\?q=riesling$/);
     await expect(searchStatus(page)).toContainText('riesling');
 

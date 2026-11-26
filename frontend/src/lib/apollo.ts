@@ -48,9 +48,10 @@ export function createApolloCache() {
               return mergeWineConnection(existing, incoming, args?.after as string | undefined);
             },
           },
-          // The user's reviews, one list per order, with the pages added after each other.
+          // The user's reviews, one list per order and search, with the pages added after each
+          // other. Without a search, the newest first is shared with «Min side».
           reviews: {
-            keyArgs: ['order'],
+            keyArgs: ['order', 'search'],
             merge(existing: WineConnection | undefined, incoming: WineConnection, { args }) {
               return mergeWineConnection(existing, incoming, args?.after as string | undefined);
             },

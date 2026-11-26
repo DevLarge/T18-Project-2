@@ -2,6 +2,7 @@
 // like wine-query.ts, so the sort orders and the cursor can be tested without PostgreSQL.
 import { GraphQLError } from 'graphql';
 import { decodeIdCursor, encodeIdCursor, MAX_INTEGER } from '../connection';
+import { addParam } from '../wine-query';
 import type { WineRow } from '../loaders';
 import type { WineList } from './wine-lists';
 
@@ -98,12 +99,6 @@ export function decodeListCursor(
       : value.length <= MAX_CURSOR_VALUE_LENGTH && !value.includes('\0');
   if (!validId || !validValue) throw badInput('Invalid cursor.');
   return { id, value };
-}
-
-/** Adds a value to params and returns its placeholder ($1, $2, ...). Never put user input in the SQL string. */
-function addParam(params: unknown[], value: unknown): string {
-  params.push(value);
-  return `$${params.length}`;
 }
 
 /** The parts of a query on their own lines, leaving out the ones that are false. */

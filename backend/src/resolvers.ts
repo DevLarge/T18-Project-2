@@ -8,6 +8,7 @@ import type { Context } from './context';
 import { setWineInList } from './lists/wine-lists';
 import { type ReviewRow, type WineRow } from './loaders';
 import { validateReviewInput, validateWineId, type ReviewInput } from './review-input';
+import { buildUserReviewsQuery, type ReviewOrder } from './review-query';
 import {
   buildFilterOptionsQueries,
   buildWinesQuery,
@@ -206,34 +207,29 @@ export const resolvers = {
 
   // User comes from auth/resolvers.ts. Fields that belong to other features are added here.
   User: {
-    // By when the review was given, newest or oldest first. The order is by id, which an edit
-    // does not change, so editing a review while someone pages through the list neither skips
-    // nor repeats one. The cursor is the id of the last review on the page, in both orders.
+    // By when the review was given, newest or oldest first, optionally only those that match a
+    // search. The SQL is built in review-query.ts. The cursor is the id of the last review on
+    // the page, in both orders.
     async reviews(
       user: { id: string },
-      args: { first?: number | null; after?: string | null; order?: 'NEWEST' | 'OLDEST' | null },
+      args: {
+        first?: number | null;
+        after?: string | null;
+        order?: ReviewOrder | null;
+        search?: string | null;
+      },
     ) {
-      const userId = Number(user.id);
       const first = limitReviews(args.first, 10);
-      const afterId = decodeIdCursor(args.after);
-      // Fixed SQL for each order, never text from the request. The index review_user_id
-      // (user_id, id DESC) covers both, read forwards or backwards.
-      const page =
-        args.order === 'OLDEST'
-          ? `SELECT * FROM review
-                    WHERE user_id = $1 AND ($2::integer IS NULL OR id > $2)
-                    ORDER BY id ASC
-                    LIMIT $3`
-          : `SELECT * FROM review
-                    WHERE user_id = $1 AND ($2::integer IS NULL OR id < $2)
-                    ORDER BY id DESC
-                    LIMIT $3`;
+      const query = buildUserReviewsQuery({
+        userId: Number(user.id),
+        order: args.order,
+        search: args.search,
+        first,
+        afterId: decodeIdCursor(args.after),
+      });
       const [list, count] = await Promise.all([
-        pool.query<ReviewRow>(page, [userId, afterId, first + 1]),
-        pool.query<{ total: number }>(
-          'SELECT count(*)::int AS total FROM review WHERE user_id = $1',
-          [userId],
-        ),
+        pool.query<ReviewRow>(query.listSql, query.listParams),
+        pool.query<{ total: number }>(query.countSql, query.countParams),
       ]);
       return toConnection({
         rows: list.rows,

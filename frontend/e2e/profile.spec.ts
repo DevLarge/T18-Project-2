@@ -147,4 +147,31 @@ test.describe('Min side', () => {
     await expect(myReviews(page)).toHaveText(['Rødvin 1', 'Rødvin 2']);
     await expect(order).toBeFocused();
   });
+
+  test('søket på «Mine dommer» står i URL-en, beholdes ved ny lasting, og følger med tilbake fra vinen', async ({
+    page,
+  }) => {
+    await openMyReviews(page);
+    const search = page.getByRole('searchbox', { name: 'Søk i dommene dine' });
+
+    // fill sets the whole word at once. The page searches after a short pause, and the
+    // assertions below wait for it, however long the machine takes.
+    await search.fill('LAM');
+    await expect(page).toHaveURL(/\/mine\/dommer\?q=LAM$/);
+    await expect(myReviews(page)).toHaveText(['Rødvin 2']);
+    await expect(page.getByRole('main').getByRole('status')).toHaveText(
+      'Viser 1 av 1 dom for «LAM», nyeste først',
+    );
+    await expect(search).toBeFocused();
+    await expectNoAxeViolations(page);
+
+    await page.reload();
+    await expect(search).toHaveValue('LAM');
+    await expect(myReviews(page)).toHaveText(['Rødvin 2']);
+
+    await myReviews(page).first().click();
+    await page.getByRole('link', { name: 'Tilbake til Mine dommer' }).click();
+    await expect(page).toHaveURL(/\/mine\/dommer\?q=LAM$/);
+    await expect(myReviews(page)).toHaveText(['Rødvin 2']);
+  });
 });
