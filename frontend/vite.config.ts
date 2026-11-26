@@ -11,10 +11,6 @@ export default defineConfig({
   plugins: [react(), babel({ presets: [reactCompilerPreset()] })],
   server: {
     proxy: {
-      '/api/hello': {
-        target: backend,
-        rewrite: () => '/',
-      },
       // BASE_URL is part of the path, so the frontend calls /project2/graphql.
       '/project2/graphql': {
         target: backend,
