@@ -149,7 +149,8 @@ describe('MyListPage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Vil prøve' })).toBeInTheDocument();
     expect(screen.getByText('2 viner')).toBeInTheDocument();
     expect(sortField()).toHaveDisplayValue('Sist lagt til');
-    expect(screen.getByRole('status')).toHaveTextContent('2 viner, sist lagt til først');
+    // Nothing to say on the first load: the page itself shows the list.
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     expect(screen.getByRole('link', { name: 'Tilbake til Min side' })).toHaveAttribute(
       'href',
       '/mine',
@@ -174,7 +175,6 @@ describe('MyListPage', () => {
 
       expect(names(await list())).toEqual(['Barolo', 'Amarone']);
       expect(sortField()).toHaveDisplayValue('Navn A–Å');
-      expect(screen.getByRole('status')).toHaveTextContent('2 viner, sortert etter navn');
     });
 
     it('shows the newest first for an order it does not know', async () => {
@@ -243,21 +243,26 @@ describe('MyListPage', () => {
       expect(location()).toHaveTextContent(/^\/mine\/vil-prove$/);
     });
 
-    it('loads more in the chosen order', async () => {
-      const { user } = renderPage(
-        [
-          page([two[1]], { sort: 'NAME', totalCount: 2, next: 'n1' }),
-          page([two[0]], { sort: 'NAME', totalCount: 2, after: 'n1' }),
-        ],
-        '/mine/vil-prove?sortering=navn',
-      );
-      expect(names(await list())).toEqual(['Barolo']);
+    it('loads more in the chosen order, and only speaks after the change of order', async () => {
+      const { user } = renderPage([
+        page(two),
+        page([two[1]], { sort: 'NAME', totalCount: 2, next: 'n1' }),
+        page([two[0]], { sort: 'NAME', totalCount: 2, after: 'n1' }),
+      ]);
+      await list();
 
+      await user.selectOptions(sortField(), 'Navn A–Å');
+      await waitFor(() =>
+        expect(screen.getByRole('status')).toHaveTextContent(
+          'Viser 1 av 2 viner, sortert etter navn',
+        ),
+      );
       await user.click(screen.getByRole('button', { name: 'Last inn flere' }));
 
       await waitFor(() => expect(screen.getByRole('link', { name: 'Amarone' })).toHaveFocus());
       expect(names(screen.getByRole('list'))).toEqual(['Barolo', 'Amarone']);
-      expect(screen.getByRole('status')).toHaveTextContent('2 viner, sortert etter navn');
+      // Focus on the first new wine says enough: the live region is quiet.
+      expect(screen.getByRole('status')).toBeEmptyDOMElement();
     });
 
     it('has no axe violations with an order chosen', async () => {

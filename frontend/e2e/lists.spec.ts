@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/axe';
 import { fakeApi, loggedIn } from './support/fakeApi';
+import { skipWhereArrowKeysOpenSelect } from './support/select';
 
 /*
  * E2E for the wine lists: the buttons on the wine cards and the wine page, the list pages,
@@ -112,9 +113,8 @@ test.describe('Listene', () => {
     await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2']);
   });
 
-  test('listen sorteres med tastaturet, beholder sorteringen ved ny lasting, og tilbake forlater siden', async ({
-    page,
-  }) => {
+  /** Three wines on «Vil prøve», added 1, 2, 3, and the list page opened from «Min side». */
+  async function openThreeWantToTry(page: Page) {
     await fakeApi(page);
     await page.goto('./sok');
     await loggedIn(page);
@@ -126,15 +126,19 @@ test.describe('Listene', () => {
     await page.goto('./mine');
     await page.getByRole('link', { name: /Se alle 3 viner du vil prøve/ }).click();
     await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 3', 'Rødvin 2', 'Rødvin 1']);
+    return page.getByRole('combobox', { name: 'Sorter etter' });
+  }
 
-    // A native select: the arrow keys change the order without opening it.
-    const sort = page.getByRole('combobox', { name: 'Sorter etter' });
-    await sort.focus();
-    for (let step = 0; step < 3; step += 1) await page.keyboard.press('ArrowDown');
+  test('sorteringen står i URL-en, beholdes ved ny lasting, og tilbake forlater siden', async ({
+    page,
+  }) => {
+    const sort = await openThreeWantToTry(page);
 
+    await sort.selectOption({ label: 'Best vurdert' });
+    await expect(page).toHaveURL(/\/mine\/vil-prove\?sortering=best-vurdert$/);
+    await sort.selectOption({ label: 'Navn A–Å' });
     await expect(page).toHaveURL(/\/mine\/vil-prove\?sortering=navn$/);
     await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2', 'Rødvin 3']);
-    await expect(sort).toBeFocused();
     await expectNoAxeViolations(page);
 
     await page.reload();
@@ -144,6 +148,19 @@ test.describe('Listene', () => {
     // Each change replaced the address, so one step back is «Min side».
     await page.goBack();
     await expect(page).toHaveURL(/\/mine$/);
+  });
+
+  test('piltastene bytter sortering uten at et trykk går tapt', async ({ page, isMobile }) => {
+    skipWhereArrowKeysOpenSelect(isMobile);
+    const sort = await openThreeWantToTry(page);
+
+    // Three presses at once: each must start where the one before ended.
+    await sort.focus();
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press('ArrowDown');
+
+    await expect(page).toHaveURL(/\/mine\/vil-prove\?sortering=navn$/);
+    await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2', 'Rødvin 3']);
+    await expect(sort).toBeFocused();
   });
 
   test('har ingen axe-brudd på en tom «Min side» og en tom liste', async ({ page }) => {

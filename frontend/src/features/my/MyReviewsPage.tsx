@@ -13,14 +13,8 @@ const OLDEST = 'eldste';
 export default function MyReviewsPage() {
   useDocumentTitle('Mine dommer');
   const [params, setParams] = useSearchParams();
-  /*
-   * The order is kept in state, not only in the URL. React Router changes the URL in a
-   * transition, a moment later. Until then React puts a select back to the value it was given,
-   * so a second arrow key press would start from the old order and be lost. The URL is read when
-   * the page opens (after a reload, or from a link) and written on every change. Nothing else
-   * changes `?sortering=` while the page is open, so the two cannot differ for long. The same as
-   * on the list pages.
-   */
+  // In state as well as in the URL, so quick arrow key presses are not lost. See KnownList in
+  // MyListPage.tsx for why.
   const [order, setOrder] = useState<ReviewOrder>(() =>
     params.get(ORDER_PARAM) === OLDEST ? 'OLDEST' : 'NEWEST',
   );

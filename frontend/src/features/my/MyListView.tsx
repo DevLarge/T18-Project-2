@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { Skeleton } from '../../components/ui/Skeleton';
@@ -28,16 +28,18 @@ function countText(shown: number, total: number) {
 
 /**
  * The text in the live region, which screen readers read when it changes. A removed wine is said
- * first. Otherwise, after a list or a new order has loaded, it says how many and in what order.
+ * first. After the user chose another order, it says how many and in what order once the list
+ * has loaded. Not after the first load or «Last inn flere», where the page and focus say enough.
  */
 function describeStatus(
   { wines, totalCount, loading, loadingMore }: MyWineListResult,
   sort: WineListSort,
   removal: string,
+  orderChosen: boolean,
 ) {
   if (loading) return 'Laster viner …';
   if (loadingMore) return 'Laster flere viner …';
-  if (removal || !totalCount) return removal;
+  if (removal || !orderChosen || !totalCount) return removal;
   return `${countText(wines.length, totalCount)}, ${sortOption(sort).spoken}`;
 }
 
@@ -47,6 +49,13 @@ export function MyListView({ info, sort, onChangeSort, result }: MyListViewProps
   const headingRef = useRef<HTMLHeadingElement>(null);
   const message = useRemovalMessage(totalCount, headingRef);
   const sortId = useId();
+  // Whether the last thing the user did was to choose an order, for the live region.
+  const [orderChosen, setOrderChosen] = useState(false);
+
+  function changeSort(next: WineListSort) {
+    setOrderChosen(true);
+    onChangeSort(next);
+  }
 
   // «Last inn flere» can disappear after the last page, so focus moves to the first new wine,
   // where the user wants to go on reading. The same as on the search page.
@@ -60,6 +69,7 @@ export function MyListView({ info, sort, onChangeSort, result }: MyListViewProps
   }, [loadingMore, wines.length]);
 
   function loadMore() {
+    setOrderChosen(false);
     firstNewWine.current = wines.length;
     void result.loadMore();
   }
@@ -73,7 +83,7 @@ export function MyListView({ info, sort, onChangeSort, result }: MyListViewProps
       <h1 ref={headingRef}>{info.title}</h1>
 
       <p role="status" className="sr-only">
-        {describeStatus(result, sort, message)}
+        {describeStatus(result, sort, message, orderChosen)}
       </p>
 
       {/* Also while a new order loads, so the select keeps focus. Not for an empty list. */}
@@ -83,7 +93,7 @@ export function MyListView({ info, sort, onChangeSort, result }: MyListViewProps
           <select
             id={sortId}
             value={sort}
-            onChange={(event) => onChangeSort(event.target.value as WineListSort)}
+            onChange={(event) => changeSort(event.target.value as WineListSort)}
           >
             {LIST_SORTS.map((option) => (
               <option key={option.sort} value={option.sort}>
