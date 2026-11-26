@@ -44,3 +44,9 @@
   align-items: center;
   gap: var(--space-3) var(--space-5);
 }
+
+.actions > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+}

@@ -10,6 +10,12 @@
   overflow-wrap: anywhere;
 }
 
+.wine a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;

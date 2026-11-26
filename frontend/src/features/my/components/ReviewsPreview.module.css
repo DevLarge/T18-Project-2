@@ -24,3 +24,9 @@
 .seeAll {
   font-weight: 700;
 }
+
+.seeAll a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+}

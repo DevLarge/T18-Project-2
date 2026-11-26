@@ -54,6 +54,21 @@ const emptyReviews = {
   pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
 };
 
+const option = (value: string, count: number) => ({
+  __typename: 'FilterOption',
+  value,
+  label: value,
+  count,
+});
+
+const filterOptions = {
+  __typename: 'FilterOptions',
+  types: [option('Red', 3)],
+  countries: [option('IT', 3)],
+  grapes: [option('Merlot', 3)],
+  harmonize: [option('Beef', 3)],
+};
+
 /** The answer the real API gives to a top 4 that breaks its rules. */
 const badInput = (message: string) => ({
   errors: [{ message, extensions: { code: 'BAD_USER_INPUT' } }],
@@ -102,6 +117,7 @@ export async function fakeApi(page: Page, { loggedIn = true } = {}) {
     },
     MyReviews: () => ({ data: { me: me && { ...me, reviews: emptyReviews } } }),
     SearchWines: () => ({ data: { wines: connection(ids.map(wine)) } }),
+    FilterOptions: () => ({ data: { filterOptions } }),
     Wine: ({ id }: { id: string }) => ({ data: { wine: { ...wine(id), ...details } } }),
     WineReviews: ({ id }: { id: string }) => ({
       data: {
