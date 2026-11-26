@@ -1,4 +1,4 @@
-import { useEffect, useRef, useId } from 'react';
+import { useEffect, useRef, useId, type MouseEvent } from 'react';
 import { useLocation } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { SearchForm } from '../../components/ui/SearchForm';
@@ -65,6 +65,7 @@ export function SearchView(props: SearchViewProps) {
   const listRef = useRef<HTMLUListElement>(null);
   const firstNewWine = useRef<number | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const statusRef = useRef<HTMLParagraphElement>(null);
   const { search } = useLocation();
   const previousSearch = useRef(search);
 
@@ -91,6 +92,12 @@ export function SearchView(props: SearchViewProps) {
     void loadMore();
   }
 
+  // Past the search field and the filters, to the number of hits just above the results.
+  function skipToResults(event: MouseEvent<HTMLAnchorElement>) {
+    event.preventDefault();
+    statusRef.current?.focus();
+  }
+
   const noHits = !loading && !error && totalCount === 0;
   const filterPanel = (
     <FilterPanel
@@ -107,6 +114,10 @@ export function SearchView(props: SearchViewProps) {
       <h1 ref={headingRef} className={styles.title}>
         Utforsk viner
       </h1>
+
+      <a href="#results" className={styles.skipLink} onClick={skipToResults}>
+        Hopp til resultatene
+      </a>
 
       <SearchForm
         label="Søk etter vin"
@@ -129,7 +140,7 @@ export function SearchView(props: SearchViewProps) {
         <div className={styles.results}>
           <div className={styles.toolbar}>
             {/* Always in the DOM, so changes are announced. */}
-            <p role="status" className={styles.status}>
+            <p id="results" ref={statusRef} tabIndex={-1} role="status" className={styles.status}>
               {describeStatus(props)}
             </p>
             <div className={styles.controls}>
