@@ -69,7 +69,7 @@ test.describe('Forsiden', () => {
   });
 
   test('søk fra forsiden lander på søkesiden med søkeordet i URL-en', async ({ page }) => {
-    await page.getByRole('searchbox', { name: 'Hva har du lyst til å smake?' }).fill('riesling');
+    await page.getByRole('combobox', { name: 'Hva har du lyst til å smake?' }).fill('riesling');
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/sok\?q=riesling$/);
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused();

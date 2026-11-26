@@ -20,7 +20,8 @@ describe('lister', () => {
       .filter(([file]) => !INSIDE_NAV.includes(file))
       .flatMap(([file, source]) =>
         [...source.matchAll(/<(ul|ol)\b[^>]*>/g)]
-          .filter(([tag]) => !tag.includes('role="list"'))
+          // Downshift's getMenuProps gives role="listbox", the right role for suggestions.
+          .filter(([tag]) => !tag.includes('role="list"') && !tag.includes('getMenuProps('))
           .map(([tag]) => `${file}: ${tag}`),
       );
     expect(Object.keys(sources).length).toBeGreaterThan(20);

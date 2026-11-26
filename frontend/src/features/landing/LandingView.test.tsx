@@ -37,7 +37,7 @@ describe('LandingView – innhold', () => {
   it('har et stort søkefelt som sender til søkesiden', async () => {
     const { user } = renderLoaded();
     await user.type(
-      screen.getByRole('searchbox', { name: 'Hva har du lyst til å smake?' }),
+      screen.getByRole('combobox', { name: 'Hva har du lyst til å smake?' }),
       'barolo{Enter}',
     );
     expect(screen.getByTestId('location')).toHaveTextContent('/sok?q=barolo');
@@ -112,7 +112,7 @@ describe('LandingView – tilstander', () => {
     renderWithRouter(<LandingView data={undefined} loading error={undefined} />);
     expect(screen.getByRole('status')).toHaveTextContent('Laster viner');
     expect(
-      screen.getByRole('searchbox', { name: 'Hva har du lyst til å smake?' }),
+      screen.getByRole('combobox', { name: 'Hva har du lyst til å smake?' }),
     ).toBeInTheDocument();
     expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(0);
   });

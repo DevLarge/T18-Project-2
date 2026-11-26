@@ -1,6 +1,6 @@
 # Kork & Krone
 
-**Last updated:** 23 November 2026
+**Last updated:** 24 November 2026
 **Submission:** 4 (working system, ready for feedback on every aspect)
 **Status:** In progress. See [Status for submission 4](#status-for-submission-4).
 
@@ -123,7 +123,8 @@ This section describes what users can do. "Backend" means the API supports the f
 
 | Feature | Backend | UI | Description |
 |---|---|---|---|
-| Search | Done | Done | Ignores case and accents. Matches name, winery, region and grapes as one phrase. Waits 300 ms after the last key press |
+| Search | Done | Done | Ignores case and accents. Matches name, winery, region and grapes, with the words in any order, so «noir pinot» finds Pinot Noir. Waits 300 ms after the last key press |
+| Search suggestions | Done | Done | On the landing page only: up to 5 wines while the user types, with arrow keys, Enter and Escape. The last choice opens all results on `/sok`. Enter without a chosen suggestion is a normal search |
 | Filtering | Done | Done | Type, country, grapes, food pairing, minimum rating and alcohol range. Several values can be selected. The counts follow the search and the other filters. On small screens the filters open in a dialog |
 | Sorting | Done | Done | Top rated, most rated, name and alcohol. Always sorts the whole result, not only the loaded page |
 | Pagination | Done | Done | Pages behind an opaque cursor that holds an offset. The user loads more results with a button, not with infinite scroll. Focus moves to the first new wine |
@@ -171,6 +172,7 @@ Each row explains what we chose, why, and what else we considered. Added as the 
 | Expired session | An Apollo link that fetches `me` again when the API says `UNAUTHENTICATED` | The whole page shows at once that the user is logged out, wherever the error came from | Checking for the error in each feature |
 | Batched lookups | DataLoader for reviews and ratings per wine | A page of wines runs one query per field instead of one per wine (the N+1 problem) | One query per wine |
 | Search state flow | Field text in React state, debounced into the URL, and the query reads only the URL | One source of truth for the search, so reload, shared links and the back button all give the same result | Sending a request directly from the input |
+| Search suggestions | Downshift (`useCombobox`) | A tested implementation of the WAI-ARIA combobox pattern with no styling of its own, so it fits our design. Building our own risks subtle errors with keyboard and screen readers. It adds about 13 kB (gzip) to the landing page | Our own combobox, React Aria, Headless UI |
 | Filter panel on small screens | Native `<dialog>` with `showModal()` | The browser handles focus trapping, Escape and returning focus, with no extra JavaScript | A dialog library |
 | Filter counts | One count query per group that leaves out the group's own filter | The user can see what each choice gives before choosing, and values can be combined | Fixed counts for the whole catalogue |
 | Testing | Vitest, React Testing Library, Playwright, axe | Vitest shares configuration with Vite. Playwright tests real browsers, also on mobile | Jest, Cypress |
@@ -459,7 +461,8 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 
 ### Some known issues
 
-- Search matches the text as one phrase, so "noir pinot" finds nothing. Country is not part of the search text, because the country filter covers it.
+- Country is not part of the search text, because the country filter covers it.
+- The search suggestions add about 13 kB (gzip) of JavaScript to the landing page, which is already over budget. Not measured on the VM yet.
 - The cursors in the API hold an offset, which is slower deep into large results. To be solved together with the larger dataset.
 - The database and its user are still called `vinmonopolet` and `vinmonopolet_app`, from before we switched dataset. Renaming would mean everyone rebuilding their database, so we kept the names.
 - Reviews from before login have no account and are shown as «Anonym student». The old `student` table they belong to will be removed later.

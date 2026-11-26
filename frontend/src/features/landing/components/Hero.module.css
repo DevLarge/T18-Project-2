@@ -1,6 +1,8 @@
 .hero {
   position: relative;
-  overflow: hidden;
+  /* Clips the bottles sideways, but lets the search suggestions hang below the section.
+     `hidden` would cut them off, and unlike `hidden`, `clip` does not make the other axis scroll. */
+  overflow-x: clip;
   background:
     radial-gradient(circle at 85% 20%, rgb(220 193 150 / 0.18), transparent 45%),
     linear-gradient(180deg, var(--color-brand) 0%, var(--color-brand-strong) 100%);

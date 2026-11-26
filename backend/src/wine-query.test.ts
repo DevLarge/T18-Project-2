@@ -6,6 +6,7 @@ import {
   encodeCursor,
   MAX_FACET_VALUES,
   MAX_PAGE_SIZE,
+  MAX_SEARCH_WORDS,
 } from './wine-query';
 
 describe('buildWinesQuery', () => {
@@ -20,7 +21,22 @@ describe('buildWinesQuery', () => {
   it('never puts the search text in the SQL itself', () => {
     const query = buildWinesQuery({ search: "'; DROP TABLE wine; --" });
     expect(query.listSql).not.toContain('DROP TABLE');
-    expect(query.listParams[0]).toBe("%'; drop table wine; --%");
+    expect(query.listParams).toContain('%drop%');
+  });
+
+  it('finds the words in any order, by requiring each word on its own', () => {
+    const query = buildWinesQuery({ search: 'noir pinot' });
+    expect(query.countSql).toContain('WHERE search_text ILIKE $1 AND search_text ILIKE $2');
+    expect(query.countParams).toEqual(['%noir%', '%pinot%']);
+  });
+
+  it('checks a word only once when it is repeated', () => {
+    expect(buildWinesQuery({ search: 'pinot PINOT pinot' }).countParams).toEqual(['%pinot%']);
+  });
+
+  it('limits the number of words, so a long text cannot make a huge query', () => {
+    const search = Array.from({ length: 30 }, (_, i) => `word${i}`).join(' ');
+    expect(buildWinesQuery({ search }).countParams).toHaveLength(MAX_SEARCH_WORDS);
   });
 
   it('makes the search case and accent insensitive', () => {

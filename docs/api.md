@@ -33,7 +33,8 @@ https://doi.org/10.3390/bdcc7010020
   with `Red` selected, `White` still shows what it would add. `grapes` and `harmonize` return the 40
   most common values. Only the requested groups are counted.
 
-Search is case and accent insensitive and matches name, winery, region and grapes.
+Search is case and accent insensitive and matches name, winery, region and grapes. Each word must
+be found, in any order, so «noir pinot» finds «Pinot Noir». Up to 8 words are used.
 Several values in one filter list mean OR. Search and different filters are combined with AND.
 
 ```graphql

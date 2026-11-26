@@ -31,6 +31,9 @@ export const MAX_PAGE_SIZE = 50;
 // Enough for the filter panel. The Full dataset has far more grapes than anyone scrolls through.
 export const MAX_FACET_VALUES = 40;
 
+// More words than anyone types in a wine search. Each word is a condition in the query.
+export const MAX_SEARCH_WORDS = 8;
+
 // Only these ORDER BY clauses can ever reach the database. "id" last makes the order stable.
 const ORDER_BY: Record<WineSort, string> = {
   TOP_RATED: 'community_avg DESC NULLS LAST, community_count DESC, id',
@@ -64,6 +67,12 @@ function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
+/** The distinct words in the search, lowercase and without accents. */
+function searchWords(search: string | null | undefined): string[] {
+  const text = toSearchText(search ?? '');
+  return text ? [...new Set(text.split(' '))].slice(0, MAX_SEARCH_WORDS) : [];
+}
+
 /** Adds a value to params and returns its placeholder ($1, $2, ...). Never put user input in the SQL string. */
 function addParam(params: unknown[], value: unknown): string {
   params.push(value);
@@ -75,8 +84,11 @@ function buildWhere(args: FilterArgs, params: unknown[], omit?: keyof WineFilter
   const where: string[] = [];
   const param = (value: unknown) => addParam(params, value);
 
-  const search = toSearchText(args.search ?? '');
-  if (search) where.push(`search_text ILIKE ${param(`%${escapeLike(search)}%`)}`);
+  // Each word must be found somewhere, so «noir pinot» finds «Pinot Noir». The trigram
+  // index works for each condition, and PostgreSQL combines them.
+  for (const word of searchWords(args.search)) {
+    where.push(`search_text ILIKE ${param(`%${escapeLike(word)}%`)}`);
+  }
 
   const filter: WineFilter = { ...args.filter, ...(omit && { [omit]: null }) };
   if (filter.types?.length) where.push(`type = ANY(${param(filter.types)})`);
