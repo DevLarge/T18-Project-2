@@ -335,9 +335,11 @@ Choices and why:
 Known limit: a rating can change while someone pages (a new review changes the shared rating).
 The wine then moves in the order, and the next page can miss it or have it again. The frontend
 leaves out a wine it already has when a page is added (`mergeWineConnection` in
-`frontend/src/lib/apollo.ts`), so it is never shown twice, and a reload gives the right order. The list pages on «Min
-side» do not use `sort` yet. When they do, add `sort` and `minRating` to `keyArgs` for
-`User.wines` in `frontend/src/lib/apollo.ts`, so each order is kept apart in the cache.
+`frontend/src/lib/apollo.ts`), so it is never shown twice, and a reload gives the right order.
+
+The list pages on «Min side» use `sort` (see [«Min side»](#min-side)). `keyArgs` for
+`User.wines` in `frontend/src/lib/apollo.ts` is `['list', 'sort', 'minRating']`, so each order
+of a list is kept apart in the cache.
 
 ### Tests
 
@@ -373,12 +375,13 @@ The code is in `frontend/src/features/my/`. Every page is behind `RequireAuth`.
 | Address | What it shows |
 |---|---|
 | `/mine` | «Min side»: the username and «Medlem siden …», the top 4, the four newest wines on each list with «Se alle», and the four newest reviews. All in one request (`MyProfile`) |
-| `/mine/favoritter`, `/mine/vil-prove`, `/mine/har-provd` | One whole list, newest first, 24 at a time with «Last inn flere». An unknown list shows «Fant ikke listen» |
+| `/mine/favoritter`, `/mine/vil-prove`, `/mine/har-provd` | One whole list, 24 at a time with «Last inn flere». «Sorter etter»: «Sist lagt til» (the default), «Din dom», «Best vurdert» or «Navn A–Å», in the URL as `?sortering=din-dom`, `best-vurdert` or `navn`. An unknown list shows «Fant ikke listen» |
 | `/mine/dommer` | All the user's reviews, «Nyeste først» or «Eldste først» (`?sortering=eldste` in the URL), 10 at a time |
 
 | Part | What it does |
 |---|---|
-| `useMyProfile` | The `MyProfile` query. The lists in it are stored by name (`User.wines` with `keyArgs: ['list']`), so they are the same ones the list pages show, and a button on a card updates both. While a list is fetched again, the page keeps what it had (`previousData`) |
+| `useMyProfile` | The `MyProfile` query. The lists in it are stored by name (`User.wines` with `keyArgs: ['list', 'sort', 'minRating']`, without a sort), so they are the same ones the list pages show in the default order, and a button on a card updates both. While a list is fetched again, the page keeps what it had (`previousData`) |
+| `listSort.ts` | The orders of the list pages, their labels and their values in `?sortering=`. A missing or unknown value is «Sist lagt til». `useMyWineList` leaves out `NEWEST`, the API's default, so that order shares the cache with «Min side». A change of order replaces the history entry, so the back button leaves the page, as on `/mine/dommer`. `updateListPages` changes every order of a list: a wine taken off goes from all of them, and a list a wine joined is fetched again in every order |
 | `TopFavourites` | The top 4 in its own frame: always four numbered places, «Ledig plass» for a free one, and «Endre topp 4» when the user has favourites |
 | `TopFavouritesEditor` | Choosing the top 4 with buttons only (no drag and drop): «Flytt opp», «Flytt ned», «Ta ut» and «Legg til», named with the wine («Flytt opp Origem Merlot»). Each change is read out in a live region, and focus stays on the button or moves to the nearest one when it is gone. Nothing is saved before «Lagre topp 4». The answer from `setTopFavourites` is the user, so «Min side» updates from it without a new request |
 | `topFavouritesDraft.ts` | The steps of the editor as pure functions, with at most four wines, the same limit as the API |
