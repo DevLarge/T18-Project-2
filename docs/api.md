@@ -108,12 +108,18 @@ A user's reviews are a field on `User`. Reviews are public, so the field is mean
 profiles as well. `order` is `NEWEST` (the default) or `OLDEST`, by when each review was *given*:
 an edit does not move a review, so a review edited while someone pages through the list is neither
 skipped nor shown twice. The cursor is the id of the last review on the page, in both orders; pass
-the same `order` with `after`.
+the same `order` and `search` with `after`.
+
+`search` keeps only the reviews where every word is in the wine's name or in the comment, in any
+order: «chianti lam» finds a Chianti with «perfekt til lam». Like the wine search, it ignores case
+and accents («rose» finds «Rosé», and «rosé» finds «rose»), and `%` and `_` are plain characters.
+«å» counts as «a», while «æ» and «ø» are letters of their own. At most 10 words are used, and a
+blank search lists every review. `totalCount` counts only the reviews that match.
 
 ```graphql
-query MyReviews($after: String, $order: ReviewOrder!) {
+query MyReviews($after: String, $order: ReviewOrder!, $search: String) {
   me {
-    reviews(first: 10, after: $after, order: $order) {
+    reviews(first: 10, after: $after, order: $order, search: $search) {
       totalCount
       edges { node { rating comment createdAt updatedAt wine { id name } } }
       pageInfo { hasNextPage endCursor }
@@ -121,6 +127,15 @@ query MyReviews($after: String, $order: ReviewOrder!) {
   }
 }
 ```
+
+With the variables `{ "order": "NEWEST", "search": "lam" }`, this gives the user's reviews with
+«lam» in the wine's name or the comment, newest first.
+
+The SQL is built in `backend/src/review-query.ts`, like the wine search in `wine-query.ts`, and
+uses the same search words (`toSearchWords`). The wine's name and the comment are folded in SQL
+the same way as the words are folded in JavaScript (`normalize(…, NFD)`, the accents removed,
+lowercase), once per review. The index `review_user_id` finds the user's reviews, so the search
+only compares those few, and needs no index of its own.
 
 | Error code | When |
 |---|---|
@@ -215,7 +230,7 @@ In the frontend, put the page under `<RequireAuth>` in `App.tsx`, and read the u
 | `auth/auth-service.test.ts` | Register, login, logout and session expiry with an in-memory store |
 | `auth/auth-api.test.ts` | Real GraphQL requests through Apollo Server, with a fake browser that keeps the cookie: two browsers, logout, forged cookies, error codes, and that no field exposes the password hash |
 | `auth/user-store.db.test.ts` | The SQL against PostgreSQL. Skipped unless `TEST_DATABASE_URL` is set |
-| `review-api.db.test.ts` | Reviews through Apollo Server against PostgreSQL, with one fake browser per user: login required, one review per user and wine, users cannot see or delete each other's reviews, the average follows at once, old anonymous reviews, and `User.reviews` newest or oldest first, with pages that neither skip nor repeat a review edited meanwhile. Skipped unless `TEST_DATABASE_URL` is set |
+| `review-api.db.test.ts` | Reviews through Apollo Server against PostgreSQL, with one fake browser per user: login required, one review per user and wine, users cannot see or delete each other's reviews, the average follows at once, old anonymous reviews, and `User.reviews` newest or oldest first, with pages that neither skip nor repeat a review edited meanwhile, and its search: a word in the comment, the wine's name with and without accents, every word in any order, `%` and `_` as plain characters, a blank search, never another user's reviews, and pages and counts of hits in both orders. `review-query.test.ts` checks the SQL without a database. Skipped unless `TEST_DATABASE_URL` is set |
 
 ## Wine lists
 
@@ -376,11 +391,12 @@ The code is in `frontend/src/features/my/`. Every page is behind `RequireAuth`.
 |---|---|
 | `/mine` | «Min side»: the username and «Medlem siden …», the top 4, the four newest wines on each list with «Se alle», and the four newest reviews. All in one request (`MyProfile`) |
 | `/mine/favoritter`, `/mine/vil-prove`, `/mine/har-provd` | One whole list, 24 at a time with «Last inn flere». «Sorter etter»: «Sist lagt til» (the default), «Din dom», «Best vurdert» or «Navn A–Å», in the URL as `?sortering=din-dom`, `best-vurdert` or `navn`. An unknown list shows «Fant ikke listen» |
-| `/mine/dommer` | All the user's reviews, «Nyeste først» or «Eldste først» (`?sortering=eldste` in the URL), 10 at a time |
+| `/mine/dommer` | All the user's reviews, «Nyeste først» or «Eldste først» (`?sortering=eldste` in the URL), 10 at a time. «Søk i dommene dine» finds reviews by the wine's name or a word in the comment (`?q=` in the URL, as on the search page), and the live region says how many it found |
 
 | Part | What it does |
 |---|---|
 | `useMyProfile` | The `MyProfile` query. The lists in it are stored by name (`User.wines` with `keyArgs: ['list', 'sort', 'minRating']`, without a sort), so they are the same ones the list pages show in the default order, and a button on a card updates both. While a list is fetched again, the page keeps what it had (`previousData`) |
+| `useDebouncedUrlText` | The search field on `/mine/dommer` and on the search page: the text is in state while the user types, and goes to the URL (with `replace`) after a 300 ms pause, or at once on Enter. The query reads only the URL. Each page says where in the URL its text goes, and keeps its other params |
 | `listSort.ts` | The orders of the list pages, their labels and their values in `?sortering=`. A missing or unknown value is «Sist lagt til». `useMyWineList` leaves out `NEWEST`, the API's default, so that order shares the cache with «Min side». A change of order replaces the history entry, so the back button leaves the page, as on `/mine/dommer`. `updateListPages` changes every order of a list: a wine taken off goes from all of them, and a list a wine joined is fetched again in every order |
 | `TopFavourites` | The top 4 in its own frame: always four numbered places, «Ledig plass» for a free one, and «Endre topp 4» when the user has favourites |
 | `TopFavouritesEditor` | Choosing the top 4 with buttons only (no drag and drop): «Flytt opp», «Flytt ned», «Ta ut» and «Legg til», named with the wine («Flytt opp Origem Merlot»). Each change is read out in a live region, and focus stays on the button or moves to the nearest one when it is gone. Nothing is saved before «Lagre topp 4». The answer from `setTopFavourites` is the user, so «Min side» updates from it without a new request |

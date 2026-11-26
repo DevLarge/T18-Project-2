@@ -148,6 +148,62 @@ describe('createApolloCache – User.wines', () => {
   });
 });
 
+describe('createApolloCache – User.reviews', () => {
+  const REVIEWS = gql`
+    query Reviews($order: ReviewOrder!, $search: String) {
+      me {
+        id
+        reviews(order: $order, search: $search) {
+          totalCount
+          edges {
+            cursor
+            node {
+              id
+            }
+          }
+        }
+      }
+    }
+  `;
+  const write = (cache: ReturnType<typeof createApolloCache>, ids: string[], search?: string) =>
+    cache.writeQuery({
+      query: REVIEWS,
+      variables: { order: 'NEWEST', search },
+      data: {
+        me: {
+          __typename: 'User',
+          id: '1',
+          reviews: {
+            __typename: 'ReviewConnection',
+            totalCount: ids.length,
+            edges: ids.map((id) => ({
+              __typename: 'ReviewEdge',
+              cursor: id,
+              node: { __typename: 'Review', id },
+            })),
+          },
+        },
+      },
+    });
+  const idsOf = (cache: ReturnType<typeof createApolloCache>, search?: string) =>
+    cache
+      .readQuery<{ me: { reviews: { edges: { node: { id: string } }[] } } }>({
+        query: REVIEWS,
+        variables: { order: 'NEWEST', search },
+      })
+      ?.me.reviews.edges.map((edge) => edge.node.id);
+
+  it('keeps each search apart, and the reviews without a search where «Min side» has them', () => {
+    const cache = createApolloCache();
+    write(cache, ['3', '2', '1']);
+    write(cache, ['2'], 'lam');
+
+    expect(idsOf(cache)).toEqual(['3', '2', '1']);
+    expect(idsOf(cache, 'lam')).toEqual(['2']);
+    expect(cache.extract()['User:1']).toHaveProperty(['reviews:{"order":"NEWEST"}']);
+  });
+});
+
 describe('createSessionLink', () => {
   const ME = gql`
     query Me {

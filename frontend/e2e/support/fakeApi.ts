@@ -47,18 +47,28 @@ const connection = (nodes: object[], type = 'Wine') => ({
   pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
 });
 
-const myReview = (wineId: string, givenAt: string) => ({
+const myReview = (wineId: string, givenAt: string, comment: string | null = null) => ({
   __typename: 'Review',
   id: `r${wineId}`,
   rating: 4,
-  comment: null,
+  comment,
   createdAt: givenAt,
   updatedAt: givenAt,
   wine: { __typename: 'Wine', id: wineId, name: `Rødvin ${wineId}`, type: 'Red' },
 });
 
 /** Kari's reviews on «Mine dommer», newest first. */
-const MY_REVIEWS = [myReview('2', '2026-11-20T12:00:00Z'), myReview('1', '2026-11-18T12:00:00Z')];
+const MY_REVIEWS = [
+  myReview('2', '2026-11-20T12:00:00Z', 'Perfekt til lam'),
+  myReview('1', '2026-11-18T12:00:00Z'),
+];
+
+/** A simple stand-in for the API's search: every word in the wine's name or the comment. */
+const matches = (review: (typeof MY_REVIEWS)[number], search: string) =>
+  search
+    .toLowerCase()
+    .split(' ')
+    .every((word) => `${review.wine.name} ${review.comment ?? ''}`.toLowerCase().includes(word));
 
 const emptyReviews = {
   __typename: 'ReviewConnection',
@@ -129,8 +139,9 @@ export async function fakeApi(page: Page, { loggedIn = true } = {}) {
       };
     },
     // Two fixed reviews for «Mine dommer», newest or oldest first.
-    MyReviews: ({ order }: { order: 'NEWEST' | 'OLDEST' }) => {
-      const reviews = order === 'OLDEST' ? [...MY_REVIEWS].reverse() : MY_REVIEWS;
+    MyReviews: ({ order, search }: { order: 'NEWEST' | 'OLDEST'; search?: string }) => {
+      const found = MY_REVIEWS.filter((review) => !search || matches(review, search));
+      const reviews = order === 'OLDEST' ? [...found].reverse() : found;
       return { data: { me: me && { ...me, reviews: connection(reviews, 'Review') } } };
     },
     SearchWines: () => ({ data: { wines: connection(ids.map(wine)) } }),

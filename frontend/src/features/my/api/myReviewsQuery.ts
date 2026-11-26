@@ -22,12 +22,15 @@ export const MY_REVIEW_FIELDS = gql`
   }
 `;
 
-/** The logged-in user's reviews, one page at a time, newest or oldest first. */
+/**
+ * The logged-in user's reviews, one page at a time, newest or oldest first. With `search`, only
+ * those with every word in the wine's name or the comment (see docs/api.md).
+ */
 export const MY_REVIEWS_QUERY = gql`
-  query MyReviews($first: Int, $after: String, $order: ReviewOrder!) {
+  query MyReviews($first: Int, $after: String, $order: ReviewOrder!, $search: String) {
     me {
       id
-      reviews(first: $first, after: $after, order: $order) {
+      reviews(first: $first, after: $after, order: $order, search: $search) {
         totalCount
         edges {
           cursor

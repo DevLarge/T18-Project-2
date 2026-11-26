@@ -169,6 +169,11 @@ Log in as `demo` (see section 8), which has favourites, a top 4, both other list
 | A list page sorted by «Din dom» | The wines you have reviewed, highest first, then the others |
 | A wine on a list page sorted by name, then «Tilbake til listen» | The list, still sorted by name |
 | `/mine/dommer`: «Eldste først», then reload | The oldest first, `?sortering=eldste` in the URL, and the same order after the reload |
+| `/mine/dommer`: type a word from a comment in «Søk i dommene dine» | After a short pause, only the reviews with that word, `?q=` in the URL, focus still in the field, and «Viser … for «…»» is read |
+| `/mine/dommer`: search for a wine name without accents (`chateau` for «Château») | The review of that wine |
+| `/mine/dommer`: search for a word no review has | «Ingen dommer for «…»», with the search field and the order still there |
+| `/mine/dommer` with a search: «Eldste først», then reload | The search and the order are both kept |
+| `/mine/dommer` with a search: open a wine, then «Tilbake til Mine dommer» | The same search and order as before |
 | Edit an old review on its wine page, back to `/mine/dommer` | It keeps its place, with «Gitt … · endret …» |
 | `/mine/noe-annet` | «Fant ikke listen», with a link to «Min side» |
 
