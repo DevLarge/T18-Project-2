@@ -125,10 +125,12 @@ export const typeDefs = `#graphql
     # User is defined in auth/schema.ts. Reviews are public, so this works for any user.
     extend type User {
     """
-    The user's reviews, by when they were given: newest first, or oldest first. Use
-    pageInfo.endCursor as 'after' to load more, with the same order.
+    The user's reviews, by when they were given: newest first, or oldest first. 'search' keeps
+    only the reviews where every word is in the wine's name or in the comment, ignoring case and
+    accents; totalCount follows it. Use pageInfo.endCursor as 'after' to load more, with the same
+    order and search.
     """
-    reviews(first: Int = 10, after: String, order: ReviewOrder = NEWEST): ReviewConnection!
+    reviews(first: Int = 10, after: String, order: ReviewOrder = NEWEST, search: String): ReviewConnection!
     }
 
     "The author is always the logged-in user, so it is not part of the input."

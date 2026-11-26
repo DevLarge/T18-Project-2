@@ -21,8 +21,8 @@ const url = process.env.TEST_DATABASE_URL;
 const SAVE = `mutation Save($input: ReviewInput!) { saveReview(input: $input) { id rating comment author } }`;
 const DELETE = `mutation Delete($wineId: ID!) { deleteReview(wineId: $wineId) }`;
 const MINE = `query Mine($wineId: ID!) { myReview(wineId: $wineId) { id rating comment author } }`;
-const MY_REVIEWS = `query MyReviews($first: Int, $after: String, $order: ReviewOrder) {
-    me { reviews(first: $first, after: $after, order: $order) {
+const MY_REVIEWS = `query MyReviews($first: Int, $after: String, $order: ReviewOrder, $search: String) {
+    me { reviews(first: $first, after: $after, order: $order, search: $search) {
         totalCount
         edges { node { rating wine { id } } }
         pageInfo { hasNextPage endCursor }
@@ -44,20 +44,23 @@ describe.skipIf(!url)('reviews API (PostgreSQL)', () => {
   // A wine of our own with an id far above the X-Wines ids, so the tests never touch real data.
   const wineId = String(900_000_000 + Math.floor(Math.random() * 1_000_000));
   const otherWineId = String(Number(wineId) + 1);
+  // A name with accents, for the search.
+  const accentWineId = String(Number(wineId) + 2);
   const userIds: number[] = [];
   const studentIds: number[] = [];
 
   beforeAll(async () => {
     await pool.query(
       `INSERT INTO wine (id, name, type, search_text)
-            VALUES ($1, 'Testvin', 'Red', 'testvin'), ($2, 'Testvin 2', 'White', 'testvin 2')`,
-      [wineId, otherWineId],
+            VALUES ($1, 'Testvin', 'Red', 'testvin'), ($2, 'Testvin 2', 'White', 'testvin 2'),
+                ($3, 'Château Rosé', 'Rosé', 'chateau rose')`,
+      [wineId, otherWineId, accentWineId],
     );
   });
 
   // Reviews go with the wine and the users (ON DELETE CASCADE).
   afterAll(async () => {
-    await pool.query('DELETE FROM wine WHERE id = ANY($1)', [[wineId, otherWineId]]);
+    await pool.query('DELETE FROM wine WHERE id = ANY($1)', [[wineId, otherWineId, accentWineId]]);
     await pool.query('DELETE FROM app_user WHERE id = ANY($1)', [userIds]);
     await pool.query('DELETE FROM student WHERE id = ANY($1)', [studentIds]);
     await pool.end();
@@ -271,6 +274,98 @@ describe.skipIf(!url)('reviews API (PostgreSQL)', () => {
     it('rejects an order that does not exist', async () => {
       const per = await createBrowser('per');
       expect(codeOf(await per.request(MY_REVIEWS, { order: 'BEST' }))).toBe('BAD_USER_INPUT');
+    });
+
+    describe('with a search', () => {
+      /** Three reviews by a new user, oldest first: one per wine, two with a comment. */
+      async function threeReviews(as: string) {
+        const browser = await createBrowser(as);
+        await browser.request(SAVE, save(4, 'Fyldig og rund, perfekt til LAM.'));
+        await browser.request(SAVE, {
+          input: { wineId: otherWineId, rating: 3, comment: '100% verdt det, til fisk' },
+        });
+        await browser.request(SAVE, { input: { wineId: accentWineId, rating: 5 } });
+        return browser;
+      }
+      const wineIdsOf = (page: Page) => page.edges.map((edge) => edge.node.wine.id);
+
+      it('finds a review by a word in its comment, ignoring case', async () => {
+        const kim = await threeReviews('kim');
+        const page = pageOf(await kim.request(MY_REVIEWS, { search: 'lam' }));
+        expect(wineIdsOf(page)).toEqual([wineId]);
+        expect(page.totalCount).toBe(1);
+      });
+
+      it('finds a review by the wine name, ignoring accents both ways', async () => {
+        const liv = await threeReviews('liv');
+        for (const search of ['chateau rose', 'CHÂTEAU', 'rosé']) {
+          expect(wineIdsOf(pageOf(await liv.request(MY_REVIEWS, { search })))).toEqual([
+            accentWineId,
+          ]);
+        }
+      });
+
+      it('needs every word, in the name or the comment, in any order', async () => {
+        const mia = await threeReviews('mia');
+        const ids = async (search: string) =>
+          wineIdsOf(pageOf(await mia.request(MY_REVIEWS, { search })));
+
+        expect(await ids('rund fyldig')).toEqual([wineId]);
+        // One word in the name («Testvin 2»), one in the comment.
+        expect(await ids('testvin fisk')).toEqual([otherWineId]);
+        expect(await ids('lam fisk')).toEqual([]);
+        // Both «til» comments, newest first.
+        expect(await ids('til')).toEqual([otherWineId, wineId]);
+      });
+
+      it('matches % and _ literally', async () => {
+        const nils = await threeReviews('nils');
+        expect(wineIdsOf(pageOf(await nils.request(MY_REVIEWS, { search: '100%' })))).toEqual([
+          otherWineId,
+        ]);
+        expect(pageOf(await nils.request(MY_REVIEWS, { search: '_' })).totalCount).toBe(0);
+      });
+
+      it('lists every review for a blank search', async () => {
+        const oda = await threeReviews('oda');
+        expect(pageOf(await oda.request(MY_REVIEWS, { search: '  ' })).totalCount).toBe(3);
+      });
+
+      it('never finds the reviews of another user', async () => {
+        await threeReviews('pia');
+        const rolf = await createBrowser('rolf');
+        await rolf.request(SAVE, { input: { wineId: otherWineId, rating: 2 } });
+
+        const page = pageOf(await rolf.request(MY_REVIEWS, { search: 'lam' }));
+        expect(page).toEqual({
+          totalCount: 0,
+          edges: [],
+          pageInfo: { hasNextPage: false, endCursor: null },
+        });
+      });
+
+      it('pages through the hits in both orders, and counts only hits', async () => {
+        const sol = await threeReviews('sol');
+
+        for (const [order, expected] of [
+          ['NEWEST', [otherWineId, wineId]],
+          ['OLDEST', [wineId, otherWineId]],
+        ] as const) {
+          const first = pageOf(await sol.request(MY_REVIEWS, { search: 'til', order, first: 1 }));
+          expect(first.totalCount).toBe(2);
+          expect(first.pageInfo.hasNextPage).toBe(true);
+          const second = pageOf(
+            await sol.request(MY_REVIEWS, {
+              search: 'til',
+              order,
+              first: 1,
+              after: first.pageInfo.endCursor,
+            }),
+          );
+          expect([...wineIdsOf(first), ...wineIdsOf(second)]).toEqual(expected);
+          expect(second.pageInfo.hasNextPage).toBe(false);
+        }
+      });
     });
 
     it('rejects a cursor that was not made by the API', async () => {
