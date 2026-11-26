@@ -74,8 +74,15 @@
 }
 
 .login {
-  padding: var(--space-4);
+  /* Less padding above and below, since the link itself is 44 px tall. */
+  padding: var(--space-1) var(--space-4);
   border: 1px dashed var(--color-border);
   border-radius: var(--radius-md);
   font-weight: 600;
+}
+
+.login a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
 }

@@ -2,7 +2,7 @@
 import { GraphQLError } from 'graphql';
 import { AuthErrorCode, authError } from '../auth/errors';
 import { toGraphQLUser } from '../auth/resolvers';
-import { encodeIdCursor, toConnection } from '../connection';
+import { toConnection } from '../connection';
 import type { Context } from '../context';
 import { isForeignKeyViolation } from '../db-errors';
 import { withTransaction } from '../db';
@@ -16,6 +16,7 @@ import {
   TopFavouritesError,
   type WineList,
 } from './wine-lists';
+import { encodeListCursor, type WineListSort } from './list-query';
 
 /** The most wines one page of a list can have. */
 const MAX_PAGE_SIZE = 50;
@@ -70,12 +71,21 @@ export const listResolvers = {
   User: {
     async wines(
       user: { id: string },
-      args: { list: WineList; first?: number | null; after?: string | null },
+      args: {
+        list: WineList;
+        sort?: WineListSort | null;
+        minRating?: number | null;
+        first?: number | null;
+        after?: string | null;
+      },
     ) {
       const first = Math.min(Math.max(args.first ?? 24, 1), MAX_PAGE_SIZE);
-      const { rows, totalCount } = await findListPage({
+      // Only the user whose list it is: OWN_RATING is their rating, never the session's.
+      const { rows, totalCount, sort } = await findListPage({
         userId: Number(user.id),
         list: args.list,
+        sort: args.sort,
+        minRating: args.minRating,
         first,
         after: args.after,
       });
@@ -84,7 +94,7 @@ export const listResolvers = {
         first,
         totalCount,
         toNode: toWine,
-        cursorFor: (row) => encodeIdCursor(row.entry_id),
+        cursorFor: (row) => encodeListCursor(sort, row),
       });
     },
 

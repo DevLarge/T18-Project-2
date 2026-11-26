@@ -35,3 +35,9 @@ export async function stubGraphQL(page: Page, handlers: Record<string, Handler>)
 
   return operations;
 }
+
+/** On a narrow screen the header links are behind the «Meny» button. Opens it if it is there. */
+export async function openMenuIfCollapsed(page: Page) {
+  const button = page.getByRole('button', { name: 'Meny' });
+  if (await button.isVisible()) await button.click();
+}

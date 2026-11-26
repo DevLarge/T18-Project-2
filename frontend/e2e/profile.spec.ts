@@ -1,12 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
 import { expectNoAxeViolations } from './support/axe';
 import { fakeApi, loggedIn } from './support/fakeApi';
+import { skipWhereArrowKeysOpenSelect } from './support/select';
 
 /*
  * E2E for «Min side», the whole way a user goes: log in, add favourites, choose the top 4 with
  * the keyboard, see the profile, and log out. Runs against `vite preview` with the fake API in
  * support/fakeApi.ts, which remembers the lists and the top 4 between page loads.
  */
+
+const myReviews = (page: Page) => page.getByRole('list', { name: 'Mine dommer' }).getByRole('link');
 
 const topPlaces = (page: Page) =>
   page.getByRole('list', { name: 'Topp 4 favoritter' }).getByRole('link');
@@ -98,5 +101,50 @@ test.describe('Min side', () => {
       .click();
 
     await expect(topPlaces(page)).toHaveText(['Rødvin 3']);
+  });
+
+  /** «Mine dommer» with two reviews, opened after «Min side», so there is a page to go back to. */
+  async function openMyReviews(page: Page) {
+    await fakeApi(page);
+    await page.goto('./mine');
+    await page.goto('./mine/dommer');
+    await expect(myReviews(page)).toHaveText(['Rødvin 2', 'Rødvin 1']);
+    return page.getByRole('combobox', { name: 'Rekkefølge' });
+  }
+
+  test('rekkefølgen på «Mine dommer» står i URL-en, beholdes ved ny lasting, og tilbake forlater siden', async ({
+    page,
+  }) => {
+    const order = await openMyReviews(page);
+
+    await order.selectOption({ label: 'Eldste først' });
+    await expect(page).toHaveURL(/\/mine\/dommer\?sortering=eldste$/);
+    await expect(myReviews(page)).toHaveText(['Rødvin 1', 'Rødvin 2']);
+
+    await page.reload();
+    await expect(order).toHaveValue('OLDEST');
+    await expect(myReviews(page)).toHaveText(['Rødvin 1', 'Rødvin 2']);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/mine$/);
+  });
+
+  test('piltastene bytter rekkefølgen på «Mine dommer» uten at et trykk går tapt', async ({
+    page,
+    isMobile,
+  }) => {
+    skipWhereArrowKeysOpenSelect(isMobile);
+    const order = await openMyReviews(page);
+
+    // Down and up again at once: the second press must start from «Eldste først».
+    await order.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await expect(page).toHaveURL(/\/mine\/dommer$/);
+    await expect(order).toHaveValue('NEWEST');
+
+    await page.keyboard.press('ArrowDown');
+    await expect(page).toHaveURL(/\/mine\/dommer\?sortering=eldste$/);
+    await expect(myReviews(page)).toHaveText(['Rødvin 1', 'Rødvin 2']);
+    await expect(order).toBeFocused();
   });
 });

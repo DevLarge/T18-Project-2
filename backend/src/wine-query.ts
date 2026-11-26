@@ -31,12 +31,17 @@ export const MAX_PAGE_SIZE = 50;
 // Enough for the filter panel. The Full dataset has far more grapes than anyone scrolls through.
 export const MAX_FACET_VALUES = 40;
 
-// More words than anyone types in a wine search. Each word is a condition in the query.
-export const MAX_SEARCH_WORDS = 8;
+/**
+ * «Best vurdert» puts wines with at least this many ratings first, so a 5.0 from five people
+ * does not beat a 4.9 from hundreds. Wines with fewer ratings are not hidden, only sorted after
+ * the others, so the number of hits stays the same for every sort order. Median is about 58.
+ * The index wine_top_rated uses the same number: change the migration too if this changes.
+ */
+export const TOP_RATED_MIN_COUNT = 50;
 
 // Only these ORDER BY clauses can ever reach the database. "id" last makes the order stable.
 const ORDER_BY: Record<WineSort, string> = {
-  TOP_RATED: 'community_avg DESC NULLS LAST, community_count DESC, id',
+  TOP_RATED: `(community_count >= ${TOP_RATED_MIN_COUNT}) DESC, community_avg DESC NULLS LAST, community_count DESC, id`,
   MOST_RATED: 'community_count DESC, community_avg DESC NULLS LAST, id',
   NAME_ASC: 'name ASC, id',
   NAME_DESC: 'name DESC, id',
@@ -67,10 +72,15 @@ function escapeLike(text: string): string {
   return text.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
-/** The distinct words in the search, lowercase and without accents. */
-function searchWords(search: string | null | undefined): string[] {
-  const text = toSearchText(search ?? '');
-  return text ? [...new Set(text.split(' '))].slice(0, MAX_SEARCH_WORDS) : [];
+/** More words than this are ignored, so one request cannot ask for hundreds of conditions. */
+export const MAX_SEARCH_WORDS = 10;
+
+/** The words of the search text, lowercase and without accents. A word is listed once. */
+function toSearchWords(search: string | null | undefined): string[] {
+  const words = toSearchText(search ?? '')
+    .split(' ')
+    .filter(Boolean);
+  return [...new Set(words)].slice(0, MAX_SEARCH_WORDS);
 }
 
 /** Adds a value to params and returns its placeholder ($1, $2, ...). Never put user input in the SQL string. */
@@ -84,9 +94,9 @@ function buildWhere(args: FilterArgs, params: unknown[], omit?: keyof WineFilter
   const where: string[] = [];
   const param = (value: unknown) => addParam(params, value);
 
-  // Each word must be found somewhere, so «noir pinot» finds «Pinot Noir». The trigram
-  // index works for each condition, and PostgreSQL combines them.
-  for (const word of searchWords(args.search)) {
+  // One condition per word, so the words can come in any order and with other words between
+  // them: «noir pinot» finds Pinot Noir. Each condition can use the trigram index.
+  for (const word of toSearchWords(args.search)) {
     where.push(`search_text ILIKE ${param(`%${escapeLike(word)}%`)}`);
   }
 

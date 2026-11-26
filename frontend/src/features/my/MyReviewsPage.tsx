@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle';
 import type { ReviewOrder } from './api/myReviewsQuery';
@@ -12,9 +13,14 @@ const OLDEST = 'eldste';
 export default function MyReviewsPage() {
   useDocumentTitle('Mine dommer');
   const [params, setParams] = useSearchParams();
-  const order: ReviewOrder = params.get(ORDER_PARAM) === OLDEST ? 'OLDEST' : 'NEWEST';
+  // In state as well as in the URL, so quick arrow key presses are not lost. See KnownList in
+  // MyListPage.tsx for why.
+  const [order, setOrder] = useState<ReviewOrder>(() =>
+    params.get(ORDER_PARAM) === OLDEST ? 'OLDEST' : 'NEWEST',
+  );
 
   function changeOrder(next: ReviewOrder) {
+    setOrder(next);
     // Replace, not push: the back button leaves the page instead of stepping through the orders.
     setParams(next === 'OLDEST' ? { [ORDER_PARAM]: OLDEST } : {}, { replace: true });
   }

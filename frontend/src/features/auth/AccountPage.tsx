@@ -58,7 +58,9 @@ export default function AccountPage() {
           Du er logget inn som <strong>{user.username}</strong>.
         </p>
         <p>
-          <Link to="/mine">Gå til Min side</Link>
+          <Link to="/mine" className={styles.myPage}>
+            Gå til Min side
+          </Link>
         </p>
         <p role="alert" className={styles.error}>
           {logoutError}

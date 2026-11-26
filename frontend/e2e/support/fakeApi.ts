@@ -40,18 +40,46 @@ const details = {
   vintages: [],
 };
 
-const connection = (nodes: object[]) => ({
-  __typename: 'WineConnection',
+const connection = (nodes: object[], type = 'Wine') => ({
+  __typename: `${type}Connection`,
   totalCount: nodes.length,
-  edges: nodes.map((node, index) => ({ __typename: 'WineEdge', cursor: String(index), node })),
+  edges: nodes.map((node, index) => ({ __typename: `${type}Edge`, cursor: String(index), node })),
   pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
 });
+
+const myReview = (wineId: string, givenAt: string) => ({
+  __typename: 'Review',
+  id: `r${wineId}`,
+  rating: 4,
+  comment: null,
+  createdAt: givenAt,
+  updatedAt: givenAt,
+  wine: { __typename: 'Wine', id: wineId, name: `Rødvin ${wineId}`, type: 'Red' },
+});
+
+/** Kari's reviews on «Mine dommer», newest first. */
+const MY_REVIEWS = [myReview('2', '2026-11-20T12:00:00Z'), myReview('1', '2026-11-18T12:00:00Z')];
 
 const emptyReviews = {
   __typename: 'ReviewConnection',
   totalCount: 0,
   edges: [],
   pageInfo: { __typename: 'PageInfo', hasNextPage: false, endCursor: null },
+};
+
+const option = (value: string, count: number) => ({
+  __typename: 'FilterOption',
+  value,
+  label: value,
+  count,
+});
+
+const filterOptions = {
+  __typename: 'FilterOptions',
+  types: [option('Red', 3)],
+  countries: [option('IT', 3)],
+  grapes: [option('Merlot', 3)],
+  harmonize: [option('Beef', 3)],
 };
 
 /** The answer the real API gives to a top 4 that breaks its rules. */
@@ -100,8 +128,13 @@ export async function fakeApi(page: Page, { loggedIn = true } = {}) {
         data: { setTopFavourites: { ...KARI, topFavourites: top.map(wine) } },
       };
     },
-    MyReviews: () => ({ data: { me: me && { ...me, reviews: emptyReviews } } }),
+    // Two fixed reviews for «Mine dommer», newest or oldest first.
+    MyReviews: ({ order }: { order: 'NEWEST' | 'OLDEST' }) => {
+      const reviews = order === 'OLDEST' ? [...MY_REVIEWS].reverse() : MY_REVIEWS;
+      return { data: { me: me && { ...me, reviews: connection(reviews, 'Review') } } };
+    },
     SearchWines: () => ({ data: { wines: connection(ids.map(wine)) } }),
+    FilterOptions: () => ({ data: { filterOptions } }),
     Wine: ({ id }: { id: string }) => ({ data: { wine: { ...wine(id), ...details } } }),
     WineReviews: ({ id }: { id: string }) => ({
       data: {
@@ -136,9 +169,12 @@ export async function fakeApi(page: Page, { loggedIn = true } = {}) {
         data: { setWineInList: { __typename: 'Wine', id: wineId, myLists: listsOf(wineId) } },
       };
     },
-    MyWineList: ({ list }: { list: ListName }) => ({
-      data: { me: me && { ...me, wines: connection(newestOn(list).map(wine)) } },
-    }),
+    // Of the orders, only the name is faked: the newest first, unless `sort: NAME`.
+    MyWineList: ({ list, sort }: { list: ListName; sort?: string }) => {
+      const wines = newestOn(list).map(wine);
+      if (sort === 'NAME') wines.sort((a, b) => a.name.localeCompare(b.name, 'nb'));
+      return { data: { me: me && { ...me, wines: connection(wines) } } };
+    },
     MyProfile: ({ preview }: { preview: number }) => {
       const page = (list: ListName) => {
         const all = newestOn(list);
@@ -162,6 +198,9 @@ export async function fakeApi(page: Page, { loggedIn = true } = {}) {
   return { top: () => [...top] };
 }
 
-/** The header shows the username once the page knows who is logged in. Clicks wait for that. */
+/**
+ * The header shows the username once the page knows who is logged in. Clicks wait for that.
+ * On a narrow screen the link is in the closed menu, so hidden links count too.
+ */
 export const loggedIn = (page: Page) =>
-  expect(page.getByRole('link', { name: 'kari' })).toBeAttached();
+  expect(page.getByRole('link', { name: 'kari', includeHidden: true })).toBeAttached();

@@ -7,35 +7,53 @@ import {
   MAX_FACET_VALUES,
   MAX_PAGE_SIZE,
   MAX_SEARCH_WORDS,
+  TOP_RATED_MIN_COUNT,
 } from './wine-query';
 
 describe('buildWinesQuery', () => {
   it('returns all wines sorted by top rating when there are no arguments', () => {
     const query = buildWinesQuery({});
     expect(query.listSql).not.toContain('WHERE');
-    expect(query.listSql).toContain('ORDER BY community_avg DESC NULLS LAST');
+    expect(query.listSql).toContain(
+      `ORDER BY (community_count >= ${TOP_RATED_MIN_COUNT}) DESC, community_avg DESC NULLS LAST`,
+    );
     expect(query.first).toBe(24);
     expect(query.offset).toBe(0);
+  });
+
+  it('puts wines with few ratings after the others in «Best vurdert», without hiding them', () => {
+    const query = buildWinesQuery({ sort: 'TOP_RATED' });
+    expect(query.listSql).toContain(`(community_count >= ${TOP_RATED_MIN_COUNT}) DESC`);
+    // The limit only changes the order, never which wines match.
+    expect(query.countSql).not.toContain('community_count');
+    // The other sort orders are unchanged.
+    expect(buildWinesQuery({ sort: 'MOST_RATED' }).listSql).not.toContain(
+      `>= ${TOP_RATED_MIN_COUNT}`,
+    );
   });
 
   it('never puts the search text in the SQL itself', () => {
     const query = buildWinesQuery({ search: "'; DROP TABLE wine; --" });
     expect(query.listSql).not.toContain('DROP TABLE');
-    expect(query.listParams).toContain('%drop%');
+    expect(query.countParams).toEqual(["%';%", '%drop%', '%table%', '%wine;%', '%--%']);
   });
 
-  it('finds the words in any order, by requiring each word on its own', () => {
-    const query = buildWinesQuery({ search: 'noir pinot' });
+  it('requires each word of the search, in any order', () => {
+    const query = buildWinesQuery({ search: 'Noir  pinot' });
     expect(query.countSql).toContain('WHERE search_text ILIKE $1 AND search_text ILIKE $2');
     expect(query.countParams).toEqual(['%noir%', '%pinot%']);
   });
 
-  it('checks a word only once when it is repeated', () => {
-    expect(buildWinesQuery({ search: 'pinot PINOT pinot' }).countParams).toEqual(['%pinot%']);
+  it('uses a repeated word once', () => {
+    expect(buildWinesQuery({ search: 'pinot Pinot' }).countParams).toEqual(['%pinot%']);
   });
 
-  it('limits the number of words, so a long text cannot make a huge query', () => {
-    const search = Array.from({ length: 30 }, (_, i) => `word${i}`).join(' ');
+  it('ignores a search with only spaces', () => {
+    expect(buildWinesQuery({ search: '   ' }).countSql).not.toContain('WHERE');
+  });
+
+  it(`uses at most ${MAX_SEARCH_WORDS} words`, () => {
+    const search = Array.from({ length: 30 }, (_, index) => `word${index}`).join(' ');
     expect(buildWinesQuery({ search }).countParams).toHaveLength(MAX_SEARCH_WORDS);
   });
 

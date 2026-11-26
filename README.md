@@ -1,6 +1,7 @@
 # Kork & Krone
 
 **Last updated:** 24 November 2026
+**Last updated:** 24 November 2026
 **Submission:** 4 (working system, ready for feedback on every aspect)
 **Status:** In progress. See [Status for submission 4](#status-for-submission-4).
 
@@ -50,7 +51,7 @@ yet, depending on when the review is made.
 | GraphQL API: search, filter, sort, pagination | Done | Queries `wines`, `wine` and `filterOptions` |
 | Database schema and X-Wines import | Done | Tables and indexes come from the migrations in `backend/migrations/` |
 | Frontend deployed on the VM | Done | Deep links such as `/project2/sok` work on reload |
-| Backend running on the VM | Done | Started with `nohup`, see [VM guide](docs/vm.md) |
+| Backend running on the VM | Done | Runs as a systemd service, see [VM guide](docs/vm.md) |
 | Apollo Client in the frontend | Done | |
 | Search page with results | Done | Search with debounce, number of hits and "Last inn flere" at `/sok` |
 | Filtering and sorting in the user interface | Done | Filter panel, active filters and sorting on `/sok` |
@@ -97,7 +98,7 @@ cd frontend && npm run dev    # http://localhost:5173/project2/
 
 The landing page needs the backend for wines and categories. Without it, the page shows an error message with a "Prøv igjen" button.
 
-To deploy on the VM, see the [VM guide](docs/vm.md).
+To deploy on the VM, run `./scripts/deploy.sh` there. See the [VM guide](docs/vm.md).
 
 ### Demo user
 
@@ -126,13 +127,13 @@ This section describes what users can do. "Backend" means the API supports the f
 | Search | Done | Done | Ignores case and accents. Matches name, winery, region and grapes, with the words in any order, so «noir pinot» finds Pinot Noir. Waits 300 ms after the last key press |
 | Search suggestions | Done | Done | On the landing page only: up to 5 wines while the user types, with arrow keys, Enter and Escape. The last choice opens all results on `/sok`. Enter without a chosen suggestion is a normal search |
 | Filtering | Done | Done | Type, country, grapes, food pairing, minimum rating and alcohol range. Several values can be selected. The counts follow the search and the other filters. On small screens the filters open in a dialog |
-| Sorting | Done | Done | Top rated, most rated, name and alcohol. Always sorts the whole result, not only the loaded page |
+| Sorting | Done | Done | Top rated, most rated, name and alcohol. Always sorts the whole result, not only the loaded page. «Best vurdert» puts wines with at least 50 ratings first, so a 5.0 from five people does not top the list |
 | Pagination | Done | Done | Pages behind an opaque cursor that holds an offset. The user loads more results with a button, not with infinite scroll. Focus moves to the first new wine |
 | Search state in the URL | Not needed | Done | `?q=&type=&land=&drue=&mat=&vurdering=&alkohol=&sort=`. Survives reloads. Typing replaces the history entry, so the back button leaves the search instead of stepping through every word |
 | Wine detail page | Done (`wine(id)`) | Done | Name, winery, region, grapes, alcohol, body, acidity, vintages and food pairing in Norwegian. Grapes and food link to the search |
 | Student reviews | Done | Done | 0.5–5 stars in half stars and an optional comment, stored in PostgreSQL. Hover the left half of a star for half a star, or use the arrow keys. The page updates at once without a reload. One review per student per wine |
 | Shared average and distribution | Done | Done | Student reviews count in the average together with X-Wines, also when sorting and filtering. The wine page shows how many gave each score |
-| Wine lists: favourite, «Vil prøve» and «Har prøvd» | Done | Done | Stored per user and public, so they follow the user between browsers. Heart and bookmark on the wine cards, all three on the wine page, and each list on «Min side». The buttons change at once and go back with a message if saving fails. Visitors are sent to log in and back. «Har prøvd» takes a wine off «Vil prøve», and a saved review marks the wine as tried. A «Vil prøve» list from before login moves to the user once. See [API](docs/api.md#wine-lists) |
+| Wine lists: favourite, «Vil prøve» and «Har prøvd» | Done | Done | Stored per user and public, so they follow the user between browsers. Heart and bookmark on the wine cards, all three on the wine page, and each list on «Min side». The buttons change at once and go back with a message if saving fails. Visitors are sent to log in and back. «Har prøvd» takes a wine off «Vil prøve», and a saved review marks the wine as tried. A tried wine can still go back on «Vil prøve», and is then on both, as explained behind «Slik virker listene» on the wine page. See [«Vil prøve» and «Har prøvd»](#vil-prøve-and-har-prøvd). A «Vil prøve» list from before login moves to the user once. See [API](docs/api.md#wine-lists) |
 | Top 4 favourites | Done | Done | Shown in its own frame on «Min side», with four numbered places. «Endre topp 4» chooses and orders them with buttons that work with the keyboard and a screen reader, without drag and drop |
 | «Min side» | Done | Done | `/mine` with the top 4, the lists and the reviews, a page for each list at `/mine/favoritter`, `/mine/vil-prove` and `/mine/har-provd`, and `/mine/dommer`, newest or oldest first. Behind login |
 | User accounts | Done | Done | Register, log in and log out at `/konto`. Errors are shown next to the field they are about, in Norwegian. Sessions in PostgreSQL with an `httpOnly` cookie |
@@ -167,6 +168,7 @@ Each row explains what we chose, why, and what else we considered. Added as the 
 | Pagination | GraphQL connection with an opaque cursor that holds an offset. Pages are merged in the Apollo cache | Simple, and works with every sort order. The frontend never reads the cursor, so we can switch to keyset pagination later without changing it | Keyset pagination: faster deep into large results, but harder to combine with many sort orders |
 | Search, filtering and sorting | In the database | Scales to large datasets. The frontend never loads the whole catalogue | Filtering in the browser |
 | Rating average | Stored on the wine and recalculated when a review is saved or deleted | Sorting and filtering by rating never has to count millions of rows | Calculating the average for every query |
+| «Best vurdert» | Wines with at least 50 ratings first, then the rest, each part by average and then number of ratings | A 5.0 from five people topped the list before. 50 is just under the median (about 58), so more than half the catalogue (56 333 wines) qualifies. Wines under the limit are not hidden, so the number of hits is the same for every sort order. An index follows the same order, so the first page is fast | A weighted average (as on IMDb): fairer, but needs its own stored column to be fast. Hiding wines under the limit |
 | List buttons | `myLists` asked for with each wine, read from the cache with `useFragment`, and changed with an optimistic answer | A page of wines needs no extra request, every button for a wine agrees, and a click shows at once | Fetching the lists of each wine separately, or waiting for the API before the button changes |
 | Top 4 editor | Buttons to move, add and take out, with a live region and focus kept on the button | Works the same with a keyboard, a screen reader, a switch and a finger, and is simple to test | Drag and drop, which needs a second way to do the same for keyboard and screen reader users |
 | Expired session | An Apollo link that fetches `me` again when the API says `UNAUTHENTICATED` | The whole page shows at once that the user is logged out, wherever the error came from | Checking for the error in each feature |
@@ -176,7 +178,7 @@ Each row explains what we chose, why, and what else we considered. Added as the 
 | Filter panel on small screens | Native `<dialog>` with `showModal()` | The browser handles focus trapping, Escape and returning focus, with no extra JavaScript | A dialog library |
 | Filter counts | One count query per group that leaves out the group's own filter | The user can see what each choice gives before choosing, and values can be combined | Fixed counts for the whole catalogue |
 | Testing | Vitest, React Testing Library, Playwright, axe | Vitest shares configuration with Vite. Playwright tests real browsers, also on mobile | Jest, Cypress |
-| Deployment | Apache serves static files, the backend runs with `nohup` | Matches the course VM | systemd service (possible improvement) |
+| Deployment | Apache serves static files, the backend runs as a systemd service, and one script (`scripts/deploy.sh`) updates both | Matches the course VM. The backend starts again after a crash or a restart of the VM, and a deploy is the same steps every time | Starting the backend by hand with `nohup`, which we did first |
 
 See [API](docs/api.md) for the schema and example queries.
 
@@ -241,12 +243,12 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 ### Implemented
 
 - Semantic HTML: landmarks (`header`, `nav`, `main`, `footer`), one `h1` per page, lists for groups of cards, and `<article>` for each wine card. We try to use `div` and `span` only for layout. See [conventions](#code-quality-and-conventions).
-- A skip link to the main content, and visible focus on all interactive elements.
+- A skip link to the main content, and visible focus on all interactive elements. An end-to-end test tabs through the main pages and fails if an element gets focus without a visible mark.
 - After navigation, focus moves to the page's `h1`. Screen reader users then hear that the page has changed.
 - Ratings are always shown as text, for example "4,6 av 5 · 23 dommer". The stars have a text alternative, so a screen reader reads «3,5 av 5 stjerner» instead of five images.
 - Giving a review works with the keyboard: the stars are radio buttons, so the arrow keys move through every half star, and each half is at least 24 × 24 px to click (WCAG 2.5.8).
 - Loading states are announced in a live region. Errors use `role="alert"` and have a "Prøv igjen" button. The message after saving a review stays in the same live region, so it is announced.
-- Click targets are at least 44 × 44 px. The heart and the bookmark on the wine cards are 44 × 40 px, so they sit closer together; that is still well above the 24 px WCAG 2.5.8 asks for.
+- Click targets are at least 44 × 44 px, and an end-to-end test measures them on the main pages on desktop and mobile. There are three exceptions. The heart and the bookmark on the wine cards are 44 × 40 px, so they sit closer together. Each half star in the review form is 24 × 48 px. Both are above the 24 × 24 px that WCAG 2.5.8 asks for. Links in running text and the grape links on the wine page are as tall as the text, which WCAG 2.5.8 allows for links in text.
 - The list buttons are toggle buttons (`aria-pressed`). On the wine page they have visible text in a named group. On the cards they are icons, with the wine's name in the accessible name («Favoritt Origem Merlot»). A pressed button gets a filled icon and a background, so the state does not rest on colour alone.
 - «Endre topp 4» uses buttons only, no drag and drop: «Flytt opp», «Flytt ned», «Ta ut» and «Legg til», named with the wine. Each change is read out, focus never jumps to the top of the page, and a button that does nothing right now (`aria-disabled`) can still have focus.
 - When a wine disappears from a list on «Min side», a live region says so and focus moves to the list's heading.
@@ -265,8 +267,7 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 
 ### Some known gaps
 
-- VoiceOver has been run automated (11 of 15 steps passed, see the [VoiceOver report](docs/voiceover-report.md)), but not yet by hand. Empty required fields are read as «invalid data» before the user has done anything. See [screen reader testing](docs/screen-reader.md).
-- eslint-plugin-jsx-a11y is not set up yet.
+- VoiceOver has been tested on macOS with Safari, automated and by hand. NVDA on Windows and VoiceOver on iPhone are not tested yet. See [screen reader testing](docs/screen-reader.md).- eslint-plugin-jsx-a11y is not set up yet.
 
 ## Sustainability
 
@@ -290,11 +291,11 @@ We follow the principle from the course: measure, set a budget and show the numb
 - The Apollo cache, so we do not fetch the same data twice. Going back to a wine the user has already seen sends no requests at all.
 - Debounce on the search field (300 ms). An end-to-end test checks that a whole word sends only one search.
 - Apache compresses HTML, CSS and JavaScript with gzip. The main JavaScript file goes from 435 kB to 136 kB.
+- Apache sends cache headers for the built files. The JavaScript and CSS files have a hash of their content in the name, so the browser keeps them for a year and does not ask for them again (`Cache-Control: public, max-age=31536000, immutable`). `index.html` gets `no-cache`: the browser asks on every visit if it has changed, and gets a short «not changed» answer when it has not. Before, Apache sent only an `ETag`, so the browser had to guess how long to keep each file or ask again for every one. The [VM guide](docs/vm.md#cache-headers) has the configuration.
 - The main area of every page is at least one screen tall, so the footer does not jump while a page's code loads (see the layout shift below).
 
 **Planned:**
 - Compress the API's JSON responses in Apache. Today they are sent uncompressed.
-- Cache headers in Apache for the built files. Their names contain a hash of the content, so they can be cached for a long time. Today Apache sends only an `ETag`, so the browser has to guess how long to keep them or ask again.
 
 ### Budget and measurements
 
@@ -346,8 +347,9 @@ compress files at the time and the test was run over VPN. Turning on compression
 |---|---|---|---|
 | Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the list buttons, «Min side», the list pages, the reviews page and «Endre topp 4», the cache rules for the lists, an expired session, loading, empty and error states, and axe on each component | 421 in 46 files |
 | Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting, review validation, and passwords, sessions and rate limiting | 147 in 17 files (42 tests, 4 files skipped: they need a test database) |
-| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), «Min side» from login to logout with the top 4 chosen with the keyboard, and no axe violations (WCAG 2.1 AA) | 86 (2 skipped) |
+| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), «Min side» from login to logout with the top 4 chosen with the keyboard, click targets of at least 44 × 44 px and visible focus on the main pages, and no axe violations (WCAG 2.1 AA) | 110 (6 skipped) |
 | API | Vitest with Apollo Server (`executeOperation`) | Login, reviews, wine lists, the top 4 and the demo user through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Count again |
+| End-to-end with the backend | Playwright, desktop | The same pages against the real backend and a PostgreSQL test database (`TEST_DATABASE_URL`), with nothing stubbed: search, filter, sorting and «Last inn flere» on the 100 test wines, a new user with login, logout and a wrong password, a review from search to «Min side», a favourite that follows the user to another browser, and two users who review the same wine. See [API](docs/api.md#end-to-end-tests-with-the-backend) | 11 in 5 files |
 
 Counted on 16 November 2026. The skipped backend tests run the user store against a real database, and need `TEST_DATABASE_URL`.
 
@@ -365,6 +367,7 @@ Run `npm run test:coverage` in `frontend/` to see the full report. It prints a l
 cd frontend
 npm run test:run
 npm run e2e        # first time: npx playwright install chromium
+npm run e2e:api    # against the real backend; needs TEST_DATABASE_URL, see docs/api.md
 
 cd ../backend
 npm test
@@ -406,7 +409,7 @@ backend/src/
   loaders.ts     DataLoader batching
   wine-query.ts  builds the SQL for search, filtering and sorting
   auth/          user accounts, passwords and sessions
-  scripts/       import of X-Wines
+  scripts/       import of X-Wines, the demo user, and cleanup of test users
 backend/migrations/  database migrations (node-pg-migrate)
 ```
 
@@ -441,7 +444,7 @@ Claude and ChatGPT are the main models used. The usecases for the AI tools are a
 - [x] The lists in the interface: heart, bookmark and «Har prøvd» on the wines.
 - [x] Profile page («Min side») with the top 4, the lists and the user's reviews.
 - [x] Wishlist stored in the backend, so it follows the user between devices.
-- [ ] Calmer landing page: less text, a separate «Om» page, and a burger menu on mobile.
+- [ ] Calmer landing page: less text, and a separate «Om» page.
 - [ ] CI, an enforced coverage threshold, and eslint-plugin-jsx-a11y.
 - [x] Measure sustainability and fill in the budget table.
 - [ ] Compress API responses and set cache header in Apache.
@@ -475,7 +478,7 @@ Remove known issues as they are fixed.
 
 - [Setup](docs/setup.md): Git, dependencies, `.env` and local start
 - [Database](docs/database.md): PostgreSQL on macOS, Windows and Ubuntu
-- [VM](docs/vm.md): deployment, Apache and running the backend with `nohup`
+- [VM](docs/vm.md): the deploy script, first-time setup, Apache, backups and loading the dataset
 - [API](docs/api.md): GraphQL queries, user accounts, reviews, wine lists, the demo user, database tests and the X-Wines citation
 - [Manual testing](docs/manual-testing.md): how to test login, reviews, wine lists and the demo user by hand
 - [Screen reader testing](docs/screen-reader.md): what we found, what we fixed and the VoiceOver script

@@ -49,10 +49,14 @@ describe('ReviewForm', () => {
     expect(onSave).toHaveBeenCalledWith({ rating: 4, comment: 'Fin til pizza' });
   });
 
-  it('does not save without stars', async () => {
+  it('does not save without stars, and only then marks the stars as invalid', async () => {
     const { user, onSave } = renderForm();
+    const firstStar = screen.getByRole('radio', { name: '0,5 av 5 stjerner' });
+    expect(firstStar).toHaveAttribute('aria-invalid', 'false');
+
     await user.click(screen.getByRole('button', { name: 'Lagre dommen' }));
     expect(onSave).not.toHaveBeenCalled();
+    expect(firstStar).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('shows the saved review and can delete it', async () => {

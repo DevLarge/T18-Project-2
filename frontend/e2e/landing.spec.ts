@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { stubGraphQL } from './support/graphql';
+import { openMenuIfCollapsed, stubGraphQL } from './support/graphql';
 
 /*
  * E2E for forsiden. Kjøres mot `vite preview` (se playwright.config.ts).
@@ -55,6 +55,7 @@ test.describe('Forsiden', () => {
   });
 
   test('viser «Logg inn» i menyen når ingen er logget inn', async ({ page }) => {
+    await openMenuIfCollapsed(page);
     await expect(
       page.getByRole('navigation', { name: 'Hovedmeny' }).getByRole('link', { name: 'Logg inn' }),
     ).toBeVisible();
@@ -126,6 +127,7 @@ test.describe('Forsiden som innlogget', () => {
     });
     await page.goto('./');
 
+    await openMenuIfCollapsed(page);
     await expect(
       page.getByRole('navigation', { name: 'Hovedmeny' }).getByRole('link', { name: 'kari' }),
     ).toHaveAttribute('href', /\/konto$/);

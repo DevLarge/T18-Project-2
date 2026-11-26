@@ -122,7 +122,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           autoCapitalize="none"
           spellCheck={false}
           required
-          aria-invalid={fieldErrors.username ? true : undefined}
+          aria-invalid={Boolean(fieldErrors.username)}
           aria-describedby={describedBy('username')}
         />
         {fieldErrors.username && (
@@ -149,7 +149,7 @@ export function AuthForm({ mode, onSubmit }: AuthFormProps) {
           className={styles.input}
           autoComplete={isRegister ? 'new-password' : 'current-password'}
           required
-          aria-invalid={fieldErrors.password ? true : undefined}
+          aria-invalid={Boolean(fieldErrors.password)}
           aria-describedby={describedBy('password')}
         />
         {fieldErrors.password && (

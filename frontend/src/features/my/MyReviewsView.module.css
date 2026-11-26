@@ -6,6 +6,9 @@
 
 .back {
   justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
 }
 
 .muted {

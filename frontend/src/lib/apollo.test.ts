@@ -70,10 +70,10 @@ describe('createApolloCache', () => {
 
 describe('createApolloCache – User.wines', () => {
   const LIST = gql`
-    query List($list: WineList!, $after: String) {
+    query List($list: WineList!, $sort: WineListSort, $after: String) {
       me {
         id
-        wines(list: $list, after: $after) {
+        wines(list: $list, sort: $sort, after: $after) {
           totalCount
           edges {
             cursor
@@ -89,9 +89,9 @@ describe('createApolloCache – User.wines', () => {
       }
     }
   `;
-  const page = (list: string, ids: string[], after?: string) => ({
+  const page = (list: string, ids: string[], after?: string, sort?: string) => ({
     query: LIST,
-    variables: { list, after },
+    variables: { list, after, sort },
     data: {
       me: {
         __typename: 'User',
@@ -109,11 +109,11 @@ describe('createApolloCache – User.wines', () => {
       },
     },
   });
-  const idsOn = (cache: ReturnType<typeof createApolloCache>, list: string) =>
+  const idsOn = (cache: ReturnType<typeof createApolloCache>, list: string, sort?: string) =>
     cache
       .readQuery<{ me: { wines: { edges: { node: { id: string } }[] } } }>({
         query: LIST,
-        variables: { list },
+        variables: { list, sort },
       })
       ?.me.wines.edges.map((edge) => edge.node.id);
 
@@ -125,6 +125,26 @@ describe('createApolloCache – User.wines', () => {
 
     expect(idsOn(cache, 'FAVOURITE')).toEqual(['1', '2', '3']);
     expect(idsOn(cache, 'TRIED')).toEqual(['9']);
+  });
+
+  it('keeps each order of a list apart, with its own pages', () => {
+    const cache = createApolloCache();
+    cache.writeQuery(page('FAVOURITE', ['1', '2']));
+    cache.writeQuery(page('FAVOURITE', ['2', '1'], undefined, 'NAME'));
+    cache.writeQuery(page('FAVOURITE', ['3'], '1', 'NAME'));
+
+    expect(idsOn(cache, 'FAVOURITE')).toEqual(['1', '2']);
+    expect(idsOn(cache, 'FAVOURITE', 'NAME')).toEqual(['2', '1', '3']);
+    expect(idsOn(cache, 'FAVOURITE', 'OWN_RATING')).toBeUndefined();
+  });
+
+  it('stores a list asked for without a sort in one place, so «Min side» and the list page share it', () => {
+    const cache = createApolloCache();
+    cache.writeQuery(page('FAVOURITE', ['1', '2']));
+
+    // The list page leaves out NEWEST (listVariables), and finds what «Min side» stored.
+    expect(cache.extract()['User:1']).toHaveProperty(['wines:{"list":"FAVOURITE"}']);
+    expect(idsOn(cache, 'FAVOURITE')).toEqual(['1', '2']);
   });
 });
 

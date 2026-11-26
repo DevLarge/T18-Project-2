@@ -70,6 +70,37 @@ describe('WineListButtons', () => {
     expect(button('Har prøvd')).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('shows how the lists work behind a button, closed at first', async () => {
+    const { user } = renderButtons([]);
+    const toggle = await screen.findByRole('button', { name: 'Slik virker listene' });
+    const note = screen.getByText(/Vil du smake den igjen/);
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(note).not.toBeVisible();
+
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(note).toBeVisible();
+    expect(note).toHaveTextContent(
+      '«Har prøvd» tar vinen av «Vil prøve». Vil du smake den igjen, kan du legge den på «Vil prøve» på nytt. Da står den på begge listene.',
+    );
+
+    await user.click(toggle);
+    expect(note).not.toBeVisible();
+  });
+
+  it('keeps a tried wine on «Har prøvd» when it goes back on «Vil prøve»', async () => {
+    const { user } = renderButtons([setWineInList('WANT_TO_TRY', true, ['WANT_TO_TRY', 'TRIED'])], {
+      lists: ['TRIED'],
+    });
+    await waitFor(() => expect(button('Har prøvd')).toHaveAttribute('aria-pressed', 'true'));
+
+    await user.click(button('Vil prøve'));
+
+    expect(button('Vil prøve')).toHaveAttribute('aria-pressed', 'true');
+    expect(button('Har prøvd')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('can be used with the keyboard: Tab to a button, then Space or Enter', async () => {
     const { user } = renderButtons(
       [

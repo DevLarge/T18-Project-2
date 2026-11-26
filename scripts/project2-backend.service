@@ -1,0 +1,23 @@
+# The backend on the VM. scripts/deploy.sh installs this file and restarts the service.
+# Follow the log with: sudo journalctl -u project2-backend -f
+[Unit]
+Description=Kork & Krone backend (GraphQL API on port 3001)
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+User=project2
+Group=project2
+WorkingDirectory=/opt/project2/backend
+# The Node.js binary is a copy of the one the deploy ran with, so the service does not
+# depend on anyone's home directory. DATABASE_URL comes from /opt/project2/backend/.env.
+ExecStart=/opt/project2/bin/node --import tsx src/server.ts
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=full
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

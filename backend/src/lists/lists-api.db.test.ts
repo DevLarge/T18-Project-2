@@ -10,8 +10,14 @@ const SET = `mutation Set($wineId: ID!, $list: WineList!, $inList: Boolean!) {
     setWineInList(wineId: $wineId, list: $list, inList: $inList) { id myLists }
 }`;
 const MY_LISTS = `query MyLists($id: ID!) { wine(id: $id) { id myLists } }`;
-const LIST = `query List($list: WineList!, $first: Int, $after: String) {
-    me { wines(list: $list, first: $first, after: $after) {
+const LIST = `query List(
+    $list: WineList!
+    $sort: WineListSort
+    $minRating: Float
+    $first: Int
+    $after: String
+) {
+    me { wines(list: $list, sort: $sort, minRating: $minRating, first: $first, after: $after) {
         totalCount
         edges { node { id } }
         pageInfo { hasNextPage endCursor }
@@ -143,6 +149,139 @@ describe.skipIf(!url)('wine lists API (PostgreSQL)', () => {
       );
       expect(idsOf(second)).toEqual([a]);
       expect(second.pageInfo.hasNextPage).toBe(false);
+    });
+
+    /** Every wine on a list in the given order, read one page of `first` at a time. */
+    async function readAll(
+      browser: {
+        request: (query: string, variables?: Record<string, unknown>) => Promise<GraphQLResult>;
+      },
+      variables: { list: string; sort?: string; minRating?: number },
+      first = 1,
+    ) {
+      const ids: string[] = [];
+      let after: string | null = null;
+      for (;;) {
+        const result = await browser.request(LIST, { ...variables, first, after });
+        expect(result.errors).toBeUndefined();
+        const page = pageOf(result);
+        ids.push(...idsOf(page));
+        if (!page.pageInfo.hasNextPage) return { ids, totalCount: page.totalCount };
+        after = page.pageInfo.endCursor;
+      }
+    }
+
+    /**
+     * Four favourites with names and shared ratings set on purpose, with two wines that are
+     * equal on both. Sol has reviewed two of them, and Tom (another user) one of the others.
+     */
+    async function sortableList() {
+      const [a, b, c, d] = await api.createWines(4);
+      const sol = await api.createBrowser('sol');
+      const tom = await api.createBrowser('tom');
+      for (const wine of [a, b, c, d]) await sol.request(SET, set(wine, 'FAVOURITE'));
+      const review = (wineId: string, rating: number) => ({ input: { wineId, rating } });
+      await sol.request(SAVE_REVIEW, review(a, 5));
+      await sol.request(SAVE_REVIEW, review(c, 4));
+      await tom.request(SAVE_REVIEW, review(b, 5));
+      // Set after the reviews, which recalculate the shared rating.
+      for (const [id, name, rating] of [
+        [a, 'Cava', 3],
+        [b, 'Barolo', 4.5],
+        [c, 'Amarone', null],
+        [d, 'Barolo', 4.5],
+      ] as const) {
+        await pool.query('UPDATE wine SET name = $2, community_avg = $3 WHERE id = $1', [
+          Number(id),
+          name,
+          rating,
+        ]);
+      }
+      return { sol, wines: { a, b, c, d } };
+    }
+
+    it('sorts by newest, own rating, shared rating and name, with the newest first on a tie', async () => {
+      const { sol, wines } = await sortableList();
+      const { a, b, c, d } = wines;
+      const expected = {
+        NEWEST: [d, c, b, a],
+        // Only Sol's own reviews count: Tom's 5 for «b» does not. Unreviewed wines come last.
+        OWN_RATING: [a, c, d, b],
+        // «b» and «d» are equal, so the newest added comes first. No rating comes last.
+        COMMUNITY_RATING: [d, b, a, c],
+        // The two «Barolo» are equal, so the newest added comes first.
+        NAME: [c, d, b, a],
+      };
+
+      for (const [sort, order] of Object.entries(expected)) {
+        // One wine per page uses a cursor after every wine; 50 gets the whole list at once.
+        expect(await readAll(sol, { list: 'FAVOURITE', sort }, 1)).toEqual({
+          ids: order,
+          totalCount: 4,
+        });
+        expect(await readAll(sol, { list: 'FAVOURITE', sort }, 50)).toEqual({
+          ids: order,
+          totalCount: 4,
+        });
+      }
+      // Without a sort, the list is newest first, as before.
+      expect((await readAll(sol, { list: 'FAVOURITE' })).ids).toEqual(expected.NEWEST);
+    });
+
+    it('keeps only wines with at least minRating, also in totalCount, in any order', async () => {
+      const { sol, wines } = await sortableList();
+      const { a, b, d } = wines;
+
+      expect(await readAll(sol, { list: 'FAVOURITE', minRating: 4 })).toEqual({
+        ids: [d, b],
+        totalCount: 2,
+      });
+      expect(await readAll(sol, { list: 'FAVOURITE', sort: 'NAME', minRating: 3 })).toEqual({
+        ids: [d, b, a],
+        totalCount: 3,
+      });
+      // Wines without a shared rating are left out, also with 0.
+      expect((await readAll(sol, { list: 'FAVOURITE', minRating: 0 })).totalCount).toBe(3);
+
+      for (const minRating of [-1, 5.5]) {
+        expect(codeOf(await sol.request(LIST, { list: 'FAVOURITE', minRating }))).toBe(
+          'BAD_USER_INPUT',
+        );
+      }
+    });
+
+    it('does not skip a wine when one is taken off the list while paging in a sorted order', async () => {
+      const { sol, wines } = await sortableList();
+      const { a, b, c, d } = wines;
+
+      const first = pageOf(await sol.request(LIST, { list: 'FAVOURITE', sort: 'NAME', first: 2 }));
+      expect(idsOf(first)).toEqual([c, d]);
+      await sol.request(SET, set(d, 'FAVOURITE', false));
+
+      const second = pageOf(
+        await sol.request(LIST, {
+          list: 'FAVOURITE',
+          sort: 'NAME',
+          first: 2,
+          after: first.pageInfo.endCursor,
+        }),
+      );
+      expect(idsOf(second)).toEqual([b, a]);
+      expect(second.pageInfo.hasNextPage).toBe(false);
+    });
+
+    it('rejects a cursor from another sort order', async () => {
+      const { sol } = await sortableList();
+      const byName = pageOf(await sol.request(LIST, { list: 'FAVOURITE', sort: 'NAME', first: 1 }));
+
+      for (const sort of ['OWN_RATING', 'NEWEST']) {
+        const result = await sol.request(LIST, {
+          list: 'FAVOURITE',
+          sort,
+          after: byName.pageInfo.endCursor,
+        });
+        expect(codeOf(result)).toBe('BAD_USER_INPUT');
+      }
     });
 
     it('rejects a cursor that was not made by the API', async () => {

@@ -87,9 +87,8 @@ npm run dev
 ```
 
 Open the frontend at [localhost:5173](http://localhost:5173/).
-Open [localhost:3001](http://localhost:3001/) to check the backend's database connection.
+Open [localhost:3001](http://localhost:3001/) to check the backend. It answers `OK` when it can reach the database, and HTTP 503 when it cannot.
 Open [localhost:3001/graphql](http://localhost:3001/graphql) to try GraphQL queries.
-It shows the database name, user, and server time. A failed query returns HTTP 503.
 The frontend requests `/graphql`. Vite forwards that request to the backend during local development.
 
 To update an existing checkout, stop the development servers and run these commands from the project folder:
