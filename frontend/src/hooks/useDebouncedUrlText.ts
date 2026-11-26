@@ -29,21 +29,28 @@ export function useDebouncedUrlText(url: UrlText) {
   const urlText = url.read(params);
   const [text, setText] = useState(urlText);
   const [lastUrlText, setLastUrlText] = useState(urlText);
+  // The text this hook last put in the URL. React Router changes the URL in a transition, a
+  // moment later, and on a busy machine the user may have typed on meanwhile.
+  const [written, setWritten] = useState<string | null>(null);
 
-  // The URL changed, for example with the back button. The check keeps a
-  // trailing space while the user is on the way to the next word.
+  // The URL changed. If it changed from outside, for example with the back button, the field
+  // follows it. If it is the text this hook wrote, arriving late, the field keeps what the user
+  // has typed since: resetting it would lose those key presses («pinot» became «pnot»). The
+  // check on the text keeps a trailing space while the user is on the way to the next word.
   if (urlText !== lastUrlText) {
     setLastUrlText(urlText);
-    if (normalizeSearchText(text) !== urlText) setText(urlText);
+    if (urlText !== written && normalizeSearchText(text) !== urlText) setText(urlText);
   }
 
   function search(value: string) {
+    setWritten(normalizeSearchText(value));
     setParams(url.write(params, value), { replace: true });
   }
 
   useEffect(() => {
     if (normalizeSearchText(text) === urlText) return;
     const timer = setTimeout(() => {
+      setWritten(normalizeSearchText(text));
       setParams(url.write(params, text), { replace: true });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
