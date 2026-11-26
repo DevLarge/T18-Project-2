@@ -162,6 +162,11 @@ Log in as `demo` (see section 8), which has favourites, a top 4, both other list
 | Move a wine down, take one out, add another, «Lagre topp 4» | The new order in the frame, «Topp 4 er lagret.» is read, and focus is on «Endre topp 4». The same after a reload and in a private window |
 | Four wines chosen: «Legg til» on a fifth | Nothing happens, and the button is described by «Topp 4 er full …» |
 | Change something, then «Avbryt» | The top 4 as before |
+| `/mine/vil-prove`: «Sorter etter» → «Navn A–Å», then reload | A to Z, `?sortering=navn` in the URL, and the same order after the reload |
+| On a list page: change the order a few times, then the browser's back button | Back to «Min side», not to the previous order |
+| On a list page: Tab to «Sorter etter», then the arrow keys | The order changes with each key, focus stays on the select, and a screen reader reads «… viner, sortert etter …» when the list has loaded |
+| A list page sorted by «Din dom» | The wines you have reviewed, highest first, then the others |
+| A wine on a list page sorted by name, then «Tilbake til listen» | The list, still sorted by name |
 | `/mine/dommer`: «Eldste først», then reload | The oldest first, `?sortering=eldste` in the URL, and the same order after the reload |
 | Edit an old review on its wine page, back to `/mine/dommer` | It keeps its place, with «Gitt … · endret …» |
 | `/mine/noe-annet` | «Fant ikke listen», with a link to «Min side» |

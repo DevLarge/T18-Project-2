@@ -112,6 +112,40 @@ test.describe('Listene', () => {
     await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2']);
   });
 
+  test('listen sorteres med tastaturet, beholder sorteringen ved ny lasting, og tilbake forlater siden', async ({
+    page,
+  }) => {
+    await fakeApi(page);
+    await page.goto('./sok');
+    await loggedIn(page);
+    for (const id of ['1', '2', '3']) {
+      const bookmark = page.getByRole('button', { name: `Vil prøve Rødvin ${id}` });
+      await bookmark.click();
+      await expect(bookmark).toHaveAttribute('aria-pressed', 'true');
+    }
+    await page.goto('./mine');
+    await page.getByRole('link', { name: /Se alle 3 viner du vil prøve/ }).click();
+    await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 3', 'Rødvin 2', 'Rødvin 1']);
+
+    // A native select: the arrow keys change the order without opening it.
+    const sort = page.getByRole('combobox', { name: 'Sorter etter' });
+    await sort.focus();
+    for (let step = 0; step < 3; step += 1) await page.keyboard.press('ArrowDown');
+
+    await expect(page).toHaveURL(/\/mine\/vil-prove\?sortering=navn$/);
+    await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2', 'Rødvin 3']);
+    await expect(sort).toBeFocused();
+    await expectNoAxeViolations(page);
+
+    await page.reload();
+    await expect(sort).toHaveValue('NAME');
+    await expect(myList(page).getByRole('link')).toHaveText(['Rødvin 1', 'Rødvin 2', 'Rødvin 3']);
+
+    // Each change replaced the address, so one step back is «Min side».
+    await page.goBack();
+    await expect(page).toHaveURL(/\/mine$/);
+  });
+
   test('har ingen axe-brudd på en tom «Min side» og en tom liste', async ({ page }) => {
     await fakeApi(page);
     await page.goto('./mine');

@@ -5,10 +5,10 @@ import type { WineListName } from '../../../lib/wineLists';
 import { updateListPages } from './listCache';
 
 const LIST = gql`
-  query List($list: WineList!) {
+  query List($list: WineList!, $sort: WineListSort) {
     me {
       id
-      wines(list: $list) {
+      wines(list: $list, sort: $sort) {
         totalCount
         edges {
           cursor
@@ -34,26 +34,34 @@ const TOP = gql`
 
 const wineRef = (id: string) => ({ __typename: 'Wine', id });
 
+/** A list in the cache as the API sent it, in one order (none: the newest first). */
+function writeList(
+  cache: ReturnType<typeof createApolloCache>,
+  list: string,
+  ids: string[],
+  sort?: string,
+) {
+  cache.writeQuery({
+    query: LIST,
+    variables: { list, sort },
+    data: {
+      me: {
+        __typename: 'User',
+        id: '1',
+        wines: {
+          __typename: 'WineConnection',
+          totalCount: ids.length,
+          edges: ids.map((id) => ({ __typename: 'WineEdge', cursor: id, node: wineRef(id) })),
+        },
+      },
+    },
+  });
+}
+
 /** A cache with the user's lists as the API last sent them. */
 function cacheWith(lists: Partial<Record<WineListName, string[]>>, top: string[] = []) {
   const cache = createApolloCache();
-  for (const [list, ids] of Object.entries(lists)) {
-    cache.writeQuery({
-      query: LIST,
-      variables: { list },
-      data: {
-        me: {
-          __typename: 'User',
-          id: '1',
-          wines: {
-            __typename: 'WineConnection',
-            totalCount: ids.length,
-            edges: ids.map((id) => ({ __typename: 'WineEdge', cursor: id, node: wineRef(id) })),
-          },
-        },
-      },
-    });
-  }
+  for (const [list, ids] of Object.entries(lists)) writeList(cache, list, ids);
   cache.writeQuery({
     query: TOP,
     data: { me: { __typename: 'User', id: '1', topFavourites: top.map(wineRef) } },
@@ -64,8 +72,8 @@ function cacheWith(lists: Partial<Record<WineListName, string[]>>, top: string[]
 type ListData = { me: { wines: { totalCount: number; edges: { node: { id: string } }[] } } };
 
 /** The ids on a cached list and its count, or null when the list is no longer in the cache. */
-function read(cache: ReturnType<typeof createApolloCache>, list: WineListName) {
-  const data = cache.readQuery<ListData>({ query: LIST, variables: { list } });
+function read(cache: ReturnType<typeof createApolloCache>, list: WineListName, sort?: string) {
+  const data = cache.readQuery<ListData>({ query: LIST, variables: { list, sort } });
   if (!data) return null;
   return {
     ids: data.me.wines.edges.map((edge) => edge.node.id),
@@ -100,6 +108,26 @@ describe('updateListPages', () => {
 
     expect(read(cache, 'TRIED')).toBeNull();
     expect(read(cache, 'FAVOURITE')).toEqual({ ids: ['8'], totalCount: 1 });
+  });
+
+  it('changes every order of a list, as each is stored apart', () => {
+    const cache = cacheWith({ WANT_TO_TRY: ['7', '8'], FAVOURITE: ['8'] });
+    writeList(cache, 'WANT_TO_TRY', ['8', '7'], 'NAME');
+    writeList(cache, 'FAVOURITE', ['8'], 'COMMUNITY_RATING');
+
+    // Taken off «Vil prøve»: gone from both orders. Added to the favourites: where it belongs in
+    // an order is up to the API, so every order of the list is fetched again.
+    updateListPages(cache, {
+      userId: '1',
+      wineId: '7',
+      before: ['WANT_TO_TRY'],
+      after: ['FAVOURITE'],
+    });
+
+    expect(read(cache, 'WANT_TO_TRY')).toEqual({ ids: ['8'], totalCount: 1 });
+    expect(read(cache, 'WANT_TO_TRY', 'NAME')).toEqual({ ids: ['8'], totalCount: 1 });
+    expect(read(cache, 'FAVOURITE')).toBeNull();
+    expect(read(cache, 'FAVOURITE', 'COMMUNITY_RATING')).toBeNull();
   });
 
   it('takes a wine out of the top 4 when it is no longer a favourite, and keeps the order', () => {

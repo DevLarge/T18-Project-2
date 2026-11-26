@@ -38,10 +38,12 @@ export function createApolloCache() {
       FilterOptions: { merge: true },
       User: {
         fields: {
-          // One list per name (FAVOURITE, WANT_TO_TRY, TRIED), with its pages added after each
-          // other like the search results. See also updateListPages in features/lists.
+          // One list per name (FAVOURITE, WANT_TO_TRY, TRIED) and order, with its pages added
+          // after each other like the search results. Without a sort, the list is the newest
+          // first, and «Min side» and the list page share it. See also updateListPages in
+          // features/lists, which changes every order of a list.
           wines: {
-            keyArgs: ['list'],
+            keyArgs: ['list', 'sort', 'minRating'],
             merge(existing: WineConnection | undefined, incoming: WineConnection, { args }) {
               return mergeWineConnection(existing, incoming, args?.after as string | undefined);
             },

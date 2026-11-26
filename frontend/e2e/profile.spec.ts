@@ -99,4 +99,33 @@ test.describe('Min side', () => {
 
     await expect(topPlaces(page)).toHaveText(['Rødvin 3']);
   });
+
+  test('«Mine dommer» byttes med piltastene uten at et trykk går tapt, og står i URL-en', async ({
+    page,
+  }) => {
+    await fakeApi(page);
+    await page.goto('./mine');
+    await page.goto('./mine/dommer');
+    const reviews = page.getByRole('list', { name: 'Mine dommer' }).getByRole('link');
+    await expect(reviews).toHaveText(['Rødvin 2', 'Rødvin 1']);
+
+    // Down and up again at once: the second press must start from «Eldste først».
+    const order = page.getByRole('combobox', { name: 'Rekkefølge' });
+    await order.focus();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('ArrowUp');
+    await expect(page).toHaveURL(/\/mine\/dommer$/);
+    await expect(order).toHaveValue('NEWEST');
+
+    await page.keyboard.press('ArrowDown');
+    await expect(page).toHaveURL(/\/mine\/dommer\?sortering=eldste$/);
+    await expect(reviews).toHaveText(['Rødvin 1', 'Rødvin 2']);
+    await expect(order).toBeFocused();
+
+    await page.reload();
+    await expect(order).toHaveValue('OLDEST');
+    await expect(reviews).toHaveText(['Rødvin 1', 'Rødvin 2']);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/mine$/);
+  });
 });

@@ -4,7 +4,7 @@ import { useQuery } from '@apollo/client/react';
 import { toWineSummary } from '../../../lib/mapWine';
 import type { WineSummary } from '../../../lib/types';
 import type { WineListName } from '../../../lib/wineLists';
-import { MY_WINE_LIST_QUERY, type MyWineListData } from './myWineListQuery';
+import { MY_WINE_LIST_QUERY, type MyWineListData, type WineListSort } from './myWineListQuery';
 
 /** How many wines one page of a list has: the same as a page of search results. */
 export const LIST_PAGE_SIZE = 24;
@@ -24,15 +24,24 @@ export interface MyWineListResult {
 }
 
 /**
- * The logged-in user's wines on one list, newest first, one page at a time. The pages are kept
+ * The variables for the first page of a list. NEWEST is the API's default and is left out, so
+ * the newest first is stored in the same place in the cache as the lists on «Min side», which
+ * ask without a sort. Each other order has its own place (keyArgs for User.wines in lib/apollo.ts).
+ */
+function listVariables(list: WineListName, sort: WineListSort) {
+  return { list, ...(sort !== 'NEWEST' && { sort }), first: LIST_PAGE_SIZE };
+}
+
+/**
+ * The logged-in user's wines on one list in one order, one page at a time. The pages are kept
  * together in the cache (User.wines in lib/apollo.ts), and a change made with the list buttons
  * updates them at once (updateListPages).
  */
-export function useMyWineList(list: WineListName): MyWineListResult {
+export function useMyWineList(list: WineListName, sort: WineListSort = 'NEWEST'): MyWineListResult {
   const { data, error, networkStatus, fetchMore, refetch } = useQuery<MyWineListData>(
     MY_WINE_LIST_QUERY,
     {
-      variables: { list, first: LIST_PAGE_SIZE },
+      variables: listVariables(list, sort),
       // «Min side» keeps the first four wines of each list in the same place in the cache. Show
       // those at once, but always ask for a whole page too, so a list of six shows all six.
       fetchPolicy: 'cache-and-network',
