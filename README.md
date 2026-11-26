@@ -406,7 +406,7 @@ backend/src/
   loaders.ts     DataLoader batching
   wine-query.ts  builds the SQL for search, filtering and sorting
   auth/          user accounts, passwords and sessions
-  scripts/       import of X-Wines
+  scripts/       import of X-Wines, the demo user, and cleanup of test users
 backend/migrations/  database migrations (node-pg-migrate)
 ```
 
