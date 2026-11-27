@@ -1,4 +1,5 @@
 import { WineList } from '../../../components/ui/WineList';
+import { wineCardActions } from '../../lists/components/wineCardActions';
 import { useSimilarWines } from '../api/useSimilarWines';
 import type { WineDetails } from '../../../lib/types';
 import styles from './SimilarWines.module.css';
@@ -16,7 +17,12 @@ export function SimilarWines({ wine }: { wine: WineDetails }) {
       <p className={styles.note}>
         {grape ? `Andre viner med ${grape}.` : 'Andre viner av samme type.'}
       </p>
-      <WineList wines={wines} headingLevel="h3" label="Liknende viner" />
+      <WineList
+        renderActions={wineCardActions}
+        wines={wines}
+        headingLevel="h3"
+        label="Liknende viner"
+      />
     </section>
   );
 }

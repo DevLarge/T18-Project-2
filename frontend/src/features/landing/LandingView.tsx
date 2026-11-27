@@ -1,6 +1,7 @@
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
+import { wineCardActions } from '../lists/components/wineCardActions';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { LandingResult } from './api/useLandingData';
 import { CategoryList } from './components/CategoryList';
@@ -67,7 +68,7 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
           >
             {data ? (
               data.topRated.length > 0 ? (
-                <WineList wines={data.topRated} />
+                <WineList renderActions={wineCardActions} wines={data.topRated} />
               ) : (
                 <p className={styles.empty}>Vi fant ingen viner å vise akkurat nå.</p>
               )

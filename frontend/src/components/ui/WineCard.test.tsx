@@ -4,9 +4,6 @@ import { useLocation } from 'react-router';
 import { axe } from 'vitest-axe';
 import { renderWithRouter } from '../../test/render';
 import type { WineSummary } from '../../lib/types';
-import { SET_WINE_IN_LIST_MUTATION } from '../../features/lists/api/listQueries';
-import { AuthReady } from '../../test/AuthReady';
-import { meMock, TEST_USER } from '../../test/authMocks';
 import { WineCard } from './WineCard';
 
 function StateProbe() {
@@ -23,15 +20,6 @@ const wine: WineSummary = {
   community: { average: 3.94, count: 12345 },
   students: { average: 4.56, count: 23 },
 };
-
-/** The API's answer when the heart is clicked: the wine's lists afterwards. */
-const favourite = (myLists: string[]) => ({
-  request: {
-    query: SET_WINE_IN_LIST_MUTATION,
-    variables: { wineId: wine.id, list: 'FAVOURITE', inList: true },
-  },
-  result: { data: { setWineInList: { __typename: 'Wine', id: wine.id, myLists } } },
-});
 
 describe('WineCard', () => {
   it('lenker til vinens detaljside via navnet', () => {
@@ -74,65 +62,14 @@ describe('WineCard', () => {
     expect(screen.getByText('Fellesskapet')).toBeInTheDocument();
   });
 
-  it('har hjerte og bokmerke som toggle-knapper med vinnavnet i navnet', () => {
-    renderWithRouter(<WineCard wine={wine} />);
-    for (const name of ['Favoritt Mosel Riesling Kabinett', 'Vil prøve Mosel Riesling Kabinett']) {
-      expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
-    }
-  });
-
-  it('lagrer favoritten med en gang, og alle kort med samme vin viser det', async () => {
+  it('viser knappene den får i actions, etter lenken', async () => {
     const { user } = renderWithRouter(
-      <>
-        <WineCard wine={wine} />
-        <WineCard wine={wine} />
-        <AuthReady />
-      </>,
-      { mocks: [meMock(TEST_USER), favourite(['FAVOURITE'])] },
+      <WineCard wine={wine} actions={<button type="button">Lagre</button>} />,
     );
-    await screen.findByTestId('auth-ready');
-    const [first, second] = screen.getAllByRole('button', { name: /^Favoritt/ });
-
-    await user.click(first);
-
-    expect(first).toHaveAttribute('aria-pressed', 'true');
-    expect(second).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  it('kan brukes med tastaturet: lenken, så hjertet og bokmerket', async () => {
-    const { user } = renderWithRouter(
-      <>
-        <WineCard wine={wine} />
-        <AuthReady />
-      </>,
-      { mocks: [meMock(TEST_USER), favourite(['FAVOURITE'])] },
-    );
-    await screen.findByTestId('auth-ready');
-
     await user.tab();
     expect(screen.getByRole('link', { name: 'Mosel Riesling Kabinett' })).toHaveFocus();
     await user.tab();
-    const heart = screen.getByRole('button', { name: 'Favoritt Mosel Riesling Kabinett' });
-    expect(heart).toHaveFocus();
-    await user.keyboard(' ');
-    expect(heart).toHaveAttribute('aria-pressed', 'true');
-    await user.tab();
-    expect(screen.getByRole('button', { name: 'Vil prøve Mosel Riesling Kabinett' })).toHaveFocus();
-  });
-
-  it('sender en besøkende til innlogging', async () => {
-    const { user } = renderWithRouter(
-      <>
-        <WineCard wine={wine} />
-        <AuthReady />
-      </>,
-      { route: '/sok?q=riesling' },
-    );
-    await screen.findByTestId('auth-ready');
-
-    await user.click(screen.getByRole('button', { name: 'Vil prøve Mosel Riesling Kabinett' }));
-
-    expect(screen.getByTestId('location')).toHaveTextContent('/konto');
+    expect(screen.getByRole('button', { name: 'Lagre' })).toHaveFocus();
   });
 
   it('har ingen axe-brudd', async () => {

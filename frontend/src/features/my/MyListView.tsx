@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
+import { wineCardActions } from '../lists/components/wineCardActions';
 import { formatCount, pluralize } from '../../lib/format';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { WineListSort } from '../lists/api/myWineListQuery';
@@ -123,7 +124,13 @@ export function MyListView({ info, sort, onChangeSort, result }: MyListViewProps
       {totalCount !== undefined && totalCount > 0 && (
         <>
           <p className={styles.count}>{countText(wines.length, totalCount)}</p>
-          <WineList ref={listRef} wines={wines} headingLevel="h2" label={info.label} />
+          <WineList
+            renderActions={wineCardActions}
+            ref={listRef}
+            wines={wines}
+            headingLevel="h2"
+            label={info.label}
+          />
         </>
       )}
 

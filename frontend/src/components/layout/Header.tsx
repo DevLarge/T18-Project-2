@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router';
-import { useAuth } from '../../features/auth/useAuth';
 import { SearchForm } from '../ui/SearchForm';
 import { LogoMark } from './Logo';
 import { ThemeToggle } from './ThemeToggle';
@@ -9,10 +8,13 @@ import styles from './Header.module.css';
 interface HeaderProps {
   /** The landing and search pages have their own large search field, so it is hidden there. */
   showSearch?: boolean;
+  /** The logged-in user, or null. From the login feature, through AppLayout. */
+  user: { username: string } | null;
+  /** True until we know who is logged in. */
+  userLoading: boolean;
 }
 
-export function Header({ showSearch = true }: HeaderProps) {
-  const { user, loading } = useAuth();
+export function Header({ showSearch = true, user, userLoading }: HeaderProps) {
   const { key } = useLocation();
   const menuButton = useRef<HTMLButtonElement>(null);
   // The menu is open only on the page where it was opened, so every navigation closes it.
@@ -78,7 +80,7 @@ export function Header({ showSearch = true }: HeaderProps) {
                 </NavLink>
               </li>
               {/* Nothing until we know who is logged in, so the menu does not flicker. */}
-              {!loading && (
+              {!userLoading && (
                 <li>
                   <NavLink to="/konto" className={styles.navLink}>
                     {user ? user.username : 'Logg inn'}

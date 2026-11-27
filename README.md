@@ -416,8 +416,9 @@ If a test times out: read which step it stopped at in the error or in `npx playw
 
 ```
 frontend/src/
-  app/           routes and the app shell
-  components/    shared components (layout/ and ui/)
+  app/           routes and the app shell (AppLayout connects the features to the header)
+  components/    shared components (layout/ and ui/). They do not import from features/:
+                 what they need comes through props. An ESLint rule checks this.
   features/      one folder per feature: landing/, search/, wine/, my/ («Min side»),
                  lists/ (the list buttons) and auth/ (login and the demo user)
   hooks/         shared React hooks

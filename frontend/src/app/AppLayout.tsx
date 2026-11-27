@@ -1,20 +1,25 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
-import { ConnectionBanner } from './ConnectionBanner';
-import { Footer } from './Footer';
-import { Header } from './Header';
-import { focusHeadingWhenReady } from '../../lib/focus';
-import { RouteErrorBoundary } from './RouteErrorBoundary';
-import { useLegacyWishlistImport } from '../../features/lists/useLegacyWishlistImport';
+import { ConnectionBanner } from '../components/layout/ConnectionBanner';
+import { Footer } from '../components/layout/Footer';
+import { Header } from '../components/layout/Header';
+import { RouteErrorBoundary } from '../components/layout/RouteErrorBoundary';
+import { useAuth } from '../features/auth/useAuth';
+import { useLegacyWishlistImport } from '../features/lists/useLegacyWishlistImport';
+import { focusHeadingWhenReady } from '../lib/focus';
 import styles from './AppLayout.module.css';
 
 /**
  * The frame shared by every page: skip link, header, main and footer.
  * On navigation, focus moves to the page's h1, so screen reader users
  * hear that the page has changed (WCAG 2.4.3).
+ *
+ * It is in app/ and not in components/, because it connects the features (login and lists)
+ * to the shared header. Shared components get what they need from features through props.
  */
 export function AppLayout() {
   const { pathname } = useLocation();
+  const { user, loading } = useAuth();
   // A «Vil prøve» list from before login moves to the user once, whichever page they log in on.
   useLegacyWishlistImport();
   // Compared with the previous path instead of counting renders. StrictMode runs effects
@@ -36,7 +41,11 @@ export function AppLayout() {
       <a href="#main" className={styles.skipLink}>
         Hopp til hovedinnhold
       </a>
-      <Header showSearch={pathname !== '/' && pathname !== '/sok'} />
+      <Header
+        showSearch={pathname !== '/' && pathname !== '/sok'}
+        user={user}
+        userLoading={loading}
+      />
       <ConnectionBanner />
       <main id="main" ref={mainRef} tabIndex={-1} className={styles.main}>
         <RouteErrorBoundary resetKey={pathname}>

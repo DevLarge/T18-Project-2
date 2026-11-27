@@ -21,5 +21,23 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  {
+    // Shared components depend on nothing in features/ (#122). What they need comes through props.
+    files: ['src/components/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/features/**'],
+              message:
+                'components/ must not import from features/. Pass the value or the element as a prop.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   prettier,
 ]);
