@@ -27,7 +27,7 @@
   width: 1.4rem;
   height: 1.4rem;
   fill: none;
-  stroke: var(--color-brand);
+  stroke: var(--color-emphasis);
   stroke-width: 2;
   stroke-linejoin: round;
   transition: fill var(--transition);
@@ -38,7 +38,7 @@
 }
 
 .button[aria-pressed='true'] svg {
-  fill: var(--color-brand);
+  fill: var(--color-emphasis);
 }
 
 /* On a narrow card the buttons lie over the bottle's box: keep them inside it, off the edge. */
@@ -54,14 +54,4 @@
   grid-column: 1 / -1;
   font-size: var(--text-sm);
   color: var(--color-danger);
-}
-
-@media (prefers-color-scheme: dark) {
-  .button svg {
-    stroke: var(--cork-300);
-  }
-
-  .button[aria-pressed='true'] svg {
-    fill: var(--cork-300);
-  }
 }

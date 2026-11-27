@@ -12,16 +12,10 @@
   width: 2.5rem;
   height: 2.5rem;
   fill: none;
-  stroke: var(--color-brand);
+  stroke: var(--color-emphasis);
   stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
-}
-
-@media (prefers-color-scheme: dark) {
-  .icon {
-    stroke: var(--color-accent);
-  }
 }
 
 .title {
