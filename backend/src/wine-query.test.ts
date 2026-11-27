@@ -91,6 +91,25 @@ describe('buildWinesQuery', () => {
   });
 });
 
+describe('buildWinesQuery limits', () => {
+  it('filters on food and on the lowest and highest alcohol level, also when it is 0', () => {
+    const query = buildWinesQuery({ filter: { harmonize: ['Beef'], minAbv: 0, maxAbv: 14.5 } });
+    expect(query.countSql).toContain('WHERE harmonize && $1::text[] AND abv >= $2 AND abv <= $3');
+    expect(query.countParams).toEqual([['Beef'], 0, 14.5]);
+  });
+
+  it('keeps the page size between 1 and the largest allowed', () => {
+    expect(buildWinesQuery({ first: 0 }).first).toBe(1);
+    expect(buildWinesQuery({ first: 10_000 }).first).toBe(MAX_PAGE_SIZE);
+  });
+
+  it('refuses a sort order that is not on the list, so it never reaches the SQL', () => {
+    expect(() => buildWinesQuery({ sort: 'id; DROP TABLE wine' as 'NAME_ASC' })).toThrow(
+      'Invalid sort.',
+    );
+  });
+});
+
 describe('buildFilterOptionsQueries', () => {
   const args = {
     search: 'pinot',

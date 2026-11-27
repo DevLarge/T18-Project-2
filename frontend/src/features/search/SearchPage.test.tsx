@@ -336,6 +336,30 @@ describe('SearchPage – states', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('keeps the results and the sorting when the app renders the page again', async () => {
+    const mocks = [searchMock(() => 3).mock, meMock()];
+    const cache = createApolloCache();
+    const page = () => (
+      <MockedProvider mocks={mocks} cache={cache}>
+        <MemoryRouter initialEntries={['/sok']}>
+          <AuthProvider>
+            <SearchPage />
+            <LocationProbe />
+          </AuthProvider>
+        </MemoryRouter>
+      </MockedProvider>
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(page());
+    await results();
+
+    rerender(page());
+    expect(status()).toHaveTextContent('Viser 2 av 3 viner');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sorter etter' }), 'name');
+    expect(screen.getByTestId('location')).toHaveTextContent('/sok?sort=name');
+  });
+
   it('has no axe violations with results', async () => {
     const { container } = renderPage([searchMock(() => 3).mock]);
     await results();

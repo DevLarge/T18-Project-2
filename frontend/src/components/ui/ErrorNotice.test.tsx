@@ -90,6 +90,63 @@ describe('ErrorNotice', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Du er ikke koblet til internett.');
   });
 
+  it.each([
+    ['UNAUTHENTICATED', 'unauthenticated', 'Du må være logget inn for å gjøre dette.'],
+    ['NOT_FOUND', 'notFound', 'Vi finner ikke det du leter etter.'],
+  ])('explains %s without offering a retry', (code, kind, detail) => {
+    const error = new CombinedGraphQLErrors({
+      errors: [{ message: 'Nei', extensions: { code } }],
+    });
+    render(<ErrorNotice message="Det gikk ikke." error={error} onRetry={vi.fn()} />);
+
+    expect(screen.getByRole('alert')).toHaveAttribute('data-kind', kind);
+    expect(screen.getByRole('alert')).toHaveTextContent(detail);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('follows a new message, error, class and retry handler', async () => {
+    const user = userEvent.setup();
+    const first = vi.fn();
+    const second = vi.fn();
+    const codes = [
+      'TOO_MANY_ATTEMPTS',
+      'UNAUTHENTICATED',
+      'NOT_FOUND',
+      'BAD_USER_INPUT',
+      'INTERNAL_SERVER_ERROR',
+    ];
+    const errors = [
+      new TypeError('Failed to fetch'),
+      ...codes.map(
+        (code) => new CombinedGraphQLErrors({ errors: [{ message: code, extensions: { code } }] }),
+      ),
+      new Error('Ukjent'),
+    ];
+    const { rerender } = render(<ErrorNotice message="Første" />);
+    const alert = () => screen.getByRole('alert');
+
+    // Twice through, so each kind is also shown after it has been shown before.
+    for (const error of [...errors, ...errors]) {
+      const notice = <ErrorNotice message="Første" error={error} onRetry={first} />;
+      rerender(notice);
+      const text = alert().textContent;
+      rerender(<ErrorNotice message="Første" error={error} onRetry={first} />);
+      expect(alert().textContent).toBe(text);
+    }
+    expect(alert()).toHaveTextContent('Noe uventet gikk galt. Prøv igjen.');
+
+    const error = errors[0];
+    rerender(<ErrorNotice message="Første" error={error} onRetry={first} />);
+    rerender(<ErrorNotice message="Andre" error={error} onRetry={first} />);
+    expect(alert()).toHaveTextContent('Andre');
+
+    rerender(<ErrorNotice message="Andre" error={error} onRetry={second} className="extra" />);
+    expect(alert()).toHaveClass('extra');
+    await user.click(screen.getByRole('button', { name: 'Prøv igjen' }));
+    expect(second).toHaveBeenCalledOnce();
+    expect(first).not.toHaveBeenCalled();
+  });
+
   it('has no axe violations', async () => {
     const { container } = render(
       <ErrorNotice message="Vi fikk ikke søkt akkurat nå." error={serverDown} onRetry={vi.fn()} />,

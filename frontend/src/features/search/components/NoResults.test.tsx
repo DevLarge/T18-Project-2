@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { axe } from 'vitest-axe';
 import { renderWithRouter } from '../../../test/render';
 import { SUGGESTION_SETS } from '../../landing/suggestions';
 import { NoResults } from './NoResults';
+import type { SearchState } from '../../../lib/searchParams';
+
+const noResults = (state: SearchState) => (
+  <MemoryRouter>
+    <NoResults state={state} />
+  </MemoryRouter>
+);
 
 describe('NoResults', () => {
   it('helps with the search word when only a word was searched for', () => {
@@ -39,6 +47,37 @@ describe('NoResults', () => {
       'href',
       '/sok?sort=alcohol',
     );
+  });
+
+  it('keeps the advice and the links up to date when the search changes', () => {
+    const word: SearchState = { q: 'abc' };
+    const { rerender } = render(noResults(word));
+    rerender(noResults(word));
+    expect(screen.getByText('Ingen viner passer til «abc».')).toBeInTheDocument();
+
+    rerender(noResults({ q: 'def' }));
+    expect(screen.getByText('Ingen viner passer til «def».')).toBeInTheDocument();
+
+    const filtered: SearchState = { q: 'def', types: ['RED'] };
+    rerender(noResults(filtered));
+    rerender(noResults(filtered));
+    const withoutFilters = () => screen.getByRole('link', { name: /uten filtre/ });
+    expect(withoutFilters()).toHaveAttribute('href', '/sok?q=def');
+
+    rerender(noResults({ ...filtered, sort: 'name' }));
+    expect(withoutFilters()).toHaveAttribute('href', '/sok?q=def&sort=name');
+
+    rerender(noResults({ ...filtered, q: 'ghi', sort: 'name' }));
+    expect(withoutFilters()).toHaveTextContent('Søk etter «ghi» uten filtre');
+
+    const onlyFilters: SearchState = { types: ['RED'], sort: 'name' };
+    rerender(noResults(onlyFilters));
+    rerender(noResults(onlyFilters));
+    const reset = () => screen.getByRole('link', { name: 'Nullstill filtre' });
+    expect(reset()).toHaveAttribute('href', '/sok?sort=name');
+
+    rerender(noResults({ ...onlyFilters, sort: 'reviews' }));
+    expect(reset()).toHaveAttribute('href', '/sok?sort=reviews');
   });
 
   it('is not announced as an error', () => {

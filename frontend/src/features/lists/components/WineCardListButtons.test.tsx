@@ -96,6 +96,36 @@ describe('WineCardListButtons', () => {
     expect(screen.getByTestId('location')).toHaveTextContent('/konto');
   });
 
+  it.each([
+    ['Favoritt', 'FAVOURITE'],
+    ['Vil prøve', 'WANT_TO_TRY'],
+  ])('sier fra og angrer når «%s» ikke kan lagres', async (label, list) => {
+    const failed = {
+      request: {
+        query: SET_WINE_IN_LIST_MUTATION,
+        variables: { wineId: wine.id, list, inList: true },
+      },
+      error: new TypeError('Failed to fetch'),
+    };
+    const { user } = renderWithRouter(
+      <>
+        <CardWithButtons />
+        <AuthReady />
+      </>,
+      { mocks: [meMock(TEST_USER), failed] },
+    );
+    await screen.findByTestId('auth-ready');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    const button = screen.getByRole('button', { name: `${label} ${wine.name}` });
+
+    await user.click(button);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Vi fikk ikke lagret endringen. Vi fikk ikke kontakt med serveren.',
+    );
+    expect(button).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('har ingen axe-brudd på et kort', async () => {
     const { container } = renderWithRouter(<CardWithButtons />);
     expect(await axe(container)).toHaveNoViolations();

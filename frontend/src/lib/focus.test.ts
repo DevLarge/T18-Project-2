@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from 'vitest';
-import { focusIfLost } from './focus';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { focusHeadingWhenReady, focusIfLost } from './focus';
 
 describe('focusIfLost', () => {
   afterEach(() => {
@@ -37,5 +37,24 @@ describe('focusIfLost', () => {
 
     expect(button).toHaveFocus();
     expect(button).not.toHaveAttribute('tabindex');
+  });
+});
+
+describe('focusHeadingWhenReady', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    document.body.innerHTML = '';
+  });
+
+  it('slutter å vente på overskriften når tiden er ute', async () => {
+    vi.useFakeTimers();
+    focusHeadingWhenReady(document.body, 1000);
+
+    vi.advanceTimersByTime(1000);
+    document.body.innerHTML = '<h1>Sen tittel</h1>';
+    // MutationObserver reports in a microtask.
+    await Promise.resolve();
+
+    expect(document.body).toHaveFocus();
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   formatAuthor,
   formatAbv,
+  formatCompact,
   formatCount,
   formatCountry,
   formatMonthYear,
@@ -98,5 +99,11 @@ describe('formatMonthYear', () => {
 
   it('uses Norwegian time, so the last hour of a month in UTC is the next month', () => {
     expect(formatMonthYear('2026-10-31T23:30:00.000Z')).toBe('november 2026');
+  });
+});
+
+describe('formatCompact', () => {
+  it('shortens a large number in Norwegian', () => {
+    expect(formatCompact(21_013_536)).toBe('21\u00a0mill.');
   });
 });

@@ -237,6 +237,7 @@ In the frontend, put the page under `<RequireAuth>` in `App.tsx`, and read the u
 | `auth/auth-api.test.ts` | Real GraphQL requests through Apollo Server, with a fake browser that keeps the cookie: two browsers, logout, forged cookies, error codes, and that no field exposes the password hash |
 | `auth/user-store.db.test.ts` | The SQL against PostgreSQL, also that removing the oldest sessions keeps the newest and leaves other users alone. Skipped unless `TEST_DATABASE_URL` is set |
 | `review-api.db.test.ts` | Reviews through Apollo Server against PostgreSQL, with one fake browser per user: login required, one review per user and wine, users cannot see or delete each other's reviews, the average follows at once, old anonymous reviews, and `User.reviews` newest or oldest first, with pages that neither skip nor repeat a review edited meanwhile, and its search: a word in the comment, the wine's name with and without accents, every word in any order, `%` and `_` as plain characters, a blank search, never another user's reviews, and pages and counts of hits in both orders. `review-query.test.ts` checks the SQL without a database. Skipped unless `TEST_DATABASE_URL` is set |
+| `wine-api.db.test.ts` | The wine queries through Apollo Server against PostgreSQL: search with the total and the next page from the cursor, a filter on the whole result, an empty result, one wine and an id that does not exist, the filter counts per type, and that a new review shows in the newest reviews, the average and the distribution |
 
 ## Wine lists
 

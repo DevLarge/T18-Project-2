@@ -202,6 +202,38 @@ describe('StudentReviews', () => {
     expect(screen.getByRole('button', { name: 'Prøv igjen' })).toBeInTheDocument();
   });
 
+  it('tells the user when deleting fails, and keeps the review', async () => {
+    const mine = { id: 'r1', rating: 4, comment: 'God' };
+    const { user } = renderReviews([
+      reviews([review(4, 'God')], mine),
+      {
+        request: { query: DELETE_REVIEW_MUTATION, variables: { wineId: WINE_ID } },
+        error: new TypeError('Failed to fetch'),
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Slett dommen' }));
+
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Vi fikk ikke slettet dommen. Vi fikk ikke kontakt med serveren.',
+      ),
+    );
+    expect(screen.getByRole('button', { name: 'Oppdater dommen' })).toBeInTheDocument();
+  });
+
+  it('sums up no reviews when the API knows nothing about the wine', async () => {
+    renderReviews([
+      {
+        request: { query: WINE_REVIEWS_QUERY, variables: { id: WINE_ID } },
+        result: { data: { wine: null, myReview: null } },
+      },
+    ]);
+
+    expect(await screen.findByText(/Ingen studenter har dømt denne vinen/)).toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
+  });
+
   it('has no axe violations', async () => {
     const { container } = renderReviews([
       reviews([review(4, 'God')], null, [{ rating: 4, count: 1 }]),
