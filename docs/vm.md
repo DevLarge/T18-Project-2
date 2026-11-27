@@ -25,10 +25,13 @@ git switch main
 ```
 
 The script asks for your `sudo` password once. It stops at the first error, and it builds and checks
-everything before it touches the running site, so a failed build leaves the site as it was. It does this:
+everything before it touches the running site, so a failing test or build leaves the site as it was.
+It does this:
 
 1. Checks that the checkout is clean and on `main`, and gets the newest `main`.
-2. Builds the frontend, installs the backend's packages and type-checks the backend.
+2. Installs the packages and runs `npm run check`: Prettier, ESLint, TypeScript, the tests with
+   coverage limits and the build, for frontend and backend. If a check fails, the script stops and
+   nothing is published. The Playwright tests do not run on the VM, because they need a browser.
 3. Backs up the database to `/opt/project2/backups` and keeps the newest five backups.
 4. Copies the backend to `/opt/project2/backend`, runs the database migrations, and restarts the
    backend. If the new backend does not answer within 30 seconds, the script puts the previous code
@@ -54,12 +57,12 @@ have not opened yet.
 The last line, in red, says what failed. Every step can be repeated, so fix the cause and run the
 script again. Where it stopped tells you what state the site is in:
 
-| It stopped at                                                     | The site now                                                                       | Do this                                                               |
-| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Check before start, Get the newest `main`, the builds, the backup | As before the deploy                                                               | Fix what the message says and run again                               |
-| Update the database                                               | The old backend runs, and its code is back in place. Migrations that finished stay | Fix the migration or the demo user in a new commit, merge, run again  |
-| Restart the backend                                               | The previous backend runs again. The message says so if it does not                | Read the log above the message, fix the code, merge, run again        |
-| Publish the frontend, Check the site                              | The new backend runs. The frontend can be the old or the new one                   | Often the Apache configuration, see [Apache](#apache). Then run again |
+| It stopped at                                                          | The site now                                                                       | Do this                                                               |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Check before start, Get the newest `main`, Check and build, the backup | As before the deploy                                                               | Fix what the message says and run again                               |
+| Update the database                                                    | The old backend runs, and its code is back in place. Migrations that finished stay | Fix the migration or the demo user in a new commit, merge, run again  |
+| Restart the backend                                                    | The previous backend runs again. The message says so if it does not                | Read the log above the message, fix the code, merge, run again        |
+| Publish the frontend, Check the site                                   | The new backend runs. The frontend can be the old or the new one                   | Often the Apache configuration, see [Apache](#apache). Then run again |
 
 If the backend is down and the fix takes time, put the previous backend back by hand:
 

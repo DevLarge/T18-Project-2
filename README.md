@@ -55,7 +55,7 @@ same version as `main`. What we did not get to is listed under
 | Demo user for testing | Done | One-click button on `/konto`, or `demo` / `kork-og-krone`, see [Demo user](#demo-user) |
 | Search suggestions and search in your own reviews | Done | Up to five wines while typing on the landing page, and a search field on «Mine dommer» |
 | Larger dataset on the VM | Done | Full version: 100 646 wines and 21 013 536 ratings |
-| Continuous integration (CI) | Not set up | git.ntnu.no has no runner for us. `npm run check` runs the same checks before every pull request instead, see [Workflow](#workflow) |
+| Continuous integration (CI) | Done, without a runner | git.ntnu.no has no runner for us. `npm run check` runs before every pull request, and the deploy script runs it again on `main` and stops before the site if a check fails. See [Workflow](#workflow) |
 
 ## Get started
 
@@ -410,7 +410,7 @@ If a test times out: read which step it stopped at in the error or in `npx playw
 
 - ESLint and Prettier in both frontend and backend, with the same settings. The frontend also has the React Hooks rules.
 - Strict TypeScript in both frontend and backend. Both use TypeScript 6, because typescript-eslint does not support TypeScript 7 yet.
-- No CI: git.ntnu.no has no runner for us. Instead, `npm run check` runs the same checks on our own machines before every pull request, and the reviewer runs it too.
+- No CI server: git.ntnu.no has no runner for us, and we chose not to run one ourselves. Instead, `npm run check` runs on our own machines before every pull request, and the reviewer runs it too. The deploy script (`scripts/deploy.sh`) runs the same checks on the VM, on the `main` it is about to publish, and stops before it touches the site if one fails. Only the Playwright tests are left out there, because they need a browser on the VM.
 
 ### Code structure
 
@@ -507,7 +507,7 @@ What we would do next, in the order we would do it:
 - Keyset pagination instead of an offset, so pages deep into a large result stay fast.
 - Run the backend with `NODE_ENV=production` on the VM, so API errors do not include a stack trace.
 - Make the deploy script check that the service itself answers, not only that something answers on port 3001.
-- CI with a self-hosted runner, and eslint-plugin-jsx-a11y.
+- eslint-plugin-jsx-a11y.
 - A calmer landing page with less text, and a separate «Om» page.
 - Other users' public profiles, and searching for and following other users.
 
