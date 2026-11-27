@@ -2,11 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 import { fakeApi, loggedIn } from './support/fakeApi';
 
 /*
- * E2E for two promises in the README: every click target is at least 44 × 44 px, and every
+ * E2E for two promises in docs/accessibility.md: every click target is at least 44 × 44 px, and every
  * element that can get focus shows it. Goes through the main pages, logged out and logged in,
  * on both desktop and mobile. Runs against `vite preview` with the fake API in support/fakeApi.ts.
  *
- * The exceptions are the ones the README lists:
+ * The exceptions are the ones that document lists:
  * - links in running text, and the grape links on the wine page, which are a comma list;
  * - the heart and the bookmark on the wine cards, 44 × 40 px;
  * - each half star in the review form, at least 24 × 24 px.
