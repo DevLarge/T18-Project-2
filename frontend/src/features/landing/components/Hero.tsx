@@ -8,13 +8,12 @@ export function Hero() {
     <section className={styles.hero} aria-labelledby="hero-title">
       <div className={`container ${styles.inner}`}>
         <div className={styles.text}>
-          <p className={styles.eyebrow}>Vinregister drevet av studenter</p>
+          <p className={styles.eyebrow}>Vinregister for studenter</p>
           <h1 id="hero-title" className={styles.title}>
-            Finn vinen medstudentene dine faktisk liker
+            Finn vinen medstudentene dine <em>faktisk</em> liker
           </h1>
           <p className={styles.lead}>
-            Kork &amp; Krone samler over 100 000 viner med vurderinger fra et stort vinfellesskap –
-            og dommene fra studenter som deg. Søk, se hva andre mener, og gi din egen dom.
+            Over 100 000 viner, vurdert av et stort vinfellesskap – og av studenter som deg.
           </p>
 
           <div className={styles.search}>

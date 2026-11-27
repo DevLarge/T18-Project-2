@@ -29,25 +29,47 @@
 }
 
 .eyebrow {
-  font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: var(--cork-300);
 }
 
+/* A short rule before the eyebrow text. */
+.eyebrow::before {
+  content: '';
+  width: 1.75rem;
+  height: 1px;
+  background: var(--cork-400);
+}
+
 .title {
-  font-size: var(--text-2xl);
+  font-size: clamp(2rem, 1.3rem + 2.4vw, 3.125rem);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+}
+
+.title em {
+  color: var(--cork-300);
 }
 
 .lead {
-  font-size: var(--text-lg);
-  max-width: 34rem;
-  color: rgb(246 238 223 / 0.92);
+  max-width: 30rem;
+  font-size: 1.0625rem;
+  line-height: 1.65;
+  color: rgb(246 238 223 / 0.78);
 }
 
 .search {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
+  /* A quieter label than in the other search fields. */
+  --search-label-size: var(--text-sm);
+  --search-label-weight: 500;
   /* The field is white, but its label and the ring around it stand on wine red. */
   color: var(--color-on-brand);
   --field-focus-ring: var(--color-focus-on-brand);

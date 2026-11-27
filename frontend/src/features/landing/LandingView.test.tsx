@@ -23,7 +23,7 @@ describe('LandingView – innhold', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Slik fungerer Kork & Krone' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Kork & Krone samler over 100 000 viner/)).toBeInTheDocument();
+    expect(screen.getByText(/Over 100 000 viner, vurdert av/)).toBeInTheDocument();
   });
 
   it('har ett h1 og seksjoner med h2', () => {
