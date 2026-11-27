@@ -58,7 +58,7 @@
   text-decoration: none;
 }
 
-/* Utvidet klikkflate: hele kortet åpner vinen. */
+/* Expanded click area: the whole card opens the wine. */
 .link::after {
   content: '';
   position: absolute;
@@ -123,7 +123,7 @@
   }
 }
 
-/* Smale kort: stable vurderingene. */
+/* Narrow cards: stack the ratings. */
 @container (max-width: 20rem) {
   .ratingRow dt {
     min-width: 0;

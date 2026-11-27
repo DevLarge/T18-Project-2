@@ -1,4 +1,4 @@
-/** Logomerke: en kork med krone. Dekorativt – navnet står alltid ved siden av. */
+/** Logo mark: a cork with a crown. Decorative, as the name is always shown next to it. */
 export function LogoMark({ size = 32 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">

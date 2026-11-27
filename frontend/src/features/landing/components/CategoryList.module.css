@@ -1,6 +1,6 @@
 /*
- * Mobil: horisontal scroll med synlig rullefelt (ikke skjult overflow).
- * Fra 48rem: rutenett.
+ * Mobile: horizontal scroll with a visible scrollbar (no hidden overflow).
+ * From 48rem: a grid.
  */
 .list {
   display: grid;

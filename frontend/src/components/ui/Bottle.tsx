@@ -4,15 +4,15 @@ import styles from './Bottle.module.css';
 
 interface BottleProps {
   type: WineType;
-  /** Høyde i px. Bredden skaleres automatisk. */
+  /** Height in px. The width scales with it. */
   size?: number;
   className?: string;
 }
 
 /**
- * Én gjenbrukbar SVG-flaske farget per vintype – erstatter produktfoto
- * (bærekraft: ~1 kB i stedet for et bilde per vin). Rent dekorativ,
- * så den skjules for skjermlesere; vintypen står alltid også som tekst.
+ * One reusable SVG bottle, coloured by wine type, instead of product photos
+ * (sustainability: about 1 kB instead of one image per wine). Purely decorative,
+ * so it is hidden from screen readers; the wine type is always shown as text too.
  */
 export function Bottle({ type, size = 120, className }: BottleProps) {
   const token = wineTypeToken(type);
@@ -36,7 +36,7 @@ export function Bottle({ type, size = 120, className }: BottleProps) {
         rx="1.5"
         className={isSparkling ? styles.foil : styles.cork}
       />
-      {/* Hals og kropp */}
+      {/* Neck and body */}
       <path
         className={styles.glass}
         d="M14 13h8v14c0 4 10 8 10 18v48a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V45c0-10 10-14 10-18z"

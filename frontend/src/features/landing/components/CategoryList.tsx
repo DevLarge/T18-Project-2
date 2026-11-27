@@ -7,15 +7,15 @@ import { WINE_TYPE_ORDER, WINE_TYPES, wineTypeToken } from '../../../lib/wineTyp
 import styles from './CategoryList.module.css';
 
 /**
- * Kategorisnarveier som lenker (ikke knapper) til søkesiden med typefilter.
- * Kategorier med 0 viner skjules.
+ * Category shortcuts as links (not buttons) to the search page with a type filter.
+ * Categories with 0 wines are hidden.
  */
 export function CategoryList({ categories }: { categories: CategoryCount[] }) {
   const byType = new Map(categories.map((c) => [c.type, c.count]));
   const visible = WINE_TYPE_ORDER.filter((type) => (byType.get(type) ?? 0) > 0);
 
   return (
-    // data-scroll-x: scroller horisontalt med vilje på mobil (brukes av E2E-reflow-testen).
+    // data-scroll-x: scrolls sideways on purpose on mobile (used by the E2E reflow test).
     <ul role="list" className={styles.list} data-scroll-x>
       {visible.map((type) => {
         const count = byType.get(type) ?? 0;

@@ -7,11 +7,11 @@ import styles from './RecentReviews.module.css';
 
 interface RecentReviewsProps {
   reviews: ReviewPreview[];
-  /** Kan settes i tester for stabile relative tidspunkter. */
+  /** Can be set in tests for stable relative times. */
   now?: Date;
 }
 
-/** Feed med de siste studentdommene – viser at brukerdata lagres og vises. */
+/** The newest student reviews. Shows that user data is stored and shown. */
 export function RecentReviews({ reviews, now }: RecentReviewsProps) {
   if (reviews.length === 0) {
     return <p className={styles.empty}>Ingen har gitt en dom ennå. Bli den første!</p>;

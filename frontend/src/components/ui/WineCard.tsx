@@ -8,14 +8,14 @@ import styles from './WineCard.module.css';
 
 interface WineCardProps {
   wine: WineSummary;
-  /** Overskriftsnivå for vinnavnet, slik at kortet passer inn i sidens hierarki. */
+  /** Heading level for the wine name, so the card fits the heading structure of the page. */
   headingLevel?: 'h2' | 'h3' | 'h4';
 }
 
 /**
- * Vinkort brukt på forsiden og i søkeresultatet.
- * Hele kortet er klikkbart via en utvidet lenke på navnet (én tabstopp for lenken, og én for
- * hver av knappene for hjertet og bokmerket), i stedet for en lenke rundt alt.
+ * A wine card in a list of wines.
+ * The whole card is clickable through an expanded link on the name (one tab stop for the link,
+ * and one for each of the heart and bookmark buttons), instead of a link around everything.
  */
 export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) {
   const typeMeta = WINE_TYPES[wine.type];

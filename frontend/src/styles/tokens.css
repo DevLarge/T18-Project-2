@@ -1,9 +1,8 @@
 /*
- * Designtokens for Kork & Krone.
- * Vinrød erstatter lilla fra skissene, korkbeige erstatter gul.
- * Komponenter skal bare bruke de semantiske variablene (--color-*),
- * aldri rå palettverdier, slik at mørk modus og fremtidige justeringer
- * kan gjøres her alene.
+ * Design tokens for Kork & Krone.
+ * Wine red replaces the purple from the sketches, and cork beige replaces the yellow.
+ * Components only use the semantic variables (--color-*), never the raw palette
+ * values, so dark mode and later adjustments can be made here alone.
  */
 :root {
   /* Palett */
@@ -22,11 +21,11 @@
 
   --ink-900: #23171a;
   --ink-700: #4a3b3e;
-  --ink-500: #645558; /* ≥ 4,9:1 også på rød pastell */
+  --ink-500: #645558; /* ≥ 4.9:1 also on the red pastel */
   --paper: #fcf9f4;
   --white: #ffffff;
 
-  /* Pastell per vintype (bakgrunn på kort) */
+  /* Pastel per wine type (card backgrounds) */
   --type-red-bg: #f4dade;
   --type-white-bg: #f4efd2;
   --type-rose-bg: #f9e1e7;
@@ -60,7 +59,7 @@
   --color-focus-on-brand: var(--cork-300);
   --color-danger: #a1182b;
 
-  /* Typografi – systemfonter (ingen nedlasting, bærekraftig) */
+  /* Typography: system fonts (nothing to download, which is sustainable) */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-display: ui-serif, 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
   --text-xs: 0.8125rem;

@@ -1,11 +1,11 @@
 import type { WineType } from './types';
 
 interface WineTypeMeta {
-  /** Visningsnavn i entall, f.eks. på kort. */
+  /** Display name in the singular, for example on cards. */
   label: string;
-  /** Visningsnavn i flertall, f.eks. i kategorilisten. */
+  /** Display name in the plural, for example in the category list. */
   plural: string;
-  /** Verdien som brukes i URL-en: /sok?type=<slug>. */
+  /** The value used in the URL: /sok?type=<slug>. */
   slug: string;
 }
 
@@ -18,7 +18,7 @@ export const WINE_TYPES: Record<WineType, WineTypeMeta> = {
   FORTIFIED: { label: 'Sterkvin', plural: 'Sterkviner', slug: 'sterkvin' },
 };
 
-/** Fast rekkefølge i UI (ikke alfabetisk – de vanligste først). */
+/** Fixed order in the UI (not alphabetical: the most common first). */
 export const WINE_TYPE_ORDER: WineType[] = [
   'RED',
   'WHITE',

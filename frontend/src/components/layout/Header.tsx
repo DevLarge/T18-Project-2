@@ -6,7 +6,7 @@ import { LogoMark } from './Logo';
 import styles from './Header.module.css';
 
 interface HeaderProps {
-  /** Forsiden og søkesiden har egne store søkefelt, så headersøket skjules der. */
+  /** The landing and search pages have their own large search field, so it is hidden there. */
   showSearch?: boolean;
 }
 

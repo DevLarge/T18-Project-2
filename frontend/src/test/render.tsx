@@ -10,8 +10,8 @@ import { meMock } from './authMocks';
 import { LocationProbe } from './LocationProbe';
 
 /**
- * Rendrer et element inne i en MemoryRouter, med Apollo og innlogging som i appen.
- * Uten `mocks` er ingen logget inn. Bruk `screen.getByTestId('location')` for å sjekke navigasjon.
+ * Renders an element inside a MemoryRouter, with Apollo and login as in the app.
+ * Without `mocks`, nobody is logged in. Use `screen.getByTestId('location')` to check navigation.
  */
 export function renderWithRouter(
   ui: ReactElement,

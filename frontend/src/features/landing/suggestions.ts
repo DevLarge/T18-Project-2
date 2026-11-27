@@ -1,6 +1,6 @@
 import type { SearchState } from '../../lib/searchParams';
 
-/** Forslag som snarveier inn i søket. Lagt her så de er enkle å endre/teste. */
+/** Suggestions as shortcuts into the search. Kept here so they are easy to change and test. */
 export const SUGGESTIONS: { label: string; search: SearchState }[] = [
   { label: 'Til pizza', search: { foods: ['Pizza'] } },
   { label: 'Riesling', search: { grapes: ['Riesling'] } },
