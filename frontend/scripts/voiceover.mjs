@@ -107,12 +107,29 @@ async function go(urlPath) {
   await wait(2000);
 }
 
+/** Sends a GraphQL request with the page's cookies, so a login holds for the page too. */
+async function api(query) {
+  const response = await page.request.post(BASE + 'graphql', { data: { query } });
+  const { errors } = await response.json();
+  if (errors) throw new Error(errors[0].message);
+}
+
+/** Only logged-in users can review and keep lists. A new user each run has none of either. */
+const logIn = () =>
+  api(
+    `mutation { register(input: { username: "vo_${Date.now().toString(36)}", password: "voiceover123" }) { id } }`,
+  );
+const logOut = () => api('mutation { logout }');
+
 /** Focus first, then wait, so VoiceOver has read the control before the key press. */
 async function press(locator, key) {
   await locator.focus();
   await wait(1500);
   await page.keyboard.press(key);
 }
+
+/** A count as the app writes it, with spaces between thousands: «13 504». */
+const N = String.raw`\d[\d\s]*`;
 
 /*
  * The steps from docs/screen-reader.md. `expect` lists what VoiceOver must say at some point
@@ -124,7 +141,7 @@ const STEPS = [
     title: 'Front page: landmarks and headings',
     expected:
       'From the top: the skip link, «Hovedmeny», the h1, then the sections with their headings.',
-    expect: [/hovedmeny/i, /finn vinen medstudentene dine faktisk liker/i, /slik fungerer/i],
+    expect: [/hovedmeny/i, /finn vinen medstudentene dine\s+faktisk\s+liker/i, /slik fungerer/i],
     ms: 500,
     // VO + Right arrow from the top, item by item. The commands that jump to the next
     // heading or landmark are key presses, which need Automation permission for System Events.
@@ -132,7 +149,8 @@ const STEPS = [
       await go('');
       await page.getByRole('link', { name: 'Hopp til hovedinnhold' }).focus();
       await wait(1500);
-      const items = await readOn(50);
+      // The theme toggle and the category tiles come before «Slik fungerer» since #94 and #136.
+      const items = await readOn(90);
       notes.push(`From the top: ${items.join(' → ')}`);
       return items;
     },
@@ -149,11 +167,11 @@ const STEPS = [
   {
     title: 'Search «pinot» and press Enter',
     expected: 'The new page with its h1, «Utforsk viner», then «Viser … viner for «pinot»».',
-    expect: [/utforsk viner/i, /viser \d+ av \d+ viner for .?pinot/i],
+    expect: [/utforsk viner/i, new RegExp(`viser ${N} av ${N} viner for .?pinot`, 'i')],
     ms: 6000,
     async run() {
       await go('');
-      await page.getByRole('searchbox').first().focus();
+      await page.getByRole('combobox', { name: 'Hva har du lyst til å smake?' }).focus();
       await page.keyboard.type('pinot');
       await page.keyboard.press('Enter');
     },
@@ -175,7 +193,7 @@ const STEPS = [
   {
     title: 'Tick «Rødvin» with Space',
     expected: '«Rødvin, 11 viner, checked» (not «unchecked»), then the new number of hits.',
-    expect: [/rødvin/i, /viser \d+ av \d+ vin/i],
+    expect: [/rødvin/i, new RegExp(`viser ${N} av ${N} vin`, 'i')],
     reject: [/unchecked|ikke avkrysset|ikke markert/i],
     ms: 5000,
     async run() {
@@ -185,7 +203,7 @@ const STEPS = [
   {
     title: 'Remove the filter chip with Enter',
     expected: 'Focus on the next filter or on «Utforsk viner», then the new number of hits.',
-    expect: [/utforsk viner|fjern filteret/i, /viser \d+ av \d+ vin/i],
+    expect: [/utforsk viner|fjern filteret/i, new RegExp(`viser ${N} av ${N} vin`, 'i')],
     ms: 5000,
     async run() {
       await press(page.getByRole('link', { name: /^Fjern filteret/ }).first(), 'Enter');
@@ -209,6 +227,7 @@ const STEPS = [
     expect: [/0,5 av 5 stjerner/i, /1 av 5 stjerner/i, /1,5 av 5 stjerner/i],
     ms: 6000,
     async run() {
+      await logIn();
       await go('vin/181199');
       await press(page.getByRole('radio', { name: '0,5 av 5 stjerner' }), 'ArrowRight');
       await wait(1500);
@@ -258,6 +277,7 @@ const STEPS = [
     expect: [/feil brukernavn eller passord/i],
     ms: 6000,
     async run() {
+      await logOut();
       await go('konto');
       await page.getByRole('textbox', { name: 'Brukernavn' }).fill('finnesikke');
       await page.getByLabel('Passord').fill('feilpassord1');
