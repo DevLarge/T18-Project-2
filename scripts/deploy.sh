@@ -14,7 +14,7 @@
 #   /opt/project2/backups    database backups without the X-Wines ratings, the newest five
 #
 # The script stops at the first error. Everything is built and checked before the running
-# site is touched, so an error in the build leaves the site as it was.
+# site is touched, so a failing test or an error in the build leaves the site as it was.
 # First-time setup of the VM is in docs/vm.md.
 
 set -euo pipefail
@@ -79,11 +79,16 @@ update_checkout() {
 }
 
 build() {
-  step "Build the frontend"
-  (cd frontend && npm ci && npm run build)
+  step "Install the packages"
+  (cd frontend && npm ci)
+  (cd backend && npm ci)
 
-  step "Install and check the backend"
-  (cd backend && npm ci && npm run typecheck)
+  # The same checks as `npm run check` before a pull request: Prettier, ESLint, TypeScript, the
+  # tests with coverage limits, and the frontend build into frontend/dist, which is published
+  # below. So code that fails a check never reaches the site, even if it was merged. The
+  # Playwright tests are left out, because they need a browser installed on the VM.
+  step "Check and build"
+  node scripts/check.mjs || fail "a check failed, and its output is above. Nothing is published. Fix it in a new pull request, merge it and run again."
 }
 
 # Copies what will be published to a folder on the VM's own disk, as you. The checkout is in
