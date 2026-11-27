@@ -114,6 +114,7 @@ Searching and reading reviews never require login.
 | [Manual testing](docs/manual-testing.md) | How to test login, reviews, wine lists and the demo user by hand |
 | [Workflow](docs/workflow.md) | Issues, branches, reviews, `npm run check` and our conventions |
 | [Use of AI](docs/ai.md) | Tools, how we check AI-written code, an example and what we learned |
+| [Contributions](docs/contributions.md) | How the group worked, and what each member built and reviewed |
 | [Setup](docs/setup.md) and [database](docs/database.md) | Local installation, `.env` and PostgreSQL on macOS, Windows and Ubuntu |
 | [VM](docs/vm.md) | The deploy script, first-time setup, Apache, backups and loading the dataset |
 | [Further work](docs/further-work.md) | What we would do next, known issues and the issues we closed without building |

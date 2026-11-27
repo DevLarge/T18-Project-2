@@ -31,7 +31,7 @@ Short version of the course text. A full-stack, searchable catalogue that should
 - [x] Readable, well-structured code, commented for outside readers
 - [x] Reproducible: easy for others (staff) to install and run
 - [x] AI use documented, with our own control shown through issues, PRs, code review and systematic collaboration
-- [x] Individual contributions summarised in a separate file in Canvas/Blackboard, **not** in git
+- [x] Individual contributions summarised in a separate file in Canvas/Blackboard, **not** in git. Canvas had no place to hand this in, so the group's summary is in [Contributions](contributions.md)
 
 ## VM setup
 

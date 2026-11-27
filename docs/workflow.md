@@ -31,7 +31,7 @@ Run from the repository root:
 - **Language:** English in code, commits, PRs and docs. Norwegian (bokmål) in everything users see.
 - **Docs:** update `docs/` in the same PR as the change. The README stays short and links to the documents.
 - **AI:** allowed. AI-written code goes through the same checks and review, and the pull request says how we used it. See [Use of AI](ai.md).
-- **Personal:** time logs and contribution summaries go in Canvas/Blackboard, never in git.
+- **Personal:** time logs go in Canvas/Blackboard, never in git. A short summary of what each member did is in [Contributions](contributions.md).
 
 ## Tools
 
