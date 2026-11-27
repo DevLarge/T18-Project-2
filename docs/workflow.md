@@ -7,7 +7,8 @@
 3. **Commits:** small, in English, [Conventional Commits](https://www.conventionalcommits.org/) with the issue number:
    `feat(search): add filter chips (#35)`.
 4. **Check:** `npm run check` passes (see below).
-5. **Pull request:** links the issue (`Closes #33`) and says what was tested and how.
+5. **Pull request:** links the issue (`Closes #33`), says what was tested and how, and ends with one line on AI use:
+   `AI: Claude Code wrote the first fix and the test. We changed the card layout.` or `AI: none`.
 6. **Review:** another group member reviews (`.github/CODEOWNERS`), merges and closes the issue.
    Co-authorship does not stop that person from merging.
 
@@ -29,5 +30,5 @@ Run from the repository root:
 
 - **Language:** English in code, commits, PRs and docs. Norwegian (bokmål) in everything users see.
 - **Docs:** update README and `docs/` in the same PR as the change.
-- **AI:** allowed. AI-written code goes through the same checks and review, and we record how we used it.
+- **AI:** allowed. AI-written code goes through the same checks and review, and the pull request says how we used it. See [Use of AI](../README.md#use-of-ai).
 - **Personal:** time logs and contribution summaries go in Canvas/Blackboard, never in git.
