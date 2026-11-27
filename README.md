@@ -1,16 +1,8 @@
 # Kork & Krone
 
-**Last updated:** 26 November 2026
-**Submission:** 4 (working system, ready for feedback on every aspect)
-**Status:** In progress. See [Status for submission 4](#status-for-submission-4).
-
-<!--
-HOW TO MAINTAIN THIS FILE
-- Update "Last updated" in every pull request that changes this file.
-- Update the status table and "Plan ahead" when a feature is merged.
-- Comments like this one are guidance for us. They are not shown on git.ntnu.no.
-  Delete a comment when the section it describes is filled in.
--->
+**Last updated:** 27 November 2026
+**Submission:** Final submission, 27 November 2026
+**Status:** Done. See [Status](#status).
 
 Kork & Krone is a wine review site for students, inspired by Vivino. It is a group project in IT2810 Web Development at NTNU (group T18).
 
@@ -23,7 +15,7 @@ Students can search, filter and sort a catalogue of wines. Each wine shows one a
 
 ## Contents
 
-1. [Status for submission 4](#status-for-submission-4)
+1. [Status](#status)
 2. [Get started](#get-started) (and the [demo user](#demo-user))
 3. [Features](#features)
 4. [Architecture and technology choices](#architecture-and-technology-choices)
@@ -33,16 +25,16 @@ Students can search, filter and sort a catalogue of wines. Each wine shows one a
 8. [Testing](#testing)
 9. [Code quality and conventions](#code-quality-and-conventions)
 10. [Use of AI](#use-of-ai)
-11. [Plan ahead](#plan-ahead)
+11. [Further work and known issues](#further-work-and-known-issues)
 12. [Further documentation](#further-documentation)
 
 ---
 
-## Status for submission 4
+## Status
 
-Submission 4 should be a working system, ready for feedback on every aspect. The table shows where each
-part stands. We keep working between submissions, so reviewers may see changes that are not documented
-yet, depending on when the review is made.
+Every requirement for project 2 is met, and the table shows what is built. The site on the VM runs the
+same version as `main`. What we did not get to is listed under
+[Further work and known issues](#further-work-and-known-issues).
 
 | Area | Status | Note |
 |---|---|---|
@@ -61,17 +53,9 @@ yet, depending on when the review is made.
 | Reviews tied to accounts | Done | Writing a review requires login, and the username is shown as the author. Older anonymous reviews are kept as «Anonym student» |
 | Favourites, top 4, «Vil prøve» and «Har prøvd» per user | Done | Heart and bookmark on the wine cards, all three on the wine page, and «Endre topp 4» on «Min side». See [API](docs/api.md#wine-lists) |
 | Demo user for testing | Done | One-click button on `/konto`, or `demo` / `kork-og-krone`, see [Demo user](#demo-user) |
+| Search suggestions and search in your own reviews | Done | Up to five wines while typing on the landing page, and a search field on «Mine dommer» |
 | Larger dataset on the VM | Done | Full version: 100 646 wines and 21 013 536 ratings |
-| Continuous integration (CI) | Not yet started | Needs a self-hosted runner |
-
-### What we want feedback on
-
-We would like feedback on anything, but these are the parts we are least sure about:
-
-- The landing page: is it too much at once, and is the order of the sections right?
-- Student reviews: half stars with the mouse and the keyboard, and whether the distribution is understandable.
-- Accessibility, especially with a screen reader, which we have not tested with ourselves.
-- Architectural and technological choices, and the API design in docs/api.md.
+| Continuous integration (CI) | Not set up | git.ntnu.no has no runner for us. `npm run check` runs the same checks before every pull request instead, see [Workflow](#workflow) |
 
 ## Get started
 
@@ -183,6 +167,21 @@ Each row explains what we chose, why, and what else we considered. Added as the 
 | Testing | Vitest, React Testing Library, Playwright, axe | Vitest shares configuration with Vite. Playwright tests real browsers, also on mobile | Jest, Cypress |
 | Deployment | Apache serves static files, the backend runs as a systemd service, and one script (`scripts/deploy.sh`) updates both | Matches the course VM. The backend starts again after a crash or a restart of the VM, and a deploy is the same steps every time | Starting the backend by hand with `nohup`, which we did first |
 
+### State management
+
+We have no global store such as Redux. State lives in two places, each chosen for what it holds:
+
+- **Server data in the Apollo cache.** Wines, reviews, lists and the logged-in user are normalised by
+  id, so a wine changed in one place (a new review, a heart on a card) is updated everywhere it is
+  shown. `typePolicies` in `frontend/src/lib/apollo.ts` merge the pages of «Last inn flere» into one
+  list per search, filter and sort, and the same for the lists and reviews on «Min side». The list
+  buttons change at once with an optimistic answer, and go back with a message if saving fails.
+- **User choices in the URL.** Search text, filters, sort order and the order on «Min side» are URL
+  parameters, so a reload, a shared link and the back button all give the same result. The search
+  field keeps its text in React state and writes it to the URL after 300 ms.
+
+What is left is local to one component, such as whether a dialog is open, and stays in `useState`.
+
 See [API](docs/api.md) for the schema and example queries.
 
 ## Data
@@ -235,8 +234,6 @@ After the import, the VM has 2.7 GB of disk left.
 The ratings file is 1 GB, which is larger as one string than Node allows, so the import reads it line
 by line and writes it in batches of 5 000. That keeps the memory use flat, whichever version is loaded.
 
-This is subject to change as needed.
-
 Citation: de Azambuja, R.X.; Morais, A.J.; Filipe, V. X-Wines: A Wine Dataset for Recommender Systems and Machine Learning. *Big Data Cogn. Comput.* 2023, 7, 20. https://doi.org/10.3390/bdcc7010020
 
 ## Accessibility
@@ -270,7 +267,8 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 
 ### Some known gaps
 
-- VoiceOver has been tested on macOS with Safari, automated and by hand. NVDA on Windows and VoiceOver on iPhone are not tested yet. See [screen reader testing](docs/screen-reader.md).- eslint-plugin-jsx-a11y is not set up yet.
+- VoiceOver has been tested on macOS with Safari, automated and by hand. NVDA on Windows and VoiceOver on iPhone are not tested yet. See [screen reader testing](docs/screen-reader.md).
+- eslint-plugin-jsx-a11y is not set up. The axe tests on components and pages cover many of the same rules.
 
 ## Sustainability
 
@@ -293,7 +291,7 @@ We follow the principle from the course: measure, set a budget and show the numb
 - DataLoader batches the lookups a page needs, so a page of wines runs one query per field instead of one per wine.
 - The Apollo cache, so we do not fetch the same data twice. Going back to a wine the user has already seen sends no requests at all.
 - Debounce on the search field (300 ms). An end-to-end test checks that a whole word sends only one search.
-- Apache compresses HTML, CSS and JavaScript with gzip. The main JavaScript file goes from 435 kB to 136 kB.
+- Apache compresses HTML, CSS and JavaScript with gzip. The main JavaScript file goes from 377 kB to 119 kB.
 - Apache sends cache headers for the built files. The JavaScript and CSS files have a hash of their content in the name, so the browser keeps them for a year and does not ask for them again (`Cache-Control: public, max-age=31536000, immutable`). `index.html` gets `no-cache`: the browser asks on every visit if it has changed, and gets a short «not changed» answer when it has not. Before, Apache sent only an `ETag`, so the browser had to guess how long to keep each file or ask again for every one. The [VM guide](docs/vm.md#cache-headers) has the configuration.
 - The main area of every page is at least one screen tall, so the footer does not jump while a page's code loads (see the layout shift below).
 
@@ -302,44 +300,49 @@ We follow the principle from the course: measure, set a budget and show the numb
 
 ### Budget and measurements
 
-Measured on 23 November 2026 on the VM, with the Full dataset (100 646 wines). The bytes are what
-actually went over the network (`transferSize` from the browser's Resource Timing API), so compressed
-files count at their compressed size. A first visit is with an empty cache, a repeat visit is a reload
-afterwards.
+Measured on 27 November 2026 on the VM, after the last deploy, with the Full dataset (100 646 wines).
+The bytes are what actually went over the network (`transferSize` from the browser's Resource Timing
+API), so compressed files count at their compressed size. For a first visit, we loaded every file the
+page had used again without the cache. A repeat visit is a reload afterwards.
 
 | Metric | Budget | Measured | Date | How we measure |
 |---|---|---|---|---|
-| JavaScript on the landing page (gzip) | Less than 150 kB | 163.6 kB (over budget) | 23 Nov 2026 | Transferred JavaScript on the VM, from Resource Timing |
-| Data transferred, landing page | Less than 300 kB | 172.5 kB in 20 requests on the first visit, 6.6 kB on a repeat visit | 23 Nov 2026 | Resource Timing on the VM |
-| Data transferred, wine page | Less than 300 kB | 173.8 kB on the first visit, 14.6 kB on a repeat visit, 0 kB back to the same wine within the app | 23 Nov 2026 | Same method |
-| Data transferred in a fixed search scenario | Less than 500 kB | 335.3 kB: 289.8 kB of code and styles, and 45.5 kB from the API in 7 requests | 23 Nov 2026 | Same method, through the whole scenario |
-| Lighthouse (mobile) | Performance at least 90, accessibility 100 | On the VM: performance 78, accessibility 100, best practices 74, SEO 100 on the landing page, and 79 / 100 / 74 / 100 on the search page | 23 Nov 2026 | Lighthouse in Chrome DevTools, incognito, against the VM |
+| JavaScript on the landing page (gzip) | Less than 150 kB | 181.3 kB (over budget) | 27 Nov 2026 | Transferred JavaScript on the VM, from Resource Timing |
+| Data transferred, landing page | Less than 300 kB | 198.3 kB in 22 requests on the first visit, 7.6 kB on a repeat visit | 27 Nov 2026 | Resource Timing on the VM |
+| Data transferred, wine page | Less than 300 kB | 187.1 kB on the first visit, 5.2 kB on a repeat visit, 0 kB back to the same wine within the app | 27 Nov 2026 | Same method |
+| Data transferred in a fixed search scenario | Less than 500 kB | 252.4 kB: 204.2 kB of code and styles, and 48.2 kB from the API in 7 requests | 27 Nov 2026 | Same method, through the whole scenario |
+| Lighthouse (mobile) | Performance at least 90, accessibility 100 | On the VM: performance 93, accessibility 100, best practices 78, SEO 100 on the landing page, and 95 / 100 / 78 / 100 on the search page | 27 Nov 2026 | Lighthouse in Chrome DevTools, incognito, against the VM |
 | Cumulative Layout Shift (CLS) | Less than 0.1 | 0.356 on the VM before the fix. 0.021 on the landing page and 0.005 on the search page after it, measured locally | 23 Nov 2026 | Lighthouse, as above |
-| CO2 per visit | Less than 0.1 g | Landing page 0.026 g (0.001 g repeat visit), wine page 0.026 g (0.002 g repeat visit), the whole search scenario 0.051 g | 23 Nov 2026 | CO2.js 0.16, Sustainable Web Design model v4 (`perVisit`), with the transferred bytes |
+| CO2 per visit | Less than 0.1 g | Landing page 0.029 g (0.001 g repeat visit), wine page 0.028 g (0.001 g repeat visit), the whole search scenario 0.037 g | 27 Nov 2026 | CO2.js 0.16, Sustainable Web Design model v4 (`perVisit`), with the transferred bytes |
 
 The search scenario is: open the landing page, search for "riesling", filter on white wine, and load one
 more page of results. We first planned red wine, but there are only 7 red rieslings, too few for a second
 page, so we changed it to white wine.
 
-**What the numbers show.** A first visit is mostly code: 163.6 of the 172.5 kB on the landing page is
+**What the numbers show.** A first visit is mostly code: 181.3 of the 198.3 kB on the landing page is
 JavaScript. After that, the browser keeps the code and Apollo keeps the data, so a repeat visit costs
-6.6 kB, and moving around inside the app costs only the data for what is new. The whole search scenario,
+7.6 kB, and moving around inside the app costs only the data for what is new. The whole search scenario,
 with two pages of results, stays well under its budget.
 
 **JavaScript over budget.** The landing page has been over the 150 kB budget since we added Apollo
-Client. Lighthouse reports 46 kB of JavaScript that the landing page loads without using. We keep the
-budget rather than raising it, and look at splitting out more of the code that only other pages need.
+Client, and the search suggestions on 26 November added 17.7 kB more, mostly Downshift. We chose
+Downshift because a combobox that works with a keyboard and a screen reader is easy to get subtly wrong.
+We keep the budget rather than raising it. The next step would be to load the suggestions only when the
+user starts typing.
+
+**The search scenario came out 83 kB lighter than on 23 November.** Most of that is likely the change in
+how we measured the first visit, not a real saving, so we do not count it as an improvement.
 
 **Layout shift.** Lighthouse showed that the low performance score came mainly from Cumulative Layout
 Shift: 0.356, where under 0.1 is good. While a page's code loaded, only «Laster …» was in the main area,
 so the footer sat high up and was pushed down when the page came. We gave the main area a minimum height
-of one screen, and CLS went down to 0.021 on the landing page and 0.005 on the search page. These after
-numbers are from a local build (`npm run build` and `npm run preview`), because the fix was not on the VM
-yet. Local runs have no network between the browser and the server, so we only compare CLS from them,
-not the other numbers.
+of one screen, and CLS went down to 0.021 on the landing page and 0.005 on the search page, measured on a
+local build (`npm run build` and `npm run preview`). With the fix on the VM, performance went from 78 to
+93 on the landing page and from 79 to 95 on the search page.
 
-**Best practices 74.** The VM serves the site over HTTP, not HTTPS, which Lighthouse marks down. The same
-build gets 96 locally, where Chrome treats `localhost` as secure.
+**Best practices 78.** The VM serves the site over HTTP, not HTTPS, which Lighthouse marks down. The same
+build gets 96 locally, where Chrome treats `localhost` as secure. Run Lighthouse in an incognito window:
+with extensions in the browser, the same page got 56.
 
 **Earlier numbers.** On 30 October, Lighthouse performance was 39, mainly because Apache did not
 compress files at the time and the test was run over VPN. Turning on compression took it to 78.
@@ -348,15 +351,21 @@ compress files at the time and the test was run over VPN. Turning on compression
 
 | Level | Tools | What we test | Number of tests |
 |---|---|---|---|
-| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the list buttons, «Min side», the list pages, the reviews page and «Endre topp 4», the cache rules for the lists, an expired session, loading, empty and error states, and axe on each component | 421 in 46 files |
-| Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting and for the search in a user's reviews, review validation, and passwords, sessions and rate limiting | 147 in 17 files (42 tests, 4 files skipped: they need a test database) |
-| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), «Min side» from login to logout with the top 4 chosen with the keyboard, click targets of at least 44 × 44 px and visible focus on the main pages, and no axe violations (WCAG 2.1 AA) | 110 (6 skipped) |
-| API | Vitest with Apollo Server (`executeOperation`) | Login, reviews, wine lists, the top 4 and the demo user through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Count again |
+| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the list buttons, «Min side», the list pages, the reviews page and «Endre topp 4», the cache rules for the lists, an expired session, loading, empty and error states, and axe on each component | 488 in 49 files |
+| Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting and for the search in a user's reviews, review validation, and passwords, sessions and rate limiting | 214 in 19 files. 160 run without a database; the 54 others, in 4 files, need a test database |
+| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), «Min side» from login to logout with the top 4 chosen with the keyboard, click targets of at least 44 × 44 px and visible focus on the main pages, and no axe violations (WCAG 2.1 AA) | 134 in 10 files, desktop and mobile together. A few run on only one of them, such as the filter dialog on mobile |
+| API | Vitest with Apollo Server (`executeOperation`) | Login, reviews, wine lists, the top 4 and the demo user through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Part of the backend count above |
 | End-to-end with the backend | Playwright, desktop | The same pages against the real backend and a PostgreSQL test database (`TEST_DATABASE_URL`), with nothing stubbed: search, filter, sorting and «Last inn flere» on the 100 test wines, a new user with login, logout and a wrong password, a review from search to «Min side», a favourite that follows the user to another browser, and two users who review the same wine. See [API](docs/api.md#end-to-end-tests-with-the-backend) | 11 in 5 files |
 
-Counted on 16 November 2026. The skipped backend tests run the user store against a real database, and need `TEST_DATABASE_URL`.
+Counted on 27 November 2026. The backend tests that need a database are skipped without `TEST_DATABASE_URL`.
 
-**Coverage (frontend, 7 November 2026):** lines 98.93 %, branches 85.3 %, functions 97.14 %, statements 90.97 %.
+**Coverage (frontend, 27 November 2026):** lines 98.25 %, branches 87.44 %, functions 95.1 %, statements 92.75 %.
+
+**Slow tests.** Some component tests run axe, which is slow. When the whole suite runs at once on a busy
+machine, one of them can time out or fail, and it passes when run again or on its own. We have not found
+the cause, and we do not raise the timeouts, since that would only hide it. Run the file on its own, for
+example `npx vitest run src/features/wine/WinePage.test.tsx`, before treating such a failure as a bug
+([#148](https://git.ntnu.no/IT2810-H26/T18-Project-2/issues/148)).
 
 Vitest enforces a minimum of 80 % for lines, functions and statements and 75 % for branches (`vitest.config.ts`).
 We will add the missing tests before raising the limits further, and we do not lower the limits to make the run pass.
@@ -389,12 +398,7 @@ npm test
 
 - ESLint and Prettier in both frontend and backend, with the same settings. The frontend also has the React Hooks rules.
 - Strict TypeScript in both frontend and backend. Both use TypeScript 6, because typescript-eslint does not support TypeScript 7 yet.
-
-<!--
-When added, write: "eslint-plugin-jsx-a11y checks accessibility rules in JSX."
-When CI is set up, write what it runs, for example: "CI runs lint, type checking, tests with coverage and build on every pull request."
-If git.ntnu.no has no CI runners, write that, and describe the alternative (for example husky with lint-staged before each commit).
--->
+- No CI: git.ntnu.no has no runner for us. Instead, `npm run check` runs the same checks on our own machines before every pull request, and the reviewer runs it too.
 
 ### Code structure
 
@@ -402,7 +406,8 @@ If git.ntnu.no has no CI runners, write that, and describe the alternative (for 
 frontend/src/
   app/           routes and the app shell
   components/    shared components (layout/ and ui/)
-  features/      one folder per feature: landing/, search/, wine/, my/
+  features/      one folder per feature: landing/, search/, wine/, my/ («Min side»),
+                 lists/ (the list buttons) and auth/ (login and the demo user)
   hooks/         shared React hooks
   lib/           pure functions and types
   styles/        design tokens and global CSS
@@ -411,7 +416,11 @@ backend/src/
   resolvers.ts   GraphQL resolvers
   loaders.ts     DataLoader batching
   wine-query.ts  builds the SQL for search, filtering and sorting
+  review-query.ts builds the SQL for the search in a user's reviews
+  rating-stats.ts keeps the stored average and count on each wine up to date
   auth/          user accounts, passwords and sessions
+  lists/         favourites, top 4, «Vil prøve» and «Har prøvd»
+  demo/          the demo user
   scripts/       import of X-Wines, the demo user, and cleanup of test users
 backend/migrations/  database migrations (node-pg-migrate)
 ```
@@ -474,45 +483,29 @@ We use AI tools to plan, to write and change code and tests, to find the cause o
 
 Every pull request description ends with one line that says which AI tool was used and for what, for example «AI: Claude Code wrote the first fix and the test. We changed the card layout.» If no AI was used, the line says «AI: none». We do not mark single commits.
 
-## Plan ahead
+## Further work and known issues
 
-### Next: towards the final submission
+### Further work
 
-- [x] Login in the interface: forms for register and login, and reviews tied to the account instead of the anonymous ID.
-- [x] Favourites with a top 4, «Vil prøve» and «Har prøvd» stored per user (backend and API).
-- [x] The lists in the interface: heart, bookmark and «Har prøvd» on the wines.
-- [x] Profile page («Min side») with the top 4, the lists and the user's reviews.
-- [x] Wishlist stored in the backend, so it follows the user between devices.
-- [ ] Calmer landing page: less text, and a separate «Om» page.
-- [ ] CI, an enforced coverage threshold, and eslint-plugin-jsx-a11y.
-- [x] Measure sustainability and fill in the budget table.
-- [ ] Compress API responses and set cache header in Apache.
-- [x] Screen reader test.
-- [x] A written reflection on the use of AI.
-- [x] Prettier and ESLint in the backend, like in the frontend.
+What we would do next, in the order we would do it:
 
-### Done
+- Load the search suggestions only when the user starts typing, to bring the landing page back under the 150 kB JavaScript budget.
+- Compress the API's JSON responses in Apache. Today they are sent uncompressed.
+- Keyset pagination instead of an offset, so pages deep into a large result stay fast.
+- Run the backend with `NODE_ENV=production` on the VM, so API errors do not include a stack trace.
+- Make the deploy script check that the service itself answers, not only that something answers on port 3001.
+- CI with a self-hosted runner, and eslint-plugin-jsx-a11y.
+- A calmer landing page with less text, and a separate «Om» page.
+- Other users' public profiles, and searching for and following other users.
 
-- [x] Search, filtering, sorting and pagination in the database, with the whole result set.
-- [x] Wine detail page.
-- [x] Student reviews: GraphQL mutation, database tables, validation, and the new rating shown at once.
-- [x] Half stars, a shared average and the rating distribution.
-- [x] «Min side» with the top 4, the lists and the reviews, and a page for each.
-- [x] User accounts in the backend.
-- [x] Database migrations.
-- [x] Larger dataset on the VM.
-
-### Some known issues
+### Known issues
 
 - Country is not part of the search text, because the country filter covers it.
-- The search suggestions add about 13 kB (gzip) of JavaScript to the landing page, which is already over budget. Not measured on the VM yet.
-- The cursors in the API hold an offset, which is slower deep into large results. To be solved together with the larger dataset.
+- The cursors in the API hold an offset, which is slower deep into large results. With the Full dataset, the first pages still answer in under 60 ms (see the [load test](#load-test-with-the-full-dataset)).
 - The database and its user are still called `vinmonopolet` and `vinmonopolet_app`, from before we switched dataset. Renaming would mean everyone rebuilding their database, so we kept the names.
-- Reviews from before login have no account and are shown as «Anonym student». The old `student` table they belong to will be removed later.
-
-<!--
-Remove known issues as they are fixed.
--->
+- Reviews from before login have no account and are shown as «Anonym student». The old `student` table they belong to is still in the database.
+- API errors include a stack trace with file paths on the VM, because the backend does not run with `NODE_ENV=production`.
+- The deploy script checks that something answers on port 3001, not that it is the new backend. On 27 November, a backend started by hand from a group member's home folder still held the port, and the check passed with old code. If a new feature is missing after a deploy, run `sudo ss -ltnp | grep 3001` on the VM and check that the process is the `project2-backend` service.
 
 ## Further documentation
 
