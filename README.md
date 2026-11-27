@@ -60,7 +60,7 @@ yet, depending on when the review is made.
 | User accounts | Done | Register, log in and log out at `/konto`, with sessions in PostgreSQL and an `httpOnly` cookie |
 | Reviews tied to accounts | Done | Writing a review requires login, and the username is shown as the author. Older anonymous reviews are kept as «Anonym student» |
 | Favourites, top 4, «Vil prøve» and «Har prøvd» per user | Done | Heart and bookmark on the wine cards, all three on the wine page, and «Endre topp 4» on «Min side». See [API](docs/api.md#wine-lists) |
-| Demo user for testing | Done | `demo` / `kork-og-krone`, see [Demo user](#demo-user) |
+| Demo user for testing | Done | One-click button on `/konto`, or `demo` / `kork-og-krone`, see [Demo user](#demo-user) |
 | Larger dataset on the VM | Done | Full version: 100 646 wines and 21 013 536 ratings |
 | Continuous integration (CI) | Not yet started | Needs a self-hosted runner |
 
@@ -101,7 +101,8 @@ To deploy on the VM, run `./scripts/deploy.sh` there. See the [VM guide](docs/vm
 
 ### Demo user
 
-To try the features that need login without registering, log in at `/konto` with:
+To try the features that need login without registering, go to `/konto` and press
+**«Logg inn som demobruker»**. No username or password is needed. You can also log in with:
 
 | Username | Password |
 |---|---|
@@ -109,6 +110,9 @@ To try the features that need login without registering, log in at `/konto` with
 
 The user has favourites with a top 4, wines on «Vil prøve» and «Har prøvd», and some reviews. It exists
 on the VM, and locally after `npm run db:seed:demo`.
+
+Wrong passwords never lock the demo user, so nobody can lock the graders out. A demo login lasts
+24 hours. «Min side» and `/konto` say when you are logged in as the demo user.
 
 Everyone with the link can log in as `demo` and change its lists and reviews, and the lists are
 public. Do not store anything private on this user. If someone has left it in a strange state, run

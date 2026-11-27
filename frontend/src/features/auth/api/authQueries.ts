@@ -42,6 +42,17 @@ export const LOGIN_MUTATION = gql`
   }
 `;
 
+/** Logs in as the shared demo user, without a password. */
+export const LOGIN_AS_DEMO_MUTATION = gql`
+  mutation LoginAsDemo {
+    loginAsDemo {
+      id
+      username
+      createdAt
+    }
+  }
+`;
+
 export const LOGOUT_MUTATION = gql`
   mutation Logout {
     logout

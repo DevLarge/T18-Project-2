@@ -38,7 +38,7 @@ export async function register(page: Page, username = newUsername()) {
 export async function logIn(page: Page, username: string, password = PASSWORD) {
   await page.goto('./konto');
   await fillCredentials(page, username, password);
-  await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Logg inn', exact: true }).click();
 }
 
 /** Logs out with the button on the account page. */

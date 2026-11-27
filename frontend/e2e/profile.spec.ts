@@ -17,7 +17,7 @@ const topPlaces = (page: Page) =>
 async function logIn(page: Page) {
   await page.getByRole('textbox', { name: 'Brukernavn' }).fill('kari');
   await page.getByLabel('Passord').fill('langt-nok-passord');
-  await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Logg inn', exact: true }).click();
 }
 
 /** Focuses a button and presses Enter, as a keyboard user does. */
@@ -75,7 +75,9 @@ test.describe('Min side', () => {
     // Log out: «Min side» asks for login again.
     await page.goto('./konto');
     await page.getByRole('button', { name: 'Logg ut' }).click();
-    await expect(page.getByRole('main').getByRole('button', { name: 'Logg inn' })).toBeVisible();
+    await expect(
+      page.getByRole('main').getByRole('button', { name: 'Logg inn', exact: true }),
+    ).toBeVisible();
     await page.goto('./mine');
     await expect(page).toHaveURL(/\/konto$/);
   });

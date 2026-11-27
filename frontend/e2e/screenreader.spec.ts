@@ -125,7 +125,7 @@ test.describe('Skjermleser og fokus', () => {
     await page.goto('./konto');
     await page.getByRole('textbox', { name: 'Brukernavn' }).fill('ola');
     await page.getByLabel('Passord').fill('feilpassord');
-    const submit = page.getByRole('main').getByRole('button', { name: 'Logg inn' });
+    const submit = page.getByRole('main').getByRole('button', { name: 'Logg inn', exact: true });
     await submit.focus();
     await page.keyboard.press('Enter');
 

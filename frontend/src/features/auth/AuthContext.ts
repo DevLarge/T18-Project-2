@@ -15,6 +15,8 @@ export interface AuthContextValue {
   /** Returns a Norwegian message (and the field it is about) when it fails, and null when it worked. */
   register: (credentials: Credentials) => Promise<AuthFailure | null>;
   login: (credentials: Credentials) => Promise<AuthFailure | null>;
+  /** Logs in as the shared demo user, with no password. Answers like login. */
+  loginAsDemo: () => Promise<AuthFailure | null>;
   /** Returns a Norwegian message when it fails, and null when it worked. */
   logout: () => Promise<string | null>;
 }

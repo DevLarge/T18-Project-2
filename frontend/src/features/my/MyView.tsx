@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
+import { DemoNotice } from '../auth/components/DemoNotice';
 import { formatMonthYear, pluralize } from '../../lib/format';
 import { buildSearchUrl } from '../../lib/searchParams';
 import type { ListPreview, MyProfileResult } from './api/useMyProfile';
@@ -46,6 +47,7 @@ export function MyView({ profile, loading, error, refetch, now }: MyViewProps) {
           <p className={styles.member}>
             <strong>{profile.username}</strong> · Medlem siden {formatMonthYear(profile.createdAt)}
           </p>
+          <DemoNotice username={profile.username} />
 
           <TopFavourites
             wines={profile.topFavourites}

@@ -38,6 +38,7 @@ const CODES: Record<string, AuthFailure> = {
   INVALID_CREDENTIALS: { message: 'Feil brukernavn eller passord.' },
   TOO_MANY_ATTEMPTS: { message: 'For mange forsøk. Vent litt og prøv igjen.' },
   UNAUTHENTICATED: { message: 'Du må være logget inn for å gjøre dette.' },
+  DEMO_USER_MISSING: { message: 'Demobrukeren er ikke satt opp på denne serveren ennå.' },
 };
 
 const isReason = (value: unknown): value is CredentialsReason =>
