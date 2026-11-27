@@ -15,6 +15,9 @@ import { defineConfig, devices } from '@playwright/test';
 const BACKEND_PORT = 3101;
 const FRONTEND_PORT = 4174;
 const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
+// Its own build folder, so a `vite build` into dist/ while the tests run can not empty the
+// folder this server reads from (see playwright.config.ts).
+const OUT_DIR = 'node_modules/.cache/e2e-api-dist';
 const testDatabase = process.env.TEST_DATABASE_URL;
 
 export default defineConfig({
@@ -36,7 +39,7 @@ export default defineConfig({
           reuseExistingServer: false,
         },
         {
-          command: `npm run build && npm run preview -- --port ${FRONTEND_PORT} --strictPort`,
+          command: `npm run build -- --outDir ${OUT_DIR} && npm run preview -- --outDir ${OUT_DIR} --port ${FRONTEND_PORT} --strictPort`,
           env: { BACKEND_URL },
           url: `http://localhost:${FRONTEND_PORT}/project2/`,
           reuseExistingServer: false,
