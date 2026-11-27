@@ -11,11 +11,11 @@ const STEPS = [
   },
   {
     title: 'Gi din dom',
-    text: 'Gi vinen 1 til 5 stjerner, skriv en kort kommentar og hjelp neste student.',
+    text: 'Gi vinen fra en halv til 5 stjerner, skriv en kort kommentar og hjelp neste student.',
   },
 ];
 
-/** Forklarer konseptet med én gang, slik at nye brukere skjønner hva siden er. */
+/** Explains the concept at once, so new users understand what the site is. */
 export function HowItWorks() {
   return (
     <section className={`container ${styles.section}`} aria-labelledby="how-title">
