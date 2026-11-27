@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router';
 import { useAuth } from '../../features/auth/useAuth';
 import { SearchForm } from '../ui/SearchForm';
 import { LogoMark } from './Logo';
+import { ThemeToggle } from './ThemeToggle';
 import styles from './Header.module.css';
 
 interface HeaderProps {
@@ -86,6 +87,8 @@ export function Header({ showSearch = true }: HeaderProps) {
               )}
             </ul>
           </nav>
+
+          <ThemeToggle />
         </div>
       </div>
     </header>

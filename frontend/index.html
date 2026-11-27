@@ -10,6 +10,15 @@
     />
     <!-- Without this link the browser asks for /favicon.ico at the server root, which gives 404. -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Sets the chosen theme before first paint, so there is no flash. Keep in sync with useTheme.ts. -->
+    <script>
+      try {
+        var theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        /* Storage is blocked: follow the system. */
+      }
+    </script>
     <title>Kork &amp; Krone – vin anmeldt av studenter</title>
   </head>
   <body>

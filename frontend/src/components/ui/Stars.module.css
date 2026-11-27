@@ -24,13 +24,6 @@
 }
 
 .fill {
-  fill: var(--color-brand);
-  stroke: var(--color-brand);
-}
-
-@media (prefers-color-scheme: dark) {
-  .fill {
-    fill: var(--cork-300);
-    stroke: var(--cork-300);
-  }
+  fill: var(--color-emphasis);
+  stroke: var(--color-emphasis);
 }
