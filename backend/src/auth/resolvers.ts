@@ -35,6 +35,10 @@ export const authResolvers = {
       return toGraphQLUser(await auth.login(input));
     },
 
+    async loginAsDemo(_parent: unknown, _args: unknown, { auth }: AuthResolverContext) {
+      return toGraphQLUser(await auth.loginAsDemo());
+    },
+
     async logout(_parent: unknown, _args: unknown, { auth }: AuthResolverContext) {
       await auth.logout();
       return true;

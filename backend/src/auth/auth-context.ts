@@ -12,6 +12,7 @@ export interface AuthContext {
   requireUser(): Promise<PublicUser>;
   register(input: CredentialsInput): Promise<PublicUser>;
   login(input: CredentialsInput): Promise<PublicUser>;
+  loginAsDemo(): Promise<PublicUser>;
   logout(): Promise<void>;
 }
 
@@ -44,6 +45,7 @@ export function createAuthContext(
 
     register: (input) => signIn(() => service.register(input)),
     login: (input) => signIn(() => service.login(input)),
+    loginAsDemo: () => signIn(() => service.loginAsDemo()),
 
     async logout() {
       await service.logout(token);
