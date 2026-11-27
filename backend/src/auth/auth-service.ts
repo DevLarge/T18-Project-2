@@ -1,6 +1,7 @@
 // Registration, login, logout and "who is this?". Knows nothing about HTTP or GraphQL fields:
 // it gets a UserStore and returns users and session tokens.
 import {
+  DEMO_MAX_SESSIONS,
   DEMO_SESSION_HOURS,
   DEMO_USERNAME,
   LOGIN_ATTEMPT_WINDOW_MS,
@@ -39,6 +40,7 @@ export interface AuthResult {
 export interface AuthServiceOptions {
   sessionDays?: number;
   demoSessionHours?: number;
+  demoMaxSessions?: number;
   demoUsername?: string;
   now?: () => Date;
   /** Tests use cheaper parameters so they run fast. */
@@ -61,6 +63,7 @@ export function createAuthService(store: UserStore, options: AuthServiceOptions 
   const {
     sessionDays = SESSION_DAYS,
     demoSessionHours = DEMO_SESSION_HOURS,
+    demoMaxSessions = DEMO_MAX_SESSIONS,
     demoUsername = DEMO_USERNAME,
     now = () => new Date(),
     scryptParams = DEFAULT_SCRYPT_PARAMS,
@@ -87,7 +90,10 @@ export function createAuthService(store: UserStore, options: AuthServiceOptions 
 
   async function finishLogin(user: UserRecord): Promise<AuthResult> {
     await store.deleteExpiredSessions(); // Cheap with the index, and keeps the table small.
-    return { user: toPublicUser(user), session: await startSession(user) };
+    const session = await startSession(user);
+    // The new session is the newest, so it is always among those kept. See DEMO_MAX_SESSIONS.
+    if (user.username === demoUsername) await store.deleteOldestSessions(user.id, demoMaxSessions);
+    return { user: toPublicUser(user), session };
   }
 
   return {

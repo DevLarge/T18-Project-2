@@ -19,6 +19,8 @@ export interface UserStore {
   deleteSession(tokenHash: Buffer): Promise<void>;
   /** Returns the number of sessions removed. */
   deleteExpiredSessions(): Promise<number>;
+  /** Keeps the user's `keep` newest sessions (by created_at) and removes the rest. Returns how many were removed. */
+  deleteOldestSessions(userId: number, keep: number): Promise<number>;
 }
 
 interface UserRow {
@@ -82,6 +84,22 @@ export function createPgUserStore(pool: Pool): UserStore {
 
     async deleteExpiredSessions() {
       const result = await pool.query('DELETE FROM user_session WHERE expires_at <= now()');
+      return result.rowCount ?? 0;
+    },
+
+    async deleteOldestSessions(userId, keep) {
+      // Newest by created_at, not by expires_at: an older session can expire later than a new one
+      // (for example one made before demo sessions were shortened), and the new one must stay.
+      // Uses the index on user_id. Ties are broken by token_hash, so the result is the same each time.
+      const result = await pool.query(
+        `DELETE FROM user_session
+                WHERE token_hash IN (
+                    SELECT token_hash FROM user_session
+                    WHERE user_id = $1
+                    ORDER BY created_at DESC, token_hash
+                    OFFSET $2)`,
+        [userId, keep],
+      );
       return result.rowCount ?? 0;
     },
   };

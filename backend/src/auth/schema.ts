@@ -1,4 +1,6 @@
 // GraphQL types for users and login. Extends Query and Mutation from ../schema.ts.
+import { DEMO_SESSION_HOURS } from './config';
+
 export const authTypeDefs = `#graphql
     "A registered user. Only public fields: the password hash and the sessions never leave the backend."
     type User {
@@ -30,7 +32,7 @@ export const authTypeDefs = `#graphql
 
     """
     Logs in as the shared demo user without a password and sets the session cookie. The session
-    lasts 24 hours. Errors: DEMO_USER_MISSING when the demo user has not been created.
+    lasts ${DEMO_SESSION_HOURS} hours. Errors: DEMO_USER_MISSING when the demo user has not been created.
     """
     loginAsDemo: User!
 

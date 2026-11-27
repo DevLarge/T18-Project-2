@@ -11,11 +11,17 @@ export const SESSION_DAYS = 30;
  */
 export const DEMO_USERNAME = 'demo';
 
-/**
- * How long a demo login lasts. loginAsDemo needs no password, so a script could create many
- * sessions; short sessions keep the table small, as expired ones are removed at each login.
- */
+/** How long a demo login lasts, with the button or with the password. */
 export const DEMO_SESSION_HOURS = 24;
+
+/**
+ * The most demo sessions kept at once. loginAsDemo needs no password and costs no hashing, so a
+ * script could create many sessions a second. At each demo login the oldest demo sessions past
+ * this number are removed, so the table cannot grow without limit. A cap on the mutation itself
+ * would let a script use it up and lock the graders out, which is what the demo user must avoid.
+ * Worst case, someone spamming logs out other demo users, who can press the button again.
+ */
+export const DEMO_MAX_SESSIONS = 1000;
 
 /** Failed logins allowed per username before it is paused. The demo user is never paused. */
 export const MAX_LOGIN_ATTEMPTS = 10;

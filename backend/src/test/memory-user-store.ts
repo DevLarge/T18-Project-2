@@ -45,6 +45,13 @@ export function createMemoryUserStore(now: () => Date = () => new Date()) {
       }
       return removed;
     },
+
+    async deleteOldestSessions(userId, keep) {
+      // A Map keeps the order sessions were added in, so the newest are last, like created_at.
+      const own = [...sessions].filter(([, session]) => session.userId === userId).reverse();
+      for (const [id] of own.slice(keep)) sessions.delete(id);
+      return Math.max(own.length - keep, 0);
+    },
   };
 
   // users and sessions are exposed so tests can check what was stored.
