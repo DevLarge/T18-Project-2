@@ -37,7 +37,8 @@ export function Header({ showSearch = true, user, userLoading }: HeaderProps) {
       <div className={`container ${styles.inner}`}>
         <Link to="/" className={styles.brand}>
           <LogoMark />
-          <span>Kork &amp; Krone</span>
+          {/* Hidden (but still read) on medium screens, so the search field has room. */}
+          <span className={showSearch ? styles.brandNameShort : undefined}>Kork &amp; Krone</span>
         </Link>
 
         {/* Only shown on narrow screens. On wide screens the search and the links are always visible. */}
@@ -63,7 +64,12 @@ export function Header({ showSearch = true, user, userLoading }: HeaderProps) {
         <div id="header-menu" className={styles.menu} data-open={open}>
           {showSearch && (
             <div className={styles.search}>
-              <SearchForm label="Søk etter vin" hideLabel landmarkLabel="Søk i toppmenyen" />
+              <SearchForm
+                label="Søk etter vin"
+                hideLabel
+                size="sm"
+                landmarkLabel="Søk i toppmenyen"
+              />
             </div>
           )}
 
@@ -76,7 +82,7 @@ export function Header({ showSearch = true, user, userLoading }: HeaderProps) {
               </li>
               <li>
                 <NavLink to="/mine" className={styles.cta}>
-                  Min side
+                  <span className={styles.ctaPill}>Min side</span>
                 </NavLink>
               </li>
               {/* Nothing until we know who is logged in, so the menu does not flicker. */}

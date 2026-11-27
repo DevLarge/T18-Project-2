@@ -23,7 +23,7 @@ describe('LandingView – innhold', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Slik fungerer Kork & Krone' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Kork & Krone samler over 100 000 viner/)).toBeInTheDocument();
+    expect(screen.getByText(/Over 100 000 viner, vurdert av/)).toBeInTheDocument();
   });
 
   it('har ett h1 og seksjoner med h2', () => {
@@ -130,6 +130,22 @@ describe('LandingView – tilstander', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke hentet vinene');
     await user.click(screen.getByRole('button', { name: 'Prøv igjen' }));
     expect(refetch).toHaveBeenCalledOnce();
+    // The static explanation still shows when the wines cannot load.
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Slik fungerer Kork & Krone' }),
+    ).toBeInTheDocument();
+  });
+
+  it('viser «Slik fungerer» under kategoriene, med tre nummererte steg', () => {
+    renderLoaded();
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings.indexOf('Slik fungerer Kork & Krone')).toBe(
+      headings.indexOf('Utforsk etter type') + 1,
+    );
+    const steps = within(screen.getByRole('region', { name: 'Slik fungerer Kork & Krone' }))
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(steps).toEqual(['1 Søk', '2 Sammenlign', '3 Gi din dom']);
   });
 
   it('har tomtilstand når det ikke finnes viner', () => {

@@ -1,9 +1,7 @@
 import { Link } from 'react-router';
-import { ChipLink } from '../../../components/ui/Chip';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { activeFilterCount, buildSearchUrl, type SearchState } from '../../../lib/searchParams';
-import { SUGGESTIONS } from '../../landing/suggestions';
-import styles from './NoResults.module.css';
+import { SearchSuggestions } from '../../landing/components/SearchSuggestions';
 
 /**
  * What the search page shows when nothing matches. The advice depends on why: a search word
@@ -38,14 +36,7 @@ export function NoResults({ state }: { state: SearchState }) {
           Søket ser etter ordet i navn, vingård, region og drue. Sjekk stavemåten, eller prøv et
           kortere ord.
         </p>
-        <p>Eller start med et av disse:</p>
-        <ul role="list" aria-label="Forslag" className={styles.suggestions}>
-          {SUGGESTIONS.map(({ label, search }) => (
-            <li key={label}>
-              <ChipLink to={buildSearchUrl(search)}>{label}</ChipLink>
-            </li>
-          ))}
-        </ul>
+        <SearchSuggestions label="Forslag" />
       </EmptyState>
     );
   }

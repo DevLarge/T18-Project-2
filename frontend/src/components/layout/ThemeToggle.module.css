@@ -5,8 +5,8 @@
   border: 0;
 }
 
-/* On narrow screens the legend is a visible row label. On wide screens the icons and names are
-   enough, so it is hidden for sighted users but still names the group for screen readers. */
+/* On narrow screens the legend is a visible row label. On wide screens the icons are enough, so
+   it is hidden for sighted users but still names the group for screen readers. */
 .legend {
   padding: 0;
   margin-bottom: var(--space-1);
@@ -66,7 +66,25 @@
   outline-offset: 1px;
 }
 
+/* Wide screens: icons only, so the search field in the header keeps its room. The names stay
+   for screen readers (and in the title on hover). Each button is still 44 × 44 px. */
 @media (min-width: 48rem) {
+  .options {
+    border-color: rgb(220 193 150 / 0.45);
+  }
+
+  .face {
+    justify-content: center;
+    width: var(--tap-target);
+    padding: 0;
+  }
+
+  .icon {
+    width: 1.0625rem;
+    height: 1.0625rem;
+  }
+
+  .text,
   .legend {
     position: absolute;
     width: 1px;

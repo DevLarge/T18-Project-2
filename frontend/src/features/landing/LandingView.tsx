@@ -9,7 +9,6 @@ import { Hero } from './components/Hero';
 import { HowItWorks } from './components/HowItWorks';
 import { RecentReviews } from './components/RecentReviews';
 import { Section } from './components/Section';
-import { StatsBar } from './components/StatsBar';
 import styles from './LandingView.module.css';
 
 type LandingViewProps = Omit<LandingResult, 'refetch'> & {
@@ -28,16 +27,12 @@ type LandingViewProps = Omit<LandingResult, 'refetch'> & {
 export function LandingView({ data, loading, error, refetch, now }: LandingViewProps) {
   return (
     <>
-      <Hero />
+      <Hero stats={data?.stats} showStats={!error} />
 
       {/* The live region is always in the DOM, so changes are announced (WCAG 4.1.3). */}
       <p role="status" className="sr-only">
         {loading ? 'Laster viner …' : ''}
       </p>
-
-      {data && <StatsBar stats={data.stats} />}
-
-      <HowItWorks />
 
       {error ? (
         <ErrorNotice
@@ -47,19 +42,24 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
           onRetry={refetch}
         />
       ) : (
-        <>
-          <Section
-            id="categories"
-            title="Utforsk etter type"
-            more={{ to: buildSearchUrl(), label: 'Se alle viner' }}
-          >
-            {data ? (
-              <CategoryList categories={data.categories} />
-            ) : (
-              <Skeleton rows={1} tall={false} />
-            )}
-          </Section>
+        <Section
+          id="categories"
+          title="Utforsk etter type"
+          more={{ to: buildSearchUrl(), label: 'Se alle viner' }}
+        >
+          {data ? (
+            <CategoryList categories={data.categories} />
+          ) : (
+            <Skeleton rows={1} tall={false} />
+          )}
+        </Section>
+      )}
 
+      {/* Static, so it shows also when the wines cannot load. */}
+      <HowItWorks />
+
+      {!error && (
+        <>
           <Section
             id="favorites"
             title="Best vurdert"

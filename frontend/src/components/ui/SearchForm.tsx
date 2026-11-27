@@ -10,7 +10,8 @@ interface SearchFormProps {
   hideLabel?: boolean;
   placeholder?: string;
   defaultValue?: string;
-  size?: 'md' | 'lg';
+  /** `sm` is the slim field in the top menu: no icon in the field, and an icon button. */
+  size?: 'sm' | 'md' | 'lg';
   /** Name of the search landmark. Must be unique if several searches are shown at once. */
   landmarkLabel?: string;
   /** Controls the field from outside. Without it, the form keeps the text itself. */
@@ -18,6 +19,15 @@ interface SearchFormProps {
   onValueChange?: (value: string) => void;
   /** Replaces the navigation to the search page, for forms that run the search themselves. */
   onSubmit?: () => void;
+}
+
+function SearchIcon({ className }: { className: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+  );
 }
 
 /**
@@ -57,10 +67,7 @@ export function SearchForm({
         {label}
       </label>
       <div className={styles.field}>
-        <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
+        {size !== 'sm' && <SearchIcon className={styles.icon} />}
         <input
           id={id}
           className={styles.input}
@@ -76,7 +83,14 @@ export function SearchForm({
           enterKeyHint="search"
         />
         <button type="submit" className={styles.button}>
-          Søk
+          {size === 'sm' ? (
+            <>
+              <SearchIcon className={styles.buttonIcon} />
+              <span className="sr-only">Søk</span>
+            </>
+          ) : (
+            'Søk'
+          )}
         </button>
       </div>
     </form>

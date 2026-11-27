@@ -1,42 +1,35 @@
-import { ChipLink } from '../../../components/ui/Chip';
 import { Bottle } from '../../../components/ui/Bottle';
+import type { LandingStats } from '../../../lib/types';
 import { HeroSearch } from './HeroSearch';
-import { buildSearchUrl } from '../../../lib/searchParams';
-import { SUGGESTIONS } from '../suggestions';
+import { SearchSuggestions } from './SearchSuggestions';
+import { StatsBar } from './StatsBar';
 import styles from './Hero.module.css';
 
-export function Hero() {
+interface HeroProps {
+  /** The key figures. Undefined while they load. */
+  stats?: LandingStats;
+  /** False when the data failed to load, so the line for the figures is not shown. */
+  showStats?: boolean;
+}
+
+export function Hero({ stats, showStats = true }: HeroProps) {
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
       <div className={`container ${styles.inner}`}>
         <div className={styles.text}>
-          <p className={styles.eyebrow}>Vinregister drevet av studenter</p>
+          <p className={styles.eyebrow}>Vinregister for studenter</p>
           <h1 id="hero-title" className={styles.title}>
-            Finn vinen medstudentene dine faktisk liker
+            Finn vinen medstudentene dine <em>faktisk</em> liker
           </h1>
           <p className={styles.lead}>
-            Kork &amp; Krone samler over 100 000 viner med vurderinger fra et stort vinfellesskap –
-            og dommene fra studenter som deg. Søk, se hva andre mener, og gi din egen dom.
+            Over 100 000 viner, vurdert av et stort vinfellesskap – og av studenter som deg.
           </p>
 
           <div className={styles.search}>
             <HeroSearch />
           </div>
 
-          <div className={styles.suggestions}>
-            <h2 id="suggestions-title" className="sr-only">
-              Forslag til søk
-            </h2>
-            <ul role="list" aria-labelledby="suggestions-title" className={styles.chips}>
-              {SUGGESTIONS.map((s) => (
-                <li key={s.label}>
-                  <ChipLink to={buildSearchUrl(s.search)} tone="onBrand">
-                    {s.label}
-                  </ChipLink>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SearchSuggestions label="Forslag til søk" tone="onBrand" />
         </div>
 
         <div className={styles.art} aria-hidden="true">
@@ -45,6 +38,11 @@ export function Hero() {
           <Bottle type="ROSE" size={150} className={styles.bottleSide} />
         </div>
       </div>
+
+      {/* The space is kept while the figures load, so the page does not jump when they come. */}
+      {showStats && (
+        <div className={`container ${styles.stats}`}>{stats && <StatsBar stats={stats} />}</div>
+      )}
     </section>
   );
 }
