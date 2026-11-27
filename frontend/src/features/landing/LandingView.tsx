@@ -21,7 +21,7 @@ type LandingViewProps = Omit<LandingResult, 'refetch'> & {
  * The landing page as pure presentation. It gets its data as props, so it can be
  * tested without a network.
  *
- * The hero and the «how it works» section are static and show at once;
+ * The hero and «Slik fungerer Kork & Krone» are static and show at once;
  * the sections with data have their own loading, error and empty states.
  */
 export function LandingView({ data, loading, error, refetch, now }: LandingViewProps) {

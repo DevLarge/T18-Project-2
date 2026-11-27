@@ -27,7 +27,7 @@ export function Bottle({ type, size = 120, className }: BottleProps) {
       aria-hidden="true"
       focusable="false"
     >
-      {/* Kork eller folie */}
+      {/* Cork or foil */}
       <rect
         x="14"
         y="2"
@@ -41,10 +41,10 @@ export function Bottle({ type, size = 120, className }: BottleProps) {
         className={styles.glass}
         d="M14 13h8v14c0 4 10 8 10 18v48a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V45c0-10 10-14 10-18z"
       />
-      {/* Etikett */}
+      {/* Label */}
       <rect x="8" y="56" width="20" height="24" rx="2" className={styles.label} />
       <path d="M12 64h12M12 69h12M14 74h8" className={styles.labelLines} />
-      {/* Glans */}
+      {/* Shine */}
       <path d="M8 48v36" className={styles.shine} />
     </svg>
   );
