@@ -7,16 +7,15 @@ import { WINE_TYPE_ORDER, WINE_TYPES, wineTypeToken } from '../../../lib/wineTyp
 import styles from './CategoryList.module.css';
 
 /**
- * Category shortcuts as links (not buttons) to the search page with a type filter.
- * Categories with 0 wines are hidden.
+ * Category shortcuts as a «wine shelf»: one tall tile per type, with a big bottle. They are
+ * links (not buttons) to the search page with a type filter. Categories with 0 wines are hidden.
  */
 export function CategoryList({ categories }: { categories: CategoryCount[] }) {
   const byType = new Map(categories.map((c) => [c.type, c.count]));
   const visible = WINE_TYPE_ORDER.filter((type) => (byType.get(type) ?? 0) > 0);
 
   return (
-    // data-scroll-x: scrolls sideways on purpose on mobile (used by the E2E reflow test).
-    <ul role="list" className={styles.list} data-scroll-x>
+    <ul role="list" className={styles.list}>
       {visible.map((type) => {
         const count = byType.get(type) ?? 0;
         return (
@@ -26,11 +25,9 @@ export function CategoryList({ categories }: { categories: CategoryCount[] }) {
               className={styles.link}
               style={{ ['--cat-bg' as string]: `var(--type-${wineTypeToken(type)}-bg)` }}
             >
-              <Bottle type={type} size={56} />
-              <span className={styles.text}>
-                <span className={styles.name}>{WINE_TYPES[type].plural}</span>
-                <span className={styles.count}>{formatCount(count)} viner</span>
-              </span>
+              <Bottle type={type} size={96} className={styles.bottle} />
+              <span className={styles.name}>{WINE_TYPES[type].plural}</span>
+              <span className={styles.count}>{formatCount(count)} viner</span>
             </Link>
           </li>
         );

@@ -36,8 +36,6 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
 
       {data && <StatsBar stats={data.stats} />}
 
-      <HowItWorks />
-
       {error ? (
         <ErrorNotice
           className={`container ${styles.error}`}
@@ -46,19 +44,24 @@ export function LandingView({ data, loading, error, refetch, now }: LandingViewP
           onRetry={refetch}
         />
       ) : (
-        <>
-          <Section
-            id="categories"
-            title="Utforsk etter type"
-            more={{ to: buildSearchUrl(), label: 'Se alle viner' }}
-          >
-            {data ? (
-              <CategoryList categories={data.categories} />
-            ) : (
-              <Skeleton rows={1} tall={false} />
-            )}
-          </Section>
+        <Section
+          id="categories"
+          title="Utforsk etter type"
+          more={{ to: buildSearchUrl(), label: 'Se alle viner' }}
+        >
+          {data ? (
+            <CategoryList categories={data.categories} />
+          ) : (
+            <Skeleton rows={1} tall={false} />
+          )}
+        </Section>
+      )}
 
+      {/* Static, so it shows also when the wines cannot load. */}
+      <HowItWorks />
+
+      {!error && (
+        <>
           <Section
             id="favorites"
             title="Best vurdert"

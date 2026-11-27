@@ -103,7 +103,6 @@ test.describe('Forsiden', () => {
     const clipped = await page.evaluate(() =>
       [...document.querySelectorAll('main h1, main p, main input, main a')]
         .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
-        .filter((el) => !el.closest('[data-scroll-x]')) // the category list scrolls on purpose
         .map((el) => el.textContent?.slice(0, 30)),
     );
     expect(clipped).toEqual([]);
