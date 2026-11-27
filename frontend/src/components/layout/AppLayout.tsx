@@ -9,9 +9,9 @@ import { useLegacyWishlistImport } from '../../features/lists/useLegacyWishlistI
 import styles from './AppLayout.module.css';
 
 /**
- * Felles ramme for alle sider: hopp-til-innhold, header, main og footer.
- * Ved navigasjon i SPA-en flyttes fokus til sidens h1, slik at
- * skjermleserbrukere får beskjed om at siden har byttet (WCAG 2.4.3).
+ * The frame shared by every page: skip link, header, main and footer.
+ * On navigation, focus moves to the page's h1, so screen reader users
+ * hear that the page has changed (WCAG 2.4.3).
  */
 export function AppLayout() {
   const { pathname } = useLocation();

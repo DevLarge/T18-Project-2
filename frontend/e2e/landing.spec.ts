@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 import { openMenuIfCollapsed, stubGraphQL } from './support/graphql';
 
 /*
- * E2E for forsiden. Kjøres mot `vite preview` (se playwright.config.ts).
- * GraphQL-svaret er stubbet, så testene ikke trenger en kjørende backend.
+ * E2E tests for the landing page. Run against `vite preview` (see playwright.config.ts).
+ * The GraphQL response is stubbed, so the tests do not need a running backend.
  */
 const wines = Array.from({ length: 6 }, (_, i) => ({
   __typename: 'Wine',
@@ -99,11 +99,11 @@ test.describe('Forsiden', () => {
       () => document.documentElement.scrollWidth > window.innerWidth,
     );
     expect(overflow).toBe(false);
-    // Fanger også innhold som klippes av overflow: hidden (scrollWidth ser ikke det).
+    // Also catches content clipped by overflow: hidden (scrollWidth does not see it).
     const clipped = await page.evaluate(() =>
       [...document.querySelectorAll('main h1, main p, main input, main a')]
         .filter((el) => el.getBoundingClientRect().right > window.innerWidth + 1)
-        .filter((el) => !el.closest('[data-scroll-x]')) // kategorilisten scroller med vilje
+        .filter((el) => !el.closest('[data-scroll-x]')) // the category list scrolls on purpose
         .map((el) => el.textContent?.slice(0, 30)),
     );
     expect(clipped).toEqual([]);

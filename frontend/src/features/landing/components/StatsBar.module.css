@@ -8,7 +8,7 @@
   border-radius: var(--radius-md);
 }
 
-/* Tallet først visuelt, men dt før dd i DOM-en for riktig semantikk. */
+/* The number comes first visually, but dt comes before dd in the DOM for correct semantics. */
 .item {
   display: flex;
   flex-direction: column-reverse;

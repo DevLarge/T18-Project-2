@@ -1,4 +1,4 @@
-/* 1 → 2 → 3 kolonner etter tilgjengelig bredde. */
+/* 1 → 2 → 3 columns, depending on the available width. */
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));

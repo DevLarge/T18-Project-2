@@ -57,6 +57,6 @@ export function toWineSummary(wine: ApiWine): WineSummary | null {
       : (wine.country ?? 'Ukjent land'),
     winery: wine.wineryName ?? 'Ukjent produsent',
     community: { average: wine.communityRating, count: wine.communityRatingCount },
-    students: null, // The API has no student reviews yet.
+    students: null, // Cards show the shared average in `community`.
   };
 }

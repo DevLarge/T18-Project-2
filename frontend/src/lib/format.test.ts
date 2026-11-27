@@ -11,7 +11,7 @@ import {
   pluralize,
 } from './format';
 
-// Intl bruker hardt mellomrom (U+00A0) som tusenskille i nb-NO.
+// Intl uses a non-breaking space (U+00A0) as the thousands separator in nb-NO.
 const nbsp = (s: string) => s.replace(/ /g, ' ');
 
 describe('formatRating', () => {

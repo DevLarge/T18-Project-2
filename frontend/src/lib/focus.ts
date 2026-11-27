@@ -1,11 +1,11 @@
 /**
- * Fokuserer sidens h1. Sidene lastes med React.lazy, så h1 finnes kanskje
- * ikke ennå – da venter vi på den med en MutationObserver (maks 5 s).
- * Returnerer en opprydningsfunksjon for useEffect.
+ * Focuses the page's h1. Pages are loaded with React.lazy, so the h1 may not exist
+ * yet; then we wait for it with a MutationObserver (at most 5 s).
+ * Returns a cleanup function for useEffect.
  */
 export function focusHeadingWhenReady(container: HTMLElement, timeoutMs = 5000): () => void {
-  // Mens Suspense viser fallback, kan forrige sides h1 ligge skjult i DOM-en.
-  // focus() på et skjult element virker ikke, så vi sjekker at fokus faktisk flyttet seg.
+  // While Suspense shows the fallback, the previous page's h1 can still be hidden in the DOM.
+  // focus() on a hidden element does nothing, so we check that focus actually moved.
   const tryFocus = () =>
     Array.from(container.querySelectorAll<HTMLElement>('h1')).some((heading) => {
       heading.setAttribute('tabindex', '-1');

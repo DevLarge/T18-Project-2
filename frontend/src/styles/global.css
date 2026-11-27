@@ -51,14 +51,14 @@ input {
   color: inherit;
 }
 
-/* Synlig fokus overalt (WCAG 2.4.7). Komponenter på vinrød bakgrunn overstyrer fargen. */
+/* Visible focus everywhere (WCAG 2.4.7). Components on wine red override the colour. */
 :focus-visible {
   outline: 3px solid var(--color-focus);
   outline-offset: 2px;
   border-radius: 4px;
 }
 
-/* Overskrifter som får programmatisk fokus etter sidebytte skal ikke få ring. */
+/* Headings that get focus from code after a page change get no ring. */
 [tabindex='-1']:focus:not(:focus-visible) {
   outline: none;
 }

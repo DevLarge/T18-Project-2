@@ -6,12 +6,12 @@ interface SectionProps {
   id: string;
   title: string;
   description?: string;
-  /** Valgfri «Se alle»-lenke til høyre for overskriften. */
+  /** Optional «Se alle» link to the right of the heading. */
   more?: { to: string; label: string };
   children: ReactNode;
 }
 
-/** Felles seksjonsramme på forsiden: h2 + valgfri ingress og «se alle»-lenke. */
+/** Section frame on the landing page: an h2, an optional intro and a «Se alle» link. */
 export function Section({ id, title, description, more, children }: SectionProps) {
   const titleId = `${id}-title`;
   return (

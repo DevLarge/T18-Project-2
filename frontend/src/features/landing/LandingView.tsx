@@ -13,23 +13,23 @@ import styles from './LandingView.module.css';
 
 type LandingViewProps = Omit<LandingResult, 'refetch'> & {
   refetch?: () => void;
-  /** Settes i tester for stabile relative tidspunkter. */
+  /** Set in tests for stable relative times. */
   now?: Date;
 };
 
 /**
- * Ren presentasjon av forsiden. Får data inn som props, så den kan
- * testes uten nettverk og gjenbrukes uendret når Apollo kobles på.
+ * The landing page as pure presentation. It gets its data as props, so it can be
+ * tested without a network.
  *
- * Hero og «Slik fungerer det» er statiske og vises med én gang;
- * de datadrevne seksjonene har egne laste-, feil- og tomtilstander.
+ * The hero and the «how it works» section are static and show at once;
+ * the sections with data have their own loading, error and empty states.
  */
 export function LandingView({ data, loading, error, refetch, now }: LandingViewProps) {
   return (
     <>
       <Hero />
 
-      {/* Live-region finnes alltid i DOM-en, så endringer annonseres (WCAG 4.1.3). */}
+      {/* The live region is always in the DOM, so changes are announced (WCAG 4.1.3). */}
       <p role="status" className="sr-only">
         {loading ? 'Laster viner …' : ''}
       </p>

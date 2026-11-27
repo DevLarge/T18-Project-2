@@ -15,7 +15,7 @@
 
 .inner {
   display: grid;
-  /* minmax(0, …) hindrer at innhold med stor min-bredde (søkefeltet) sprenger kolonnen. */
+  /* minmax(0, …) stops wide content (the search field) from stretching the column. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-6);
   padding-block: var(--space-7) var(--space-8);

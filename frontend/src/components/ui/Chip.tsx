@@ -5,7 +5,7 @@ import styles from './Chip.module.css';
 interface ChipLinkProps {
   to: string;
   children: ReactNode;
-  /** `onBrand` brukes på vinrød bakgrunn. */
+  /** `onBrand` is used on a wine-red background. */
   tone?: 'default' | 'onBrand';
   /** Replaces the visible text for screen readers when it says too little on its own. */
   label?: string;
@@ -13,8 +13,8 @@ interface ChipLinkProps {
 }
 
 /**
- * Chip som navigerer (forslag, kategorier, aktive filtre som lenker).
- * Det er en lenke – ikke en knapp – fordi den endrer side/URL.
+ * A chip that navigates (suggestions, categories, active filters as links).
+ * It is a link, not a button, because it changes the page or the URL.
  */
 export function ChipLink({ to, children, tone = 'default', label, onClick }: ChipLinkProps) {
   return (

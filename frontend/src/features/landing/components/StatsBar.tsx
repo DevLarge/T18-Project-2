@@ -2,7 +2,7 @@ import { formatCount } from '../../../lib/format';
 import type { LandingStats } from '../../../lib/types';
 import styles from './StatsBar.module.css';
 
-/** Nøkkeltall som viser omfanget av data og brukerbidrag. */
+/** Key figures that show the size of the data and of the user contributions. */
 export function StatsBar({ stats }: { stats: LandingStats }) {
   const items = [
     { value: formatCount(stats.wineCount), label: 'viner å utforske' },

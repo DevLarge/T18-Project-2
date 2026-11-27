@@ -20,37 +20,37 @@ export function formatRating(value: number): string {
   return ratingFormatter.format(value);
 }
 
-/** 12345 → «12 345» (med hardt mellomrom) */
+/** 12345 → «12 345» (with a non-breaking space) */
 export function formatCount(value: number): string {
   return countFormatter.format(value);
 }
 
-/** 21 013 536 → «21 mill.» – for store tall i overskrifter. */
+/** 21 013 536 → «21 mill.», for large numbers in headings. */
 export function formatCompact(value: number): string {
   return compactFormatter.format(value);
 }
 
-/** 13 → «13 %», 12.5 → «12,5 %» (med hardt mellomrom, som i norsk typografi). */
+/** 13 → «13 %», 12.5 → «12,5 %» (with a non-breaking space, as in Norwegian typography). */
 export function formatAbv(value: number): string {
   return `${abvFormatter.format(value)}\u00a0%`;
 }
 
-/** Landnavn på norsk fra landkoden. Ukjente koder gir `fallback`. */
+/** The country name in Norwegian from the country code. Unknown codes give `fallback`. */
 export function formatCountry(code: string, fallback: string): string {
   try {
     return regionNames.of(code.trim().toUpperCase()) ?? fallback;
   } catch {
-    return fallback; // Intl kaster for koder som ikke har riktig form.
+    return fallback; // Intl throws for codes in the wrong format.
   }
 }
 
-/** Velger riktig entall/flertall: (1, 'dom', 'dommer') → «1 dom». */
+/** Picks the singular or the plural: (1, 'dom', 'dommer') → «1 dom». */
 export function pluralize(count: number, singular: string, plural: string): string {
   return `${formatCount(count)} ${count === 1 ? singular : plural}`;
 }
 
 /**
- * Vurdering som ren tekst – vises og leses alltid som tekst, aldri bare grafikk.
+ * A rating as plain text. It is always shown and read as text, never only as graphics.
  * { average: 4.56, count: 23 } → «4,6 av 5 · 23 dommer»
  */
 export function formatRatingSummary(
@@ -85,7 +85,7 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
   ['minute', 60],
 ];
 
-/** «for 3 timer siden», «i går». `now` kan settes i tester. */
+/** «for 3 timer siden», «i går». `now` can be set in tests. */
 export function formatRelativeTime(iso: string, now: Date = new Date()): string {
   const seconds = Math.round((new Date(iso).getTime() - now.getTime()) / 1000);
   for (const [unit, size] of UNITS) {

@@ -1,14 +1,12 @@
 /*
- * Domenetyper for frontend.
- * Speiler GraphQL-skjemaet fra planen (Wine, RatingSummary, Review).
- * Når graphql-codegen er på plass, erstattes disse med genererte typer
- * fra src/graphql – behold navnene så komponentene ikke må endres.
+ * Domain types for the frontend. The data hooks map the GraphQL responses to these types,
+ * so the components do not depend on the shape of the API.
  */
 
 export type WineType = 'RED' | 'WHITE' | 'ROSE' | 'SPARKLING' | 'DESSERT' | 'FORTIFIED';
 
 export interface RatingSummary {
-  /** Snitt på skala 1–5. `null` når det ikke finnes vurderinger. */
+  /** Average out of 5. `null` when there are no ratings. */
   average: number | null;
   count: number;
 }
@@ -20,9 +18,9 @@ export interface WineSummary {
   country: string;
   type: WineType;
   grapes: string[];
-  /** Vurderinger fra X-Wines-fellesskapet. */
+  /** Ratings from the X-Wines community, and from students. */
   community: RatingSummary;
-  /** Dommer gitt av studenter på Kork & Krone. `null` til API-et støtter dommer. */
+  /** Student reviews only. `null` on cards, which show the shared average in `community`. */
   students: RatingSummary | null;
 }
 
@@ -42,12 +40,12 @@ export interface WineDetails extends WineSummary {
 
 export interface ReviewPreview {
   id: string;
-  /** Stjerner 1–5 (samme skala som X-Wines, så snittene kan sammenlignes). */
+  /** 0.5 to 5 stars, on the same scale as X-Wines, so the averages can be compared. */
   rating: number;
   comment: string | null;
   /** The author's username, or null for anonymous reviews written before login. */
   author: string | null;
-  /** ISO 8601-tidspunkt. */
+  /** ISO 8601 timestamp. */
   createdAt: string;
   wine: Pick<WineSummary, 'id' | 'name' | 'type'>;
 }
@@ -62,7 +60,7 @@ export interface LandingStats {
   countryCount: number;
 }
 
-/** Dataene forsiden viser (se `toLandingData`). */
+/** The data the landing page shows (see `toLandingData`). */
 export interface LandingData {
   stats: LandingStats;
   categories: CategoryCount[];

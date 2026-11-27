@@ -4,26 +4,25 @@ import { buildSearchUrl } from '../../lib/searchParams';
 import styles from './SearchForm.module.css';
 
 interface SearchFormProps {
-  /** Synlig ledetekst. Placeholder er ikke en label (WCAG 1.3.1 / 3.3.2). */
+  /** Visible label. A placeholder is not a label (WCAG 1.3.1 / 3.3.2). */
   label: string;
-  /** Skjul ledeteksten visuelt (den leses fortsatt av skjermlesere). */
+  /** Hides the label visually. Screen readers still read it. */
   hideLabel?: boolean;
   placeholder?: string;
   defaultValue?: string;
   size?: 'md' | 'lg';
-  /** Navn på søkelandemerket – må være unikt hvis flere søk vises samtidig. */
+  /** Name of the search landmark. Must be unique if several searches are shown at once. */
   landmarkLabel?: string;
-  /** Styrer feltet utenfra. Uten denne holder skjemaet teksten selv. */
+  /** Controls the field from outside. Without it, the form keeps the text itself. */
   value?: string;
   onValueChange?: (value: string) => void;
-  /** Erstatter navigasjonen til søkesiden, for skjema som allerede står der. */
+  /** Replaces the navigation to the search page, for forms that run the search themselves. */
   onSubmit?: () => void;
 }
 
 /**
- * Fritekstsøk som sender brukeren til søkesiden med `?q=` i URL-en.
- * Debounce/forslag mens man skriver hører hjemme på søkesiden, ikke her:
- * forsiden sender bare én navigasjon ved innsending (null nettverkskall).
+ * A free-text search field. By default it sends the user to the search page with `?q=` in
+ * the URL when the form is submitted, and sends no requests while the user types.
  */
 export function SearchForm({
   label,
