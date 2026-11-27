@@ -72,7 +72,7 @@ export function HeroSearch() {
           {...getInputProps({
             className: formStyles.input,
             type: 'search',
-            placeholder: 'Navn, drue, region eller vingård',
+            placeholder: 'Navn, drue, region',
             autoComplete: 'off',
             enterKeyHint: 'search',
             // Downshift stops Enter whenever the list is open. With nothing highlighted we
