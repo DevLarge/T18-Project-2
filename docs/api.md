@@ -422,9 +422,9 @@ so the profile features can be tried without registering and filling in lists fi
 favourites with a top 4, five wines on «Vil prøve», seven on «Har prøvd» and five reviews, all on the
 14 wines with the most ratings.
 
-`loginAsDemo` logs in as this user without a password, for a one-click login for graders. Wrong
-passwords never pause the demo user, so nobody can lock the graders out. Its sessions last 24 hours
-instead of 30 days, both with `loginAsDemo` and with the password, and at most the 1000 newest
+`loginAsDemo` logs in as this user without a password: the button «Logg inn som demobruker» on
+`/konto`. Wrong passwords never pause the demo user, so nobody can lock the graders out. Its sessions
+last 24 hours instead of 30 days, both with `loginAsDemo` and with the password, and at most the 1000 newest
 are kept (`DEMO_SESSION_HOURS` and `DEMO_MAX_SESSIONS` in `backend/src/auth/config.ts`).
 
 Running it again resets the user to the same state, also the password. The password is public, so the

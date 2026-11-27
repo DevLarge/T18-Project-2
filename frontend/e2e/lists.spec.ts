@@ -86,7 +86,7 @@ test.describe('Listene', () => {
     await expect(page).toHaveURL(/\/konto$/);
     await page.getByRole('textbox', { name: 'Brukernavn' }).fill('kari');
     await page.getByLabel('Passord').fill('langt-nok-passord');
-    await page.getByRole('main').getByRole('button', { name: 'Logg inn' }).click();
+    await page.getByRole('main').getByRole('button', { name: 'Logg inn', exact: true }).click();
 
     await expect(page).toHaveURL(/\/sok\?q=rod$/);
     await expect(page.getByRole('button', { name: 'Favoritt Rødvin 1' })).toBeVisible();

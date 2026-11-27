@@ -2,6 +2,7 @@ import { useCallback, type ReactNode } from 'react';
 import type { ApolloClient } from '@apollo/client';
 import { useApolloClient, useMutation, useQuery } from '@apollo/client/react';
 import {
+  LOGIN_AS_DEMO_MUTATION,
   LOGIN_MUTATION,
   LOGOUT_MUTATION,
   ME_QUERY,
@@ -9,7 +10,7 @@ import {
   type MeData,
 } from './api/authQueries';
 import { authErrorMessage, describeAuthError, type AuthFailure } from './api/authMessages';
-import { AuthContext, type AuthContextValue, type Credentials } from './AuthContext';
+import { AuthContext, type AuthContextValue } from './AuthContext';
 
 /**
  * After a login or logout, everything in the cache was fetched as someone else: `me`, and data
@@ -34,13 +35,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data, loading } = useQuery<MeData>(ME_QUERY);
   const [registerMutation] = useMutation(REGISTER_MUTATION);
   const [loginMutation] = useMutation(LOGIN_MUTATION);
+  const [loginAsDemoMutation] = useMutation(LOGIN_AS_DEMO_MUTATION);
   const [logoutMutation] = useMutation(LOGOUT_MUTATION);
 
   /** Runs a login or register mutation, and starts the cache over as the new user. */
   const run = useCallback(
-    async (mutate: typeof loginMutation, credentials: Credentials): Promise<AuthFailure | null> => {
+    async (mutate: () => Promise<unknown>): Promise<AuthFailure | null> => {
       try {
-        await mutate({ variables: { input: credentials } });
+        await mutate();
         await startOver(client);
         return null;
       } catch (error) {
@@ -53,8 +55,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextValue = {
     user: data?.me ?? null,
     loading,
-    register: (credentials) => run(registerMutation, credentials),
-    login: (credentials) => run(loginMutation, credentials),
+    register: (credentials) => run(() => registerMutation({ variables: { input: credentials } })),
+    login: (credentials) => run(() => loginMutation({ variables: { input: credentials } })),
+    loginAsDemo: () => run(() => loginAsDemoMutation()),
     logout: async (): Promise<string | null> => {
       try {
         await logoutMutation();

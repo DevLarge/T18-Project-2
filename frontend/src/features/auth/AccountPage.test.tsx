@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { MockLink } from '@apollo/client/testing';
 import { MockedProvider } from '@apollo/client/testing/react';
@@ -9,7 +9,13 @@ import { createApolloCache } from '../../lib/apollo';
 import { LocationProbe } from '../../test/LocationProbe';
 import AccountPage from './AccountPage';
 import { AuthProvider } from './AuthProvider';
-import { LOGIN_MUTATION, LOGOUT_MUTATION, ME_QUERY, REGISTER_MUTATION } from './api/authQueries';
+import {
+  LOGIN_AS_DEMO_MUTATION,
+  LOGIN_MUTATION,
+  LOGOUT_MUTATION,
+  ME_QUERY,
+  REGISTER_MUTATION,
+} from './api/authQueries';
 
 const USER = {
   __typename: 'User',
@@ -18,10 +24,12 @@ const USER = {
   createdAt: '2026-11-16T12:00:00.000Z',
 };
 
+const DEMO = { ...USER, id: '2', username: 'demo' };
+
 const CREDENTIALS = { username: 'student', password: 'hemmelig123' };
 
 /** Who is logged in when the page opens. */
-function me(user: typeof USER | null): MockLink.MockedResponse {
+function me(user: typeof USER | typeof DEMO | null): MockLink.MockedResponse {
   return { request: { query: ME_QUERY }, result: { data: { me: user } } };
 }
 
@@ -168,6 +176,59 @@ describe('AccountPage', () => {
     await waitFor(() =>
       expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke kontakt med serveren'),
     );
+  });
+
+  it('logs in as the demo user with one click, without a password', async () => {
+    const { user } = renderPage([
+      me(null),
+      { request: { query: LOGIN_AS_DEMO_MUTATION }, result: { data: { loginAsDemo: DEMO } } },
+      me(DEMO),
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Logg inn som demobruker' }));
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Min side' })).toBeInTheDocument();
+  });
+
+  it('says so when the demo user has not been set up', async () => {
+    const { user } = renderPage([
+      me(null),
+      {
+        request: { query: LOGIN_AS_DEMO_MUTATION },
+        result: {
+          errors: [{ message: 'No demo user', extensions: { code: 'DEMO_USER_MISSING' } }],
+        },
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Logg inn som demobruker' }));
+
+    // The form has its own alert, always in the DOM, so look inside the demo section.
+    const demo = screen.getByRole('region', { name: 'Vil du bare prøve?' });
+    await waitFor(() =>
+      expect(within(demo).getByRole('alert')).toHaveTextContent('Demobrukeren er ikke satt opp'),
+    );
+  });
+
+  it('only offers the demo user when logging in, not when creating a user', async () => {
+    const { user } = renderPage([me(null)]);
+
+    await user.click(await screen.findByRole('button', { name: 'Lag bruker' }));
+
+    expect(
+      screen.queryByRole('button', { name: 'Logg inn som demobruker' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('tells the demo user that the account is shared, and nobody else', async () => {
+    renderPage([me(DEMO)]);
+    expect(await screen.findByText('Du er logget inn som demobruker.')).toBeInTheDocument();
+  });
+
+  it('shows no demo notice for an ordinary user', async () => {
+    renderPage([me(USER)]);
+    expect(await screen.findByText('student')).toBeInTheDocument();
+    expect(screen.queryByText(/demobruker/)).not.toBeInTheDocument();
   });
 
   it('has no axe violations', async () => {

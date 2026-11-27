@@ -146,6 +146,9 @@ echo "VIN=$VIN"
 |---|---|
 | `npm run db:seed:demo` in `backend/`, twice | «Demo user ready» both times, with no error |
 | Log in as `demo` / `kork-og-krone` at `/konto` | Logged in |
+| Log out, then press «Logg inn som demobruker» at `/konto` | Logged in as `demo` and sent to «Min side», which says the account is shared. `/konto` says it too |
+| Log in as another user | No demo notice on «Min side» or `/konto` |
+| Press the button with the backend on a database without the demo user | «Demobrukeren er ikke satt opp på denne serveren ennå.» |
 | `curl -s -i -c /tmp/demo.jar $API -H "$H" -d '{"query":"mutation { loginAsDemo { username } }"}'` | `"username":"demo"`, and `Set-Cookie: kk_session=…; HttpOnly` that expires in about 24 hours |
 | `curl -s -b /tmp/demo.jar $API -H "$H" -d '{"query":"{ me { username } }"}'` | `"username":"demo"` |
 | The `login` mutation for `demo` with a wrong password 12 times, then the right password | `INVALID_CREDENTIALS` every time, never `TOO_MANY_ATTEMPTS`, and then logged in. Do it in one run of the backend: the counter is in memory |

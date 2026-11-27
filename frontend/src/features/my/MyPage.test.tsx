@@ -63,6 +63,7 @@ const review = (
 });
 
 interface Profile {
+  username?: string;
   reviews?: ReturnType<typeof review>[];
   reviewCount?: number;
   top?: string[];
@@ -73,6 +74,7 @@ interface Profile {
 }
 
 function profile({
+  username = TEST_USER.username,
   reviews = [],
   reviewCount = reviews.length,
   top = [],
@@ -87,6 +89,7 @@ function profile({
       data: {
         me: {
           ...TEST_USER,
+          username,
           topFavourites: top.map((id) => apiWine(id, ['FAVOURITE'])),
           favourites: preview('FAVOURITE', favourites, favouriteCount),
           wantToTry: preview('WANT_TO_TRY', wantToTry),
@@ -136,6 +139,17 @@ describe('MyPage («Min side»)', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Min side' })).toBeInTheDocument();
     expect(screen.getByText(/Medlem siden november 2026/)).toBeInTheDocument();
     expect(document.title).toBe('Min side – Kork & Krone');
+  });
+
+  it('tells the demo user that the account is shared', async () => {
+    renderPage([profile({ username: 'demo' })]);
+    expect(await screen.findByText('Du er logget inn som demobruker.')).toBeInTheDocument();
+  });
+
+  it('shows no demo notice for other users', async () => {
+    renderPage([profile()]);
+    await loaded();
+    expect(screen.queryByText(/demobruker/)).not.toBeInTheDocument();
   });
 
   it('shows the top 4 in order, as an ordered list', async () => {
