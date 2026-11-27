@@ -27,7 +27,7 @@ interface SearchFormProps {
 export function SearchForm({
   label,
   hideLabel = false,
-  placeholder = 'Navn, drue, region eller vingård',
+  placeholder = 'Navn, drue, region',
   defaultValue = '',
   size = 'md',
   landmarkLabel = 'Søk etter vin',
