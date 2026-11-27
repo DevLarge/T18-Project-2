@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { focusHeadingWhenReady } from '../../lib/focus';
@@ -51,6 +51,13 @@ describe('AppLayout', () => {
     expect(screen.getByRole('navigation', { name: 'Hovedmeny' })).toBeInTheDocument();
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Drikk med måte');
+  });
+
+  it('har fargetema-valget i headeren', () => {
+    renderApp();
+    expect(
+      within(screen.getByRole('banner')).getByRole('group', { name: 'Fargetema' }),
+    ).toBeInTheDocument();
   });
 
   it.each(['/', '/sok'])('skjuler headersøket på %s, som har sitt eget søkefelt', (route) => {

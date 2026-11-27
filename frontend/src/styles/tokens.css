@@ -26,12 +26,12 @@
   --white: #ffffff;
 
   /* Pastel per wine type (card backgrounds) */
-  --type-red-bg: #f4dade;
-  --type-white-bg: #f4efd2;
-  --type-rose-bg: #f9e1e7;
-  --type-sparkling-bg: #e4eef0;
-  --type-dessert-bg: #f3e4cd;
-  --type-fortified-bg: #ead9e2;
+  --type-red-bg: light-dark(#f4dade, #3a2228);
+  --type-white-bg: light-dark(#f4efd2, #36321f);
+  --type-rose-bg: light-dark(#f9e1e7, #3d262d);
+  --type-sparkling-bg: light-dark(#e4eef0, #22312f);
+  --type-dessert-bg: light-dark(#f3e4cd, #3a2c1b);
+  --type-fortified-bg: light-dark(#ead9e2, #33232c);
 
   /* Bottle colour per wine type */
   --type-red-fill: #6e1a2e;
@@ -41,23 +41,30 @@
   --type-dessert-fill: #b0732a;
   --type-fortified-fill: #4a1422;
 
-  /* Semantic colours: light mode */
-  --color-bg: var(--paper);
-  --color-surface: var(--white);
-  --color-surface-muted: var(--cork-100);
-  --color-text: var(--ink-900);
-  --color-text-muted: var(--ink-500);
-  --color-border: #e3d8c8;
-  --color-brand: var(--wine-700);
-  --color-brand-strong: var(--wine-800);
+  /*
+   * Semantic colours. light-dark() picks the first value in light mode and the second in dark mode.
+   * Which one applies follows color-scheme: the system setting by default, or the visitor's
+   * choice via data-theme on <html> (see useTheme). So every colour is written down only once.
+   */
+  color-scheme: light dark;
+  --color-bg: light-dark(var(--paper), #1a1113);
+  --color-surface: light-dark(var(--white), #251a1d);
+  --color-surface-muted: light-dark(var(--cork-100), #2f2225);
+  --color-text: light-dark(var(--ink-900), #f3ebe4);
+  --color-text-muted: light-dark(var(--ink-500), #c4b5ae);
+  --color-border: light-dark(#e3d8c8, #44343a);
+  --color-brand: light-dark(var(--wine-700), var(--wine-800));
+  --color-brand-strong: light-dark(var(--wine-800), var(--wine-900));
   --color-on-brand: var(--cork-100);
+  /* Wine red on light backgrounds, cork on dark ones: for icons, bars and numbers on a surface. */
+  --color-emphasis: light-dark(var(--wine-700), var(--cork-300));
   --color-accent: var(--cork-300);
   --color-accent-strong: var(--cork-400);
   --color-on-accent: var(--ink-900);
-  --color-link: var(--wine-600);
-  --color-focus: var(--wine-600);
+  --color-link: light-dark(var(--wine-600), var(--cork-300));
+  --color-focus: light-dark(var(--wine-600), var(--cork-300));
   --color-focus-on-brand: var(--cork-300);
-  --color-danger: #a1182b;
+  --color-danger: light-dark(#a1182b, #ff8a99);
 
   /* Typography: system fonts (nothing to download, which is sustainable) */
   --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -82,39 +89,23 @@
   --radius-md: 12px;
   --radius-lg: 20px;
   --radius-pill: 999px;
-  --shadow-sm: 0 1px 2px rgb(35 23 26 / 0.06), 0 1px 3px rgb(35 23 26 / 0.08);
-  --shadow-md: 0 6px 20px rgb(35 23 26 / 0.1);
+  --shadow-sm:
+    0 1px 2px light-dark(rgb(35 23 26 / 0.06), rgb(0 0 0 / 0.4)),
+    0 1px 3px light-dark(rgb(35 23 26 / 0.08), transparent);
+  --shadow-md: 0 6px 20px light-dark(rgb(35 23 26 / 0.1), rgb(0 0 0 / 0.45));
 
   --content-width: 72rem;
   --tap-target: 44px;
   --transition: 150ms ease;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #1a1113;
-    --color-surface: #251a1d;
-    --color-surface-muted: #2f2225;
-    --color-text: #f3ebe4;
-    --color-text-muted: #c4b5ae;
-    --color-border: #44343a;
-    --color-brand: var(--wine-800);
-    --color-brand-strong: var(--wine-900);
-    --color-on-brand: var(--cork-100);
-    --color-link: var(--cork-300);
-    --color-focus: var(--cork-300);
-    --color-danger: #ff8a99;
+/* The visitor's explicit choice overrides the system setting. */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
 
-    --type-red-bg: #3a2228;
-    --type-white-bg: #36321f;
-    --type-rose-bg: #3d262d;
-    --type-sparkling-bg: #22312f;
-    --type-dessert-bg: #3a2c1b;
-    --type-fortified-bg: #33232c;
-
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 6px 20px rgb(0 0 0 / 0.45);
-  }
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {

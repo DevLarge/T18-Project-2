@@ -19,18 +19,12 @@
   font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 700;
-  color: var(--color-brand);
+  color: var(--color-emphasis);
 }
 
 .label {
   font-size: var(--text-sm);
   color: var(--color-text-muted);
-}
-
-@media (prefers-color-scheme: dark) {
-  .value {
-    color: var(--cork-300);
-  }
 }
 
 @media (min-width: 40rem) {
