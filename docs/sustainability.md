@@ -30,35 +30,36 @@ We follow the principle from the course: measure, set a budget and show the numb
 
 Measured on 27 November 2026 on the VM, after the last deploy, with the Full dataset (100 646 wines).
 The bytes are what actually went over the network (`transferSize` from the browser's Resource Timing
-API), so compressed files count at their compressed size. For a first visit, we loaded every file the
-page had used again without the cache. A repeat visit is a reload afterwards.
+API), so compressed files count at their compressed size. A first visit is a new browser
+profile with an empty cache. A repeat visit is a reload afterwards.
 
 | Metric | Budget | Measured | Date | How we measure |
 |---|---|---|---|---|
-| JavaScript on the landing page (gzip) | Less than 150 kB | 181.3 kB (over budget) | 27 Nov 2026 | Transferred JavaScript on the VM, from Resource Timing |
-| Data transferred, landing page | Less than 300 kB | 198.3 kB in 22 requests on the first visit, 7.6 kB on a repeat visit | 27 Nov 2026 | Resource Timing on the VM |
-| Data transferred, wine page | Less than 300 kB | 187.1 kB on the first visit, 5.2 kB on a repeat visit, 0 kB back to the same wine within the app | 27 Nov 2026 | Same method |
-| Data transferred in a fixed search scenario | Less than 500 kB | 252.4 kB: 204.2 kB of code and styles, and 48.2 kB from the API in 7 requests | 27 Nov 2026 | Same method, through the whole scenario |
-| Lighthouse (mobile) | Performance at least 90, accessibility 100 | On the VM: performance 93, accessibility 100, best practices 78, SEO 100 on the landing page, and 95 / 100 / 78 / 100 on the search page | 27 Nov 2026 | Lighthouse in Chrome DevTools, incognito, against the VM |
+| JavaScript on the landing page (gzip) | Less than 150 kB | 183.9 kB (over budget) | 27 Nov 2026 | Transferred JavaScript on the VM, from Resource Timing |
+| Data transferred, landing page | Less than 300 kB | 202.3 kB in 21 requests on the first visit, 7.8 kB on a repeat visit | 27 Nov 2026 | Resource Timing on the VM |
+| Data transferred, wine page | Less than 300 kB | 188.2 kB on the first visit, 5.1 kB on a repeat visit, 0 kB back to the same wine within the app | 27 Nov 2026 | Same method |
+| Data transferred in a fixed search scenario | Less than 500 kB | 258.5 kB: 209.0 kB of code and styles, and 49.5 kB from the API in 8 requests | 27 Nov 2026 | Same method, through the whole scenario |
+| Lighthouse (mobile) | Performance at least 90, accessibility 100 | On the VM: performance 93, accessibility 100, best practices 78, SEO 100 on the landing page, and 95 / 100 / 78 / 100 on the search page | 27 Nov 2026, before the last changes to the landing page ([#94](https://git.ntnu.no/IT2810-H26/T18-Project-2/issues/94)) | Lighthouse in Chrome DevTools, incognito, against the VM |
 | Cumulative Layout Shift (CLS) | Less than 0.1 | 0.356 on the VM before the fix. 0.021 on the landing page and 0.005 on the search page after it, measured locally | 23 Nov 2026 | Lighthouse, as above |
-| CO2 per visit | Less than 0.1 g | Landing page 0.029 g (0.001 g repeat visit), wine page 0.028 g (0.001 g repeat visit), the whole search scenario 0.037 g | 27 Nov 2026 | CO2.js 0.16, Sustainable Web Design model v4 (`perVisit`), with the transferred bytes |
+| CO2 per visit | Less than 0.1 g | Landing page 0.030 g (0.001 g repeat visit), wine page 0.028 g (0.001 g repeat visit), the whole search scenario 0.038 g | 27 Nov 2026 | CO2.js 0.16, Sustainable Web Design model v4 (`perVisit`), with the transferred bytes |
 
 The search scenario is: open the landing page, search for "riesling", filter on white wine, and load one
 more page of results. We first planned red wine, but there are only 7 red rieslings, too few for a second
 page, so we changed it to white wine.
 
-**What the numbers show.** A first visit is mostly code: 181.3 of the 198.3 kB on the landing page is
+**What the numbers show.** A first visit is mostly code: 183.9 of the 202.3 kB on the landing page is
 JavaScript. After that, the browser keeps the code and Apollo keeps the data, so a repeat visit costs
-7.6 kB, and moving around inside the app costs only the data for what is new. The whole search scenario,
+7.8 kB, and moving around inside the app costs only the data for what is new. The whole search scenario,
 with two pages of results, stays well under its budget.
 
 **JavaScript over budget.** The landing page has been over the 150 kB budget since we added Apollo
-Client, and the search suggestions on 26 November added 17.7 kB more, mostly Downshift. We chose
+Client, and the search suggestions on 26 November added 17.7 kB more, mostly Downshift. The last
+changes on 27 November, among them the theme choice and the new landing page, added 2.6 kB. We chose
 Downshift because a combobox that works with a keyboard and a screen reader is easy to get subtly wrong.
 We keep the budget rather than raising it. The next step would be to load the suggestions only when the
 user starts typing.
 
-**The search scenario came out 83 kB lighter than on 23 November.** Most of that is likely the change in
+**The search scenario came out 77 kB lighter than on 23 November.** Most of that is likely the change in
 how we measured the first visit, not a real saving, so we do not count it as an improvement.
 
 **Layout shift.** Lighthouse showed that the low performance score came mainly from Cumulative Layout
