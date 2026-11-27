@@ -372,6 +372,16 @@ cd ../backend
 npm test
 ```
 
+### Slow or timed-out end-to-end tests
+
+The axe scan is the slowest single step in the end-to-end tests: 0.2–0.8 s per scan, also with 16 workers or with every CPU core busy. No test takes more than about 6 s under that load. A test that hits the 30 s timeout is stuck, not slow, so a higher timeout or `test.slow()` only hides the problem.
+
+- Each axe scan runs after a web-first assertion that the page shows what the test expects (for example `toHaveText` on the list), so axe scans the finished page and never waits for it.
+- The tests build into their own folder (`node_modules/.cache/e2e-dist`) and start their own server on port 4175, which is never reused. `vite preview` reads the files from disk on every request, so a `vite build` into `dist/` while the tests ran (the Build step of `npm run check`, or a second check in the same folder) used to empty the folder for a moment. A page loaded in that moment got no app, and a random test timed out (issue #148).
+- `actionTimeout` and `navigationTimeout` are 10 s (`playwright.config.ts`), so a stuck step fails at that step with its name, instead of as «Test timeout of 30000ms exceeded».
+
+If a test times out: read which step it stopped at in the error or in `npx playwright show-report`. Then run it alone with `npx playwright test e2e/<file>.spec.ts:<line> --project=<desktop|mobil> --repeat-each=20`. If it only fails together with other tests, look for something they share (a server, a folder, a port) before you blame the load.
+
 ## Code quality and conventions
 
 ### Workflow
