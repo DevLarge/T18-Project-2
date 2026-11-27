@@ -100,3 +100,49 @@
 .lg .label {
   font-size: var(--text-md);
 }
+
+/* Slim field for the top menu. The button is a 44 px click area with a 36 px circle in it. */
+.sm .input {
+  min-height: var(--tap-target);
+  padding-left: var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.sm .button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.sm .button::before {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: var(--color-brand);
+  transition: background-color var(--transition);
+}
+
+.sm .button:hover {
+  background: transparent;
+}
+
+.sm .button:hover::before {
+  background: var(--color-brand-strong);
+}
+
+.sm .buttonIcon {
+  position: relative;
+}
+
+.buttonIcon {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
