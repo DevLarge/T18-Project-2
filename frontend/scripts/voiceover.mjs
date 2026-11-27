@@ -130,6 +130,8 @@ async function press(locator, key) {
 
 /** A count as the app writes it, with spaces between thousands: «13 504». */
 const N = String.raw`\d[\d\s]*`;
+/** «checked» in English or Norwegian, but not «unchecked» or «ikke avkrysset». */
+const CHECKED = String.raw`(?<!ikke )(?:\bchecked|avkrysset|markert)\b`;
 
 /*
  * The steps from docs/screen-reader.md. `expect` lists what VoiceOver must say at some point
@@ -179,22 +181,27 @@ const STEPS = [
   {
     title: 'The first wine card, item by item',
     expected:
-      'The name as a heading and link, the winery, «Fellesskapet … av 5 · … vurderinger», and «Vil prøve …» as a toggle button.',
-    expect: [/fellesskapet/i, /av 5/i, /vil prøve/i],
+      'The name as a heading and link, the winery, «Fellesskapet … av 5 · … vurderinger», then «Favoritt …» and «Vil prøve …» as toggle buttons.',
+    expect: [/fellesskapet/i, /av 5/i, /favoritt/i, /vil prøve/i],
     ms: 500,
     async run(notes) {
       await page.getByRole('list', { name: 'Søkeresultater' }).getByRole('link').first().focus();
       await wait(1500);
-      const items = await readOn(6);
+      // Winery, the rating in three items, the end of its list, «Favoritt», then «Vil prøve».
+      const items = await readOn(8);
       notes.push(`Items: ${items.join(' → ')}`);
       return items;
     },
   },
   {
     title: 'Tick «Rødvin» with Space',
-    expected: '«Rødvin, 11 viner, checked» (not «unchecked»), then the new number of hits.',
-    expect: [/rødvin/i, new RegExp(`viser ${N} av ${N} vin`, 'i')],
-    reject: [/unchecked|ikke avkrysset|ikke markert/i],
+    expected: '«checked, Rødvin, … viner» after Space, then the new number of hits.',
+    // VoiceOver says «unchecked» when focus lands on the box, before Space. So the step asks
+    // for «checked» with «Rødvin» in one phrase, which «unchecked» does not match.
+    expect: [
+      new RegExp(`${CHECKED}[^\\n]*rødvin|rødvin[^\\n]*${CHECKED}`, 'i'),
+      new RegExp(`viser ${N} av ${N} vin`, 'i'),
+    ],
     ms: 5000,
     async run() {
       await press(page.getByRole('checkbox', { name: /^Rødvin/ }), 'Space');
@@ -281,7 +288,8 @@ const STEPS = [
       await go('konto');
       await page.getByRole('textbox', { name: 'Brukernavn' }).fill('finnesikke');
       await page.getByLabel('Passord').fill('feilpassord1');
-      await press(main().getByRole('button', { name: 'Logg inn' }), 'Space');
+      // Exact, because «Logg inn som demobruker» is a button here too.
+      await press(main().getByRole('button', { name: 'Logg inn', exact: true }), 'Space');
     },
   },
   {
