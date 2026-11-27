@@ -4,6 +4,7 @@ import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { SearchForm } from '../../components/ui/SearchForm';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
+import { wineCardActions } from '../lists/components/wineCardActions';
 import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { focusIfLost } from '../../lib/focus';
 import { formatCount, pluralize } from '../../lib/format';
@@ -183,7 +184,13 @@ export function SearchView(props: SearchViewProps) {
 
           {!error && wines.length > 0 && (
             <div className={loading ? styles.stale : undefined}>
-              <WineList ref={listRef} wines={wines} headingLevel="h2" label="Søkeresultater" />
+              <WineList
+                renderActions={wineCardActions}
+                ref={listRef}
+                wines={wines}
+                headingLevel="h2"
+                label="Søkeresultater"
+              />
             </div>
           )}
 

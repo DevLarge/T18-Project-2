@@ -385,7 +385,7 @@ The code is in `frontend/src/features/lists/`.
 | `updateListPages` | Keeps the cached list pages in step with a change: a wine that left a list is taken out at once, and a list the wine joined is fetched again the next time it is shown, with the new wine first |
 | `useLegacyWishlistImport` | Moves a «Vil prøve» list stored in the browser before login (`kk:wishlist`) to the user once, oldest first. A wine that no longer exists is skipped. The old list is only removed when every wine has been handled. The browser cannot know whose list it was, so on a shared computer it goes to the first user who logs in. It only covers lists from before login came, so we accept that |
 
-Frontend tests: `lib/wineLists.test.ts`, `features/lists/**/*.test.ts(x)`, `components/ui/WineCard.test.tsx`,
+Frontend tests: `lib/wineLists.test.ts`, `features/lists/**/*.test.ts(x)`,
 `features/my/**/*.test.ts(x)`, and `e2e/lists.spec.ts` and `e2e/profile.spec.ts`, which run the whole
 flow against the fake API in `e2e/support/fakeApi.ts`. It remembers the lists and the top 4.
 

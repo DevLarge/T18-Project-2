@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { focusHeadingWhenReady } from '../../lib/focus';
+import { focusHeadingWhenReady } from '../lib/focus';
 import { AppLayout } from './AppLayout';
 import { MockedProvider } from '@apollo/client/testing/react';
-import { AuthProvider } from '../../features/auth/AuthProvider';
-import { ME_QUERY } from '../../features/auth/api/authQueries';
+import { AuthProvider } from '../features/auth/AuthProvider';
+import { ME_QUERY } from '../features/auth/api/authQueries';
 
 /** The header shows who is logged in, so the layout needs Apollo and AuthProvider. */
 const notLoggedIn = { request: { query: ME_QUERY }, result: { data: { me: null } } };

@@ -1,6 +1,6 @@
 import { lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
-import { AppLayout } from '../components/layout/AppLayout';
+import { AppLayout } from './AppLayout';
 import { RequireAuth } from '../features/auth/RequireAuth';
 import NotFoundPage from './NotFoundPage';
 

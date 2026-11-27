@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { ErrorNotice } from '../../components/ui/ErrorNotice';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { WineList } from '../../components/ui/WineList';
+import { wineCardActions } from '../lists/components/wineCardActions';
 import { DemoNotice } from '../auth/components/DemoNotice';
 import { formatMonthYear, pluralize } from '../../lib/format';
 import { buildSearchUrl } from '../../lib/searchParams';
@@ -94,7 +95,13 @@ function ListSection({ info, preview }: { info: MyListInfo; preview: ListPreview
         </p>
       ) : (
         <>
-          <WineList wines={preview.wines} headingLevel="h3" label={info.label} layout="row" />
+          <WineList
+            renderActions={wineCardActions}
+            wines={preview.wines}
+            headingLevel="h3"
+            label={info.label}
+            layout="row"
+          />
           <p className={styles.seeAll}>
             <Link to={`/mine/${info.slug}`}>{info.seeAll(preview.totalCount)}</Link>
           </p>

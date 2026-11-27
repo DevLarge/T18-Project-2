@@ -1,4 +1,4 @@
-import type { Ref } from 'react';
+import type { ReactNode, Ref } from 'react';
 import type { WineSummary } from '../../lib/types';
 import { WineCard } from './WineCard';
 import styles from './WineList.module.css';
@@ -16,6 +16,8 @@ interface WineListProps {
    */
   layout?: 'grid' | 'row';
   ref?: Ref<HTMLUListElement>;
+  /** The buttons on each card. The pages use `wineCardActions` from features/lists. */
+  renderActions?: (wine: WineSummary) => ReactNode;
 }
 
 /**
@@ -32,11 +34,12 @@ export function WineList({
   ordered = false,
   layout = 'grid',
   ref,
+  renderActions,
 }: WineListProps) {
   const className = layout === 'row' ? `${styles.grid} ${styles.row}` : styles.grid;
   const items = wines.map((wine) => (
     <li key={wine.id}>
-      <WineCard wine={wine} headingLevel={headingLevel} />
+      <WineCard wine={wine} headingLevel={headingLevel} actions={renderActions?.(wine)} />
     </li>
   ));
 

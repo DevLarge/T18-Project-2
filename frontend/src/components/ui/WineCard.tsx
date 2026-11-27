@@ -1,5 +1,5 @@
+import type { ReactNode } from 'react';
 import { Link, useLocation } from 'react-router';
-import { WineCardListButtons } from '../../features/lists/components/WineCardListButtons';
 import { formatRatingSummary } from '../../lib/format';
 import type { WineSummary } from '../../lib/types';
 import { WINE_TYPES, wineTypeToken } from '../../lib/wineTypes';
@@ -10,14 +10,16 @@ interface WineCardProps {
   wine: WineSummary;
   /** Heading level for the wine name, so the card fits the heading structure of the page. */
   headingLevel?: 'h2' | 'h3' | 'h4';
+  /** Buttons in the corner of the card, such as the heart and the bookmark from features/lists. */
+  actions?: ReactNode;
 }
 
 /**
  * A wine card in a list of wines.
  * The whole card is clickable through an expanded link on the name (one tab stop for the link,
- * and one for each of the heart and bookmark buttons), instead of a link around everything.
+ * and one for each button in `actions`), instead of a link around everything.
  */
-export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) {
+export function WineCard({ wine, headingLevel: Heading = 'h3', actions }: WineCardProps) {
   const typeMeta = WINE_TYPES[wine.type];
   const { pathname, search } = useLocation();
 
@@ -57,7 +59,7 @@ export function WineCard({ wine, headingLevel: Heading = 'h3' }: WineCardProps) 
         </dl>
       </div>
 
-      <WineCardListButtons wineId={wine.id} wineName={wine.name} />
+      {actions}
     </article>
   );
 }
