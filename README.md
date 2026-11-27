@@ -55,6 +55,14 @@ Each choice is explained in full, with the alternatives we considered, in [Archi
 - **A demo user for graders.** One click on `/konto` logs in, and wrong passwords never lock it, so
   every feature can be tried without registering.
 
+## Test coverage
+
+The unit, component and API tests cover 99 % of the lines in both the frontend and the backend, and 93 % and 98 % of the branches. Green is 100 %, and yellow is 80 % or more. The [test report](docs/test-report.md) has the same numbers as text, and [Testing](docs/testing.md) says what the tests check.
+
+![Coverage report for the frontend: 96.7 % of the statements, 93.17 % of the branches, 98.88 % of the functions and 99.74 % of the lines, with one row per folder. Every folder is at 80 % or more.](docs/images/coverage-frontend.png)
+
+![Coverage report for the backend: 99.54 % of the statements, 98.54 % of the branches, 98.85 % of the functions and 99.65 % of the lines, with one row per folder.](docs/images/coverage-backend.png)
+
 ## Get started
 
 Requires Node.js 24 or newer and PostgreSQL. See [setup](docs/setup.md) and [database](docs/database.md) for details.

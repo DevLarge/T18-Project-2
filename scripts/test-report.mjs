@@ -1,7 +1,6 @@
 // `npm run test:report`: runs the unit tests of the frontend and the backend with coverage,
 // and writes the result to docs/test-report.md: how many tests ran, and the line, branch,
-// function and statement coverage, in total, per folder, and for the files with the lowest
-// branch coverage.
+// function and statement coverage, in total and per folder.
 //
 // Set TEST_DATABASE_URL first (see docs/api.md) to count the backend tests that need
 // PostgreSQL. Without it they are skipped, and the report says so.
@@ -15,7 +14,6 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const REPORT = path.join(root, 'docs', 'test-report.md');
 const METRICS = ['lines', 'branches', 'functions', 'statements'];
-const LOWEST = 10;
 
 /** Runs Vitest with coverage in one package, and reads the two JSON files it writes. */
 function run(name) {
@@ -88,14 +86,6 @@ function byFolder(files) {
 
 function section({ name, tests, total, files }, title, note) {
   const skipped = tests.numPendingTests + tests.numTodoTests;
-  const lowest = files
-    .filter((file) => file.branches.total > 0)
-    .sort(
-      (a, b) =>
-        a.branches.covered / a.branches.total - b.branches.covered / b.branches.total ||
-        b.branches.total - a.branches.total,
-    )
-    .slice(0, LOWEST);
   return [
     `## ${title}`,
     '',
@@ -114,14 +104,6 @@ function section({ name, tests, total, files }, title, note) {
     ...byFolder(files).map(
       ([folder, sum]) =>
         `| \`${folder}\` | ${METRICS.map((metric) => percent({ covered: sum[metric][0], total: sum[metric][1] })).join(' | ')} |`,
-    ),
-    '',
-    `### The ${lowest.length} files with the lowest branch coverage`,
-    '',
-    '| File | Branches | Lines |',
-    '| --- | --- | --- |',
-    ...lowest.map(
-      (file) => `| \`${file.file}\` | ${cell(file.branches)} | ${percent(file.lines)} |`,
     ),
     '',
   ];

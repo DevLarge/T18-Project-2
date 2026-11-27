@@ -10,11 +10,11 @@
 
 Counted on 27 November 2026. The backend tests that need a database are skipped without `TEST_DATABASE_URL`.
 
-**Coverage (27 November 2026).** The [test report](test-report.md) has the numbers per folder, and the files with the lowest branch coverage. `npm run test:report` from the repository root writes it again.
+**Coverage (27 November 2026).** The [test report](test-report.md) has the numbers per folder. `npm run test:report` from the repository root writes it again. The README shows the colour-coded reports as two screenshots (`docs/images/coverage-frontend.png` and `coverage-backend.png`), taken from the HTML reports that `npm run test:coverage` writes in each package.
 
 | | Lines | Branches | Functions | Statements |
 |---|---|---|---|---|
-| Frontend | 99.7 % | 92.9 % | 98.9 % | 96.6 % |
+| Frontend | 99.7 % | 93.2 % | 98.9 % | 96.7 % |
 | Backend, with the test database | 99.7 % | 98.5 % | 98.9 % | 99.5 % |
 
 Earlier the same day the frontend had 98.32 % of the lines and 87.1 % of the branches, and the backend was not measured. We added 84 frontend tests and 46 backend tests for what was not tested:
