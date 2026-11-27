@@ -28,17 +28,14 @@ Apollo Server and PostgreSQL.
 
 ## Reviews and usability
 
-- [x] Let users submit reviews through the backend (die roll 1–6 and an optional comment).
+- [x] Let users submit reviews through the backend (0.5 to 5 stars in half steps, and an optional comment).
 - [x] Store reviews persistently in the database.
-- [ ] Show reviews and the student average in the frontend, updated right after saving.
+- [x] Show reviews and the student average in the frontend, updated right after saving.
 - [x] Keep search, filter and sorting choices after a page reload.
 - [x] Make the interface accessible (WCAG 2.1 AA).
 - [x] Limit unnecessary requests and resource use.
-
-## Optional ideas
-
-- A "Har prøvd" list for wines the user has tasted, next to the "Vil prøve" list.
-- Search suggestions while typing.
+- [x] A «Har prøvd» list for wines the user has tasted, next to the «Vil prøve» list.
+- [x] Search suggestions while typing, on the landing page.
 
 ## Sketches
 

@@ -4,40 +4,40 @@ Short version of the course text. A full-stack, searchable catalogue that should
 
 ## Functionality
 
-- [ ] Search on single terms, case-insensitive, without needless requests (debounce or a button)
-- [ ] Result list built for large result sets: pages, or loading more on scroll
-- [ ] Detail view for each item
-- [ ] Sorting and filtering on the **whole** result set, not only what the client has loaded
-- [ ] User-generated data (reviews, ratings, lists, search history, …) stored on the database server and shown in the app
-- [ ] Accessibility (universell utforming)
-- [ ] Sustainable web development, through design choices
-- [ ] Good design and choices that fit the data
-- [ ] Database and backend hosted on the group's VM at submission
+- [x] Search on single terms, case-insensitive, without needless requests (debounce or a button)
+- [x] Result list built for large result sets: pages, or loading more on scroll
+- [x] Detail view for each item
+- [x] Sorting and filtering on the **whole** result set, not only what the client has loaded
+- [x] User-generated data (reviews, ratings, lists, search history, …) stored on the database server and shown in the app
+- [x] Accessibility (universell utforming)
+- [x] Sustainable web development, through design choices
+- [x] Good design and choices that fit the data
+- [x] Database and backend hosted on the group's VM at submission
 
 ## Technology
 
-- [ ] React + TypeScript, set up with Vite
-- [ ] State management (Redux, MobX, Apollo local state, …)
-- [ ] Our own GraphQL backend in Node + TypeScript
-- [ ] Any database, installed by us directly on the VM. No Docker.
-- [ ] Reuse good third-party components and libraries
+- [x] React + TypeScript, set up with Vite
+- [x] State management (Redux, MobX, Apollo local state, …)
+- [x] Our own GraphQL backend in Node + TypeScript
+- [x] Any database, installed by us directly on the VM. No Docker.
+- [x] Reuse good third-party components and libraries
 
 ## Quality, testing and docs
 
-- [ ] Linting and Prettier
-- [ ] Component tests with Vitest
-- [ ] Automated end-to-end tests (a longer sequence of interactions) and API tests
-- [ ] README that discusses and explains all major choices, including components and API
-- [ ] Readable, well-structured code, commented for outside readers
-- [ ] Reproducible: easy for others (staff) to install and run
-- [ ] AI use documented, with our own control shown through issues, PRs, code review and systematic collaboration
-- [ ] Individual contributions summarised in a separate file in Canvas/Blackboard, **not** in git
+- [x] Linting and Prettier
+- [x] Component tests with Vitest
+- [x] Automated end-to-end tests (a longer sequence of interactions) and API tests
+- [x] README that discusses and explains all major choices, including components and API
+- [x] Readable, well-structured code, commented for outside readers
+- [x] Reproducible: easy for others (staff) to install and run
+- [x] AI use documented, with our own control shown through issues, PRs, code review and systematic collaboration
+- [x] Individual contributions summarised in a separate file in Canvas/Blackboard, **not** in git
 
 ## VM setup
 
-- [ ] Served by Apache at `http://it2810-18.idi.ntnu.no/project2`
-- [ ] Backend preferably on port 3001
-- [ ] Everything needed to start the backend is available to staff (in git, or a file readable with sudo on the VM)
+- [x] Served by Apache at `http://it2810-18.idi.ntnu.no/project2`
+- [x] Backend preferably on port 3001
+- [x] Everything needed to start the backend is available to staff (in git, or a file readable with sudo on the VM)
 
 ## Deliveries
 
