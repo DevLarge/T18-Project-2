@@ -20,6 +20,15 @@ describe('ThemeToggle', () => {
     expect(screen.getByRole('radio', { name: 'System' })).toBeChecked();
   });
 
+  it('viser navnet ved hover, siden brede skjermer bare viser ikonet', () => {
+    render(<ThemeToggle />);
+    expect(screen.getAllByRole('radio').map((r) => r.closest('label')?.title)).toEqual([
+      'Lys',
+      'Mørk',
+      'System',
+    ]);
+  });
+
   it('bytter tema når brukeren velger, og husker valget', async () => {
     const user = userEvent.setup();
     render(<ThemeToggle />);

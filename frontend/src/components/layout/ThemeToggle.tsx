@@ -45,7 +45,8 @@ export function ThemeToggle() {
       <legend className={styles.legend}>Fargetema</legend>
       <div className={styles.options}>
         {OPTIONS.map((option) => (
-          <label key={option.value} className={styles.option}>
+          // title: on wide screens only the icon shows, so the name appears on hover.
+          <label key={option.value} className={styles.option} title={option.label}>
             <input
               type="radio"
               name="theme"
@@ -56,7 +57,7 @@ export function ThemeToggle() {
             />
             <span className={styles.face}>
               {option.icon}
-              {option.label}
+              <span className={styles.text}>{option.label}</span>
             </span>
           </label>
         ))}
