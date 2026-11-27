@@ -29,6 +29,23 @@ Run from the repository root:
 ## Conventions
 
 - **Language:** English in code, commits, PRs and docs. Norwegian (bokmål) in everything users see.
-- **Docs:** update README and `docs/` in the same PR as the change.
-- **AI:** allowed. AI-written code goes through the same checks and review, and the pull request says how we used it. See [Use of AI](../README.md#use-of-ai).
-- **Personal:** time logs and contribution summaries go in Canvas/Blackboard, never in git.
+- **Docs:** update `docs/` in the same PR as the change. The README stays short and links to the documents.
+- **AI:** allowed. AI-written code goes through the same checks and review, and the pull request says how we used it. See [Use of AI](ai.md).
+- **Personal:** time logs go in Canvas/Blackboard, never in git. A short summary of what each member did is in [Contributions](contributions.md).
+
+## Tools
+
+- ESLint and Prettier in both frontend and backend, with the same settings. The frontend also has the React Hooks rules.
+- Strict TypeScript in both frontend and backend. Both use TypeScript 6, because typescript-eslint does not support TypeScript 7 yet.
+- No CI server: git.ntnu.no has no runner for us, and we chose not to run one ourselves. Instead, `npm run check` runs on our own machines before every pull request, and the reviewer runs it too. The deploy script (`scripts/deploy.sh`) runs the same checks on the VM, on the `main` it is about to publish, and stops before it touches the site if one fails. Only the Playwright tests are left out there, because they need a browser on the VM.
+
+## Language
+
+- English for everything in code and on git: names, comments, tests, commits, pull requests and documentation.
+- Norwegian (bokmål) for everything users see or hear: text in the interface, error messages, `aria-label`, `alt` text and page titles.
+- Numbers and dates are formatted with `Intl` and the `nb-NO` locale.
+
+## Semantic HTML
+
+- We always try to use the semantic element that exists for the purpose: `button`, `a`, `label`, `fieldset`, `ul`, `article`, `time` and so on.
+- `div` and `span` are only used for layout. If we use them where a semantic element could fit, a code comment should explain why.

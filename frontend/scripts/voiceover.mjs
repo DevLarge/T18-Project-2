@@ -10,7 +10,7 @@
 // `npm run voiceover -- 5,9` runs only steps 5 and 9.
 import { voiceOver } from '@guidepup/guidepup';
 import { webkit } from '@playwright/test';
-import { execFile, execFileSync } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { writeFileSync } from 'node:fs';
 import { release } from 'node:os';
@@ -44,14 +44,78 @@ async function lastPhrase() {
   }
 }
 
-/** Collects every new phrase VoiceOver says while `action` runs and for `ms` after it starts. */
+/*
+ * One AppleScript that runs for the whole test and asks VoiceOver for its last phrase about
+ * 30 times a second. Starting osascript for each question took so long that a phrase was
+ * lost when the next one came right after it, such as a heading and then a live region.
+ * `log` writes each new phrase to stderr at once. The script stops when VoiceOver stops, so
+ * it can never start VoiceOver again by asking.
+ */
+const END_OF_PHRASE = '␞';
+const LISTENER = `
+set previous to ""
+repeat
+  if application "VoiceOver" is not running then exit repeat
+  try
+    tell application "VoiceOver" to set phrase to content of last phrase
+    if phrase is not previous then
+      set previous to phrase
+      log (phrase & "${END_OF_PHRASE}")
+    end if
+  end try
+  delay 0.03
+end repeat`;
+
+/** Every phrase VoiceOver has said since listen(), in order. */
+const spoken = [];
+let listener = null;
+
+function listen() {
+  const child = spawn('/usr/bin/osascript', ['-e', LISTENER], {
+    stdio: ['ignore', 'ignore', 'pipe'],
+  });
+  let rest = '';
+  child.stderr.setEncoding('utf8');
+  child.stderr.on('data', (chunk) => {
+    const phrases = (rest + chunk).split(`${END_OF_PHRASE}\n`);
+    rest = phrases.pop();
+    for (const phrase of phrases) if (phrase.trim()) spoken.push(phrase.trim());
+  });
+  child.on('exit', () => {
+    if (listener === child) listener = null;
+  });
+  listener = child;
+}
+
+function stopListening() {
+  listener?.kill();
+  listener = null;
+}
+process.on('exit', stopListening);
+
+/** VoiceOver needs a moment to say what the last key press caused. */
+const TAIL = 2500;
+
+/**
+ * Collects every new phrase VoiceOver says while `action` runs, for at least `ms` after it
+ * starts and `TAIL` after it ends.
+ */
 async function record(action, ms) {
+  if (!listener) return recordByAsking(action, ms);
+  const from = spoken.length;
+  const end = Date.now() + ms;
+  await action();
+  await wait(Math.max(end - Date.now(), TAIL));
+  return spoken.slice(from);
+}
+
+/** The slower way, used only if the listener could not start: one osascript per question. */
+async function recordByAsking(action, ms) {
   const phrases = [];
   let last = await lastPhrase();
   let done = false;
   const listening = (async () => {
     const end = Date.now() + ms;
-    // Until the step is done and at least `ms` has passed, so late live regions are heard too.
     while (!done || Date.now() < end) {
       const phrase = await lastPhrase();
       if (phrase && phrase !== last) {
@@ -107,12 +171,31 @@ async function go(urlPath) {
   await wait(2000);
 }
 
+/** Sends a GraphQL request with the page's cookies, so a login holds for the page too. */
+async function api(query) {
+  const response = await page.request.post(BASE + 'graphql', { data: { query } });
+  const { errors } = await response.json();
+  if (errors) throw new Error(errors[0].message);
+}
+
+/** Only logged-in users can review and keep lists. A new user each run has none of either. */
+const logIn = () =>
+  api(
+    `mutation { register(input: { username: "vo_${Date.now().toString(36)}", password: "voiceover123" }) { id } }`,
+  );
+const logOut = () => api('mutation { logout }');
+
 /** Focus first, then wait, so VoiceOver has read the control before the key press. */
 async function press(locator, key) {
   await locator.focus();
   await wait(1500);
   await page.keyboard.press(key);
 }
+
+/** A count as the app writes it, with spaces between thousands: «13 504». */
+const N = String.raw`\d[\d\s]*`;
+/** «checked» in English or Norwegian, but not «unchecked» or «ikke avkrysset». */
+const CHECKED = String.raw`(?<!ikke )(?:\bchecked|avkrysset|markert)\b`;
 
 /*
  * The steps from docs/screen-reader.md. `expect` lists what VoiceOver must say at some point
@@ -124,7 +207,7 @@ const STEPS = [
     title: 'Front page: landmarks and headings',
     expected:
       'From the top: the skip link, «Hovedmeny», the h1, then the sections with their headings.',
-    expect: [/hovedmeny/i, /finn vinen medstudentene dine faktisk liker/i, /slik fungerer/i],
+    expect: [/hovedmeny/i, /finn vinen medstudentene dine\s+faktisk\s+liker/i, /slik fungerer/i],
     ms: 500,
     // VO + Right arrow from the top, item by item. The commands that jump to the next
     // heading or landmark are key presses, which need Automation permission for System Events.
@@ -132,28 +215,31 @@ const STEPS = [
       await go('');
       await page.getByRole('link', { name: 'Hopp til hovedinnhold' }).focus();
       await wait(1500);
-      const items = await readOn(50);
+      // The theme toggle and the category tiles come before «Slik fungerer» since #94 and #136.
+      const items = await readOn(90);
       notes.push(`From the top: ${items.join(' → ')}`);
       return items;
     },
   },
   {
-    title: 'Tab once from the top',
+    title: 'Option + Tab once from the top',
     expected: '«Hopp til hovedinnhold, lenke».',
     expect: [/hopp til hovedinnhold/i],
+    // Safari's Tab skips links unless «Press Tab to highlight each item» is on, and goes to
+    // the first form control. Option + Tab is Safari's key for every item, links too.
     async run() {
       await go('');
-      await page.keyboard.press('Tab');
+      await page.keyboard.press('Alt+Tab');
     },
   },
   {
     title: 'Search «pinot» and press Enter',
     expected: 'The new page with its h1, «Utforsk viner», then «Viser … viner for «pinot»».',
-    expect: [/utforsk viner/i, /viser \d+ av \d+ viner for .?pinot/i],
+    expect: [/utforsk viner/i, new RegExp(`viser ${N} av ${N} viner for .?pinot`, 'i')],
     ms: 6000,
     async run() {
       await go('');
-      await page.getByRole('searchbox').first().focus();
+      await page.getByRole('combobox', { name: 'Hva har du lyst til å smake?' }).focus();
       await page.keyboard.type('pinot');
       await page.keyboard.press('Enter');
     },
@@ -161,22 +247,27 @@ const STEPS = [
   {
     title: 'The first wine card, item by item',
     expected:
-      'The name as a heading and link, the winery, «Fellesskapet … av 5 · … vurderinger», and «Vil prøve …» as a toggle button.',
-    expect: [/fellesskapet/i, /av 5/i, /vil prøve/i],
+      'The name as a heading and link, the winery, «Fellesskapet … av 5 · … vurderinger», then «Favoritt …» and «Vil prøve …» as toggle buttons.',
+    expect: [/fellesskapet/i, /av 5/i, /favoritt/i, /vil prøve/i],
     ms: 500,
     async run(notes) {
       await page.getByRole('list', { name: 'Søkeresultater' }).getByRole('link').first().focus();
       await wait(1500);
-      const items = await readOn(6);
+      // Winery, the rating in three items, the end of its list, «Favoritt», then «Vil prøve».
+      const items = await readOn(8);
       notes.push(`Items: ${items.join(' → ')}`);
       return items;
     },
   },
   {
     title: 'Tick «Rødvin» with Space',
-    expected: '«Rødvin, 11 viner, checked» (not «unchecked»), then the new number of hits.',
-    expect: [/rødvin/i, /viser \d+ av \d+ vin/i],
-    reject: [/unchecked|ikke avkrysset|ikke markert/i],
+    expected: '«checked, Rødvin, … viner» after Space, then the new number of hits.',
+    // VoiceOver says «unchecked» when focus lands on the box, before Space. So the step asks
+    // for «checked» with «Rødvin» in one phrase, which «unchecked» does not match.
+    expect: [
+      new RegExp(`${CHECKED}[^\\n]*rødvin|rødvin[^\\n]*${CHECKED}`, 'i'),
+      new RegExp(`viser ${N} av ${N} vin`, 'i'),
+    ],
     ms: 5000,
     async run() {
       await press(page.getByRole('checkbox', { name: /^Rødvin/ }), 'Space');
@@ -185,7 +276,7 @@ const STEPS = [
   {
     title: 'Remove the filter chip with Enter',
     expected: 'Focus on the next filter or on «Utforsk viner», then the new number of hits.',
-    expect: [/utforsk viner|fjern filteret/i, /viser \d+ av \d+ vin/i],
+    expect: [/utforsk viner|fjern filteret/i, new RegExp(`viser ${N} av ${N} vin`, 'i')],
     ms: 5000,
     async run() {
       await press(page.getByRole('link', { name: /^Fjern filteret/ }).first(), 'Enter');
@@ -209,6 +300,7 @@ const STEPS = [
     expect: [/0,5 av 5 stjerner/i, /1 av 5 stjerner/i, /1,5 av 5 stjerner/i],
     ms: 6000,
     async run() {
+      await logIn();
       await go('vin/181199');
       await press(page.getByRole('radio', { name: '0,5 av 5 stjerner' }), 'ArrowRight');
       await wait(1500);
@@ -258,10 +350,12 @@ const STEPS = [
     expect: [/feil brukernavn eller passord/i],
     ms: 6000,
     async run() {
+      await logOut();
       await go('konto');
       await page.getByRole('textbox', { name: 'Brukernavn' }).fill('finnesikke');
       await page.getByLabel('Passord').fill('feilpassord1');
-      await press(main().getByRole('button', { name: 'Logg inn' }), 'Space');
+      // Exact, because «Logg inn som demobruker» is a button here too.
+      await press(main().getByRole('button', { name: 'Logg inn', exact: true }), 'Space');
     },
   },
   {
@@ -314,6 +408,12 @@ const STEPS = [
 const results = [];
 try {
   await voiceOver.start();
+  listen();
+  activateBrowser();
+  await wait(2000);
+  // If the listener stopped, or heard nothing while VoiceOver did speak, use the slower way.
+  if (listener && spoken.length === 0 && (await lastPhrase())) stopListening();
+  if (!listener) console.log('The listener did not start. Asking VoiceOver for each phrase.');
   for (const [index, step] of STEPS.entries()) {
     const n = index + 1;
     if (only && !only.includes(n)) continue;
@@ -339,6 +439,7 @@ try {
     for (const phrase of heard) console.log(`    ${phrase}`);
   }
 } finally {
+  stopListening();
   await browser.close();
   await voiceOver.stop().catch(() => undefined);
 }
