@@ -26,7 +26,7 @@ Every requirement for project 2 is met, and the site on the VM runs the same ver
 | Data | X-Wines, Full version: 100 646 wines and 21 013 536 ratings on the VM | [Data](docs/data.md) |
 | Accessibility | WCAG 2.1 AA, checked with axe, the keyboard and VoiceOver | [Accessibility](docs/accessibility.md) |
 | Sustainability | Budgets and measured numbers for bytes, Lighthouse and CO2 per visit | [Sustainability](docs/sustainability.md) |
-| Testing | 562 frontend tests, 225 backend tests and 153 end-to-end tests. 99 % line coverage and 92 % branch coverage in the frontend, 97 % and 89 % in the backend | [Testing](docs/testing.md), [test report](docs/test-report.md) |
+| Testing | 591 frontend tests, 260 backend tests and 153 end-to-end tests. 99 % line coverage and 93 % branch coverage in the frontend, 99 % and 98 % in the backend | [Testing](docs/testing.md), [test report](docs/test-report.md) |
 | Checks and deploy | `npm run check` before every pull request, and again in the deploy script on the VM | [Workflow](docs/workflow.md), [VM](docs/vm.md) |
 | Use of AI | Which tools we used, how we check what they make, and what we learned | [Use of AI](docs/ai.md) |
 | What is left | Further work, known issues and the ideas we chose not to build | [Further work](docs/further-work.md) |
