@@ -140,10 +140,18 @@ echo "VIN=$VIN"
 
 ## 8. The demo user
 
+`API` and `H` are set as in section 4.
+
 | Step | Expected |
 |---|---|
 | `npm run db:seed:demo` in `backend/`, twice | «Demo user ready» both times, with no error |
 | Log in as `demo` / `kork-og-krone` at `/konto` | Logged in |
+| `curl -s -i -c /tmp/demo.jar $API -H "$H" -d '{"query":"mutation { loginAsDemo { username } }"}'` | `"username":"demo"`, and `Set-Cookie: kk_session=…; HttpOnly` that expires in about 24 hours |
+| `curl -s -b /tmp/demo.jar $API -H "$H" -d '{"query":"{ me { username } }"}'` | `"username":"demo"` |
+| The `login` mutation for `demo` with a wrong password 12 times, then the right password | `INVALID_CREDENTIALS` every time, never `TOO_MANY_ATTEMPTS`, and then logged in. Do it in one run of the backend: the counter is in memory |
+| The same for a normal user such as `test_lock` | `TOO_MANY_ATTEMPTS` on the 11th wrong password |
+| `SELECT u.username, s.expires_at - s.created_at FROM user_session s JOIN app_user u ON u.id = s.user_id WHERE u.username IN ('demo', 'test_lock') ORDER BY s.created_at DESC LIMIT 5;` | About `1 day` for new demo sessions, `30 days` for `test_lock`. Demo sessions from before this change keep their 30 days |
+| `loginAsDemo` with the backend on the test database without the demo user (`DATABASE_URL=…/vinmonopolet_test npm run dev`) | `DEMO_USER_MISSING`, and no `kk_session` in the cookie file |
 | `q "{ me { topFavourites { name } wines(list: FAVOURITE) { totalCount } reviews { totalCount } } }"` as `demo` | Four wines in the top 4, six favourites and five reviews |
 
 ## 9. «Min side»

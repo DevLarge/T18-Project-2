@@ -16,6 +16,7 @@ function setup(options: AuthServiceOptions = {}) {
   return {
     ...memory,
     service,
+    now,
     advanceDays: (days: number) => (time = new Date(time.getTime() + days * 86_400_000)),
   };
 }
@@ -190,12 +191,15 @@ describe('demo user', () => {
     );
   });
 
-  it('other users are still paused after the demo user is exempted', async () => {
+  it('is never paused with other casing and spaces either, as usernames are normalized', async () => {
     const { service } = setup({ loginLimiter: pausedAfterTwo() });
-    await service.register(CREDENTIALS);
-    await codeOf(service.login({ ...CREDENTIALS, password: 'feil-1-passord' }));
-    await codeOf(service.login({ ...CREDENTIALS, password: 'feil-2-passord' }));
-    expect(await codeOf(service.login(CREDENTIALS))).toBe('TOO_MANY_ATTEMPTS');
+    await service.register(DEMO);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect(await codeOf(service.login({ username: ' Demo ', password: 'feil-passord' }))).toBe(
+        'INVALID_CREDENTIALS',
+      );
+    }
+    expect((await service.login({ ...DEMO, username: 'DEMO' })).user.username).toBe(DEMO_USERNAME);
   });
 
   it('gets short sessions, with the button and with the password', async () => {
@@ -211,7 +215,47 @@ describe('demo user', () => {
     expect(await service.userForToken(form.session.token)).toBeNull();
   });
 
-  it('loginAsDemo removes expired sessions, so repeated clicks do not fill the table', async () => {
+  it('keeps at most demoMaxSessions demo sessions, the newest ones', async () => {
+    const { service, sessions, advanceDays } = setup({ demoMaxSessions: 3 });
+    await service.register(DEMO);
+    const tokens: string[] = [];
+    for (let click = 0; click < 5; click++) {
+      tokens.push((await service.loginAsDemo()).session.token);
+      advanceDays(0.01); // A little later each time, so «newest» is well defined.
+    }
+    expect(sessions.size).toBe(3);
+    const stillLoggedIn = await Promise.all(tokens.map((token) => service.userForToken(token)));
+    expect(stillLoggedIn.map(Boolean)).toEqual([false, false, true, true, true]);
+  });
+
+  it('keeps a new demo session even when older ones expire later', async () => {
+    // Demo sessions made before they were shortened to 24 hours still last 30 days.
+    const before = setup({ demoSessionHours: 24 * 30 });
+    await before.service.register(DEMO);
+    await before.service.loginAsDemo();
+    await before.service.loginAsDemo();
+    const after = createAuthService(before.store, {
+      scryptParams: FAST,
+      now: before.now,
+      demoSessionHours: 24,
+      demoMaxSessions: 2,
+    });
+
+    const { session } = await after.loginAsDemo();
+
+    expect(await after.userForToken(session.token)).not.toBeNull();
+    expect(before.sessions.size).toBe(2);
+  });
+
+  it('the cap on demo sessions never touches other users', async () => {
+    const { service } = setup({ demoMaxSessions: 1 });
+    await service.register(DEMO);
+    const { session } = await service.register(CREDENTIALS);
+    for (let click = 0; click < 3; click++) await service.loginAsDemo();
+    expect(await service.userForToken(session.token)).not.toBeNull();
+  });
+
+  it('loginAsDemo removes expired sessions', async () => {
     const { service, sessions, advanceDays } = setup({ demoSessionHours: 1 });
     await service.register(DEMO);
     for (let click = 0; click < 3; click++) await service.loginAsDemo();

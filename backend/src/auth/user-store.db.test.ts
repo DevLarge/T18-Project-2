@@ -67,6 +67,25 @@ describe.skipIf(!url)('createPgUserStore (PostgreSQL)', () => {
     expect(await store.findUserBySession(tokenHash)).toBeNull();
   });
 
+  it('deleteOldestSessions keeps the newest sessions by created_at, only for that user', async () => {
+    const user = await createUser();
+    const other = await createUser();
+    // Made one after another, and each expires earlier than the one before: the newest must
+    // be kept even though the older ones expire later.
+    const hashes = [1, 2, 3, 4].map(() => hashSessionToken(createSessionToken()));
+    for (const [index, tokenHash] of hashes.entries()) {
+      await store.createSession(tokenHash, user.id, new Date(Date.now() + (10 - index) * 60_000));
+    }
+    const otherHash = hashSessionToken(createSessionToken());
+    await store.createSession(otherHash, other.id, new Date(Date.now() + 60_000));
+
+    expect(await store.deleteOldestSessions(user.id, 2)).toBe(2);
+    const found = await Promise.all(hashes.map((tokenHash) => store.findUserBySession(tokenHash)));
+    expect(found.map(Boolean)).toEqual([false, false, true, true]);
+    expect(await store.findUserBySession(otherHash)).toEqual(other);
+    expect(await store.deleteOldestSessions(user.id, 2)).toBe(0);
+  });
+
   it('ignores and removes expired sessions', async () => {
     const user = await createUser();
     const tokenHash = hashSessionToken(createSessionToken());
