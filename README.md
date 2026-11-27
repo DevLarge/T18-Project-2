@@ -434,8 +434,6 @@ We use AI tools to plan, to write and change code and tests, to find the cause o
 | Cline with models from gpt.ntnu.no | In VS Code, with language models that NTNU runs on its HPC cluster | The same kind of tasks as Claude Code, from the editor |
 | ChatGPT | In the browser, without access to the repository | Questions, planning, and explaining error messages and library documentation |
 
-<!-- Each group member: check that the tools you used, and what you used them for, are in the table. -->
-
 ### Setup and shared context
 
 - There is no shared AI configuration in the repository. Each of us runs the tools on our own machine, and local settings (`.claude/`) are kept out of git.
@@ -447,7 +445,7 @@ We use AI tools to plan, to write and change code and tests, to find the cause o
 - `npm run check` must pass: Prettier, ESLint, TypeScript, the tests with coverage limits, and the build.
 - New behaviour gets a test, and we make sure that the test can fail: we undo the fix or break the code on purpose and check that the test goes red.
 - For changes in the interface, we look at the page at desktop and phone width, and try it with the keyboard.
-- Another group member reviews every pull request before it is merged (`.github/CODEOWNERS`). AI-written code is often right these days, but can be needlessly verbose and/or solve for the wrong things.
+- Another group member reviews every pull request before it is merged (`.github/CODEOWNERS`). AI-written code is often correct, but can be longer than needed or solve the wrong problem.
 - Sometimes we ask Claude Code to review a pull request first. In the review of the VoiceOver test ([PR #144](https://git.ntnu.no/IT2810-H26/T18-Project-2/pull/144)) it ran the tests and found, among other things, a broken table row in the report and an `aria-invalid` on the stars that the `radio` role does not support. The human reviewer checked the findings and chose what to send to the author.
 
 ### Example: click targets ([#117](https://git.ntnu.no/IT2810-H26/T18-Project-2/issues/117))
@@ -484,7 +482,7 @@ Every pull request description ends with one line that says which AI tool was us
 - [ ] CI, an enforced coverage threshold, and eslint-plugin-jsx-a11y.
 - [x] Measure sustainability and fill in the budget table.
 - [ ] Compress API responses and set cache header in Apache.
-- [ ] Screen reader test.
+- [x] Screen reader test.
 - [x] A written reflection on the use of AI.
 - [x] Prettier and ESLint in the backend, like in the frontend.
 
