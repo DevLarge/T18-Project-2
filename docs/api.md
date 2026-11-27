@@ -178,6 +178,8 @@ Choices and why:
 | scrypt from `node:crypto` (N = 2^15, r = 8, p = 3, OWASP) | No extra dependency. Parameters are stored with each hash, so they can be raised later | bcrypt or argon2 (native packages) |
 | Username and password only | Enough for a student project. No personal data such as e-mail is stored | E-mail with verification and password reset |
 | Max 10 failed logins per username per 15 minutes | Stops guessing passwords. Kept in memory, which is enough for one backend process | Per IP address (all users look like 127.0.0.1 behind Apache) |
+| The demo user is never paused | Its password is public, so a limit protects nothing and only lets anyone lock the graders out for 15 minutes | Limit per IP and username (needs `trust proxy` and trusting `X-Forwarded-For` from Apache) |
+| `loginAsDemo` without a password, sessions of 24 hours | One click for the graders. The password is public anyway. Short sessions keep `user_session` small if a script calls it many times, as expired sessions are removed at each login | The frontend sending the public password: the button could still be locked, and the password would be in the bundle |
 | Same error for wrong username and wrong password, and the same time | Does not reveal which usernames exist | Separate messages |
 | Error codes instead of text | The frontend shows Norwegian text, the backend stays in English | Norwegian messages from the API |
 
@@ -193,6 +195,7 @@ input CredentialsInput { username: String!  password: String! }
 query   { me { id username createdAt } }          # null when not logged in
 mutation Register($input: CredentialsInput!) { register(input: $input) { id username } }
 mutation Login($input: CredentialsInput!)    { login(input: $input) { id username } }
+mutation LoginAsDemo { loginAsDemo { id username } }   # the demo user, no password
 mutation Logout { logout }
 ```
 
@@ -203,6 +206,7 @@ mutation Logout { logout }
 | `INVALID_CREDENTIALS` | Wrong username or password | |
 | `TOO_MANY_ATTEMPTS` | Too many failed logins for the username | |
 | `UNAUTHENTICATED` | A field that needs a logged-in user, called without one | |
+| `DEMO_USER_MISSING` | `loginAsDemo` before `npm run db:seed:demo` has been run | |
 
 Usernames are trimmed and lowercased. Passwords need 8 to 128 characters and are never trimmed.
 
@@ -228,7 +232,7 @@ In the frontend, put the page under `<RequireAuth>` in `App.tsx`, and read the u
 | File | Tests |
 |---|---|
 | `auth/password.test.ts`, `session-token.test.ts`, `cookies.test.ts`, `credentials.test.ts`, `rate-limit.test.ts` | The building blocks one by one |
-| `auth/auth-service.test.ts` | Register, login, logout and session expiry with an in-memory store |
+| `auth/auth-service.test.ts` | Register, login, logout and session expiry with an in-memory store, and the demo user: never paused, short sessions, `loginAsDemo` and `DEMO_USER_MISSING` |
 | `auth/auth-api.test.ts` | Real GraphQL requests through Apollo Server, with a fake browser that keeps the cookie: two browsers, logout, forged cookies, error codes, and that no field exposes the password hash |
 | `auth/user-store.db.test.ts` | The SQL against PostgreSQL. Skipped unless `TEST_DATABASE_URL` is set |
 | `review-api.db.test.ts` | Reviews through Apollo Server against PostgreSQL, with one fake browser per user: login required, one review per user and wine, users cannot see or delete each other's reviews, the average follows at once, old anonymous reviews, and `User.reviews` newest or oldest first, with pages that neither skip nor repeat a review edited meanwhile, and its search: a word in the comment, the wine's name with and without accents, every word in any order, `%` and `_` as plain characters, a blank search, never another user's reviews, and pages and counts of hits in both orders. `review-query.test.ts` checks the SQL without a database. Skipped unless `TEST_DATABASE_URL` is set |
@@ -416,6 +420,10 @@ the list pages). «Min side» shows changes made in another tab or device after 
 so the profile features can be tried without registering and filling in lists first. It has six
 favourites with a top 4, five wines on «Vil prøve», seven on «Har prøvd» and five reviews, all on the
 14 wines with the most ratings.
+
+`loginAsDemo` logs in as this user without a password (the button «Logg inn som demobruker» on
+`/konto`). Wrong passwords never pause the demo user, so nobody can lock the graders out, and its
+sessions last 24 hours instead of 30 days, both with the button and with the password.
 
 Running it again resets the user to the same state, also the password. The password is public, so the
 account must never hold anything private. Run it after `db:migrate` and a wine import, also on the VM.

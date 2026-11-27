@@ -13,6 +13,7 @@ import { authTypeDefs } from './schema';
 const USER_FIELDS = 'id username createdAt';
 const REGISTER = `mutation Register($input: CredentialsInput!) { register(input: $input) { ${USER_FIELDS} } }`;
 const LOGIN = `mutation Login($input: CredentialsInput!) { login(input: $input) { ${USER_FIELDS} } }`;
+const LOGIN_AS_DEMO = `mutation LoginAsDemo { loginAsDemo { ${USER_FIELDS} } }`;
 const LOGOUT = 'mutation Logout { logout }';
 const ME = `query Me { me { ${USER_FIELDS} } }`;
 
@@ -156,6 +157,25 @@ describe('auth API', () => {
       input: { ...CREDENTIALS, password: 'feil-passord' },
     });
     expect(codeOf(result)).toBe('INVALID_CREDENTIALS');
+    expect(browser.cookie()).toBeUndefined();
+  });
+
+  it('loginAsDemo sets a cookie, and me then returns the demo user', async () => {
+    const { createBrowser } = setup();
+    await createBrowser().request(REGISTER, {
+      input: { username: 'demo', password: 'kork-og-krone' },
+    });
+    const browser = createBrowser();
+    const result = await browser.request(LOGIN_AS_DEMO);
+    expect(result.data?.loginAsDemo).toMatchObject({ username: 'demo' });
+    expect(browser.cookie()).toBeDefined();
+    expect((await browser.request(ME)).data?.me).toEqual(result.data?.loginAsDemo);
+  });
+
+  it('loginAsDemo without a demo user gives DEMO_USER_MISSING and no cookie', async () => {
+    const browser = setup().createBrowser();
+    const result = await browser.request(LOGIN_AS_DEMO);
+    expect(codeOf(result)).toBe('DEMO_USER_MISSING');
     expect(browser.cookie()).toBeUndefined();
   });
 

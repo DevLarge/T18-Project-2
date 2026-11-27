@@ -1,6 +1,12 @@
 // Registration, login, logout and "who is this?". Knows nothing about HTTP or GraphQL fields:
 // it gets a UserStore and returns users and session tokens.
-import { LOGIN_ATTEMPT_WINDOW_MS, MAX_LOGIN_ATTEMPTS, SESSION_DAYS } from './config';
+import {
+  DEMO_SESSION_HOURS,
+  DEMO_USERNAME,
+  LOGIN_ATTEMPT_WINDOW_MS,
+  MAX_LOGIN_ATTEMPTS,
+  SESSION_DAYS,
+} from './config';
 import {
   normalizeUsername,
   PASSWORD_MAX_LENGTH,
@@ -32,6 +38,8 @@ export interface AuthResult {
 
 export interface AuthServiceOptions {
   sessionDays?: number;
+  demoSessionHours?: number;
+  demoUsername?: string;
   now?: () => Date;
   /** Tests use cheaper parameters so they run fast. */
   scryptParams?: ScryptParams;
@@ -40,7 +48,8 @@ export interface AuthServiceOptions {
 
 export type AuthService = ReturnType<typeof createAuthService>;
 
-const DAY_MS = 24 * 60 * 60 * 1000;
+const HOUR_MS = 60 * 60 * 1000;
+const DAY_MS = 24 * HOUR_MS;
 
 const toPublicUser = ({ id, username, createdAt }: UserRecord): PublicUser => ({
   id,
@@ -51,6 +60,8 @@ const toPublicUser = ({ id, username, createdAt }: UserRecord): PublicUser => ({
 export function createAuthService(store: UserStore, options: AuthServiceOptions = {}) {
   const {
     sessionDays = SESSION_DAYS,
+    demoSessionHours = DEMO_SESSION_HOURS,
+    demoUsername = DEMO_USERNAME,
     now = () => new Date(),
     scryptParams = DEFAULT_SCRYPT_PARAMS,
     loginLimiter = createAttemptLimiter({
@@ -64,11 +75,19 @@ export function createAuthService(store: UserStore, options: AuthServiceOptions 
   let dummyHash: Promise<string> | undefined;
   const getDummyHash = () => (dummyHash ??= hashPassword('not-a-real-password', scryptParams));
 
-  async function startSession(userId: number): Promise<Session> {
+  // Demo sessions are short however the user logged in, with the button or with the password.
+  async function startSession(user: UserRecord): Promise<Session> {
     const token = createSessionToken();
-    const expiresAt = new Date(now().getTime() + sessionDays * DAY_MS);
-    await store.createSession(hashSessionToken(token), userId, expiresAt);
+    const lasts =
+      user.username === demoUsername ? demoSessionHours * HOUR_MS : sessionDays * DAY_MS;
+    const expiresAt = new Date(now().getTime() + lasts);
+    await store.createSession(hashSessionToken(token), user.id, expiresAt);
     return { token, expiresAt };
+  }
+
+  async function finishLogin(user: UserRecord): Promise<AuthResult> {
+    await store.deleteExpiredSessions(); // Cheap with the index, and keeps the table small.
+    return { user: toPublicUser(user), session: await startSession(user) };
   }
 
   return {
@@ -79,12 +98,15 @@ export function createAuthService(store: UserStore, options: AuthServiceOptions 
         throw authError(AuthErrorCode.USERNAME_TAKEN, 'The username is taken.', {
           field: 'username',
         });
-      return { user: toPublicUser(user), session: await startSession(user.id) };
+      return { user: toPublicUser(user), session: await startSession(user) };
     },
 
     async login(input: CredentialsInput): Promise<AuthResult> {
       const username = normalizeUsername(input.username);
-      if (loginLimiter.isBlocked(username)) {
+      // The demo password is public, so pausing the demo user would only let anyone lock
+      // the graders out. Its password is still checked as usual.
+      const limited = username !== demoUsername;
+      if (limited && loginLimiter.isBlocked(username)) {
         throw authError(
           AuthErrorCode.TOO_MANY_ATTEMPTS,
           'Too many failed logins. Try again later.',
@@ -99,14 +121,28 @@ export function createAuthService(store: UserStore, options: AuthServiceOptions 
         (await verifyPassword(input.password, user?.passwordHash ?? (await getDummyHash())));
 
       if (!user || !matches) {
-        loginLimiter.recordFailure(username);
+        if (limited) loginLimiter.recordFailure(username);
         // The same error for wrong username and wrong password.
         throw authError(AuthErrorCode.INVALID_CREDENTIALS, 'Wrong username or password.');
       }
 
       loginLimiter.reset(username);
-      await store.deleteExpiredSessions(); // Cheap with the index, and keeps the table small.
-      return { user: toPublicUser(user), session: await startSession(user.id) };
+      return finishLogin(user);
+    },
+
+    /**
+     * Logs in as the demo user without a password, for the button on the login page. The
+     * password is public anyway, so this gives nobody more than they already have.
+     */
+    async loginAsDemo(): Promise<AuthResult> {
+      const user = await store.findUserByUsername(demoUsername);
+      if (!user) {
+        throw authError(
+          AuthErrorCode.DEMO_USER_MISSING,
+          'The demo user does not exist. Run npm run db:seed:demo in backend/.',
+        );
+      }
+      return finishLogin(user);
     },
 
     async logout(token: string | undefined): Promise<void> {

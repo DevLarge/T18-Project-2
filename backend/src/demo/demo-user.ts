@@ -4,11 +4,13 @@
 //
 // Running it again resets the user to the same state: its lists and reviews are replaced.
 import type { PoolClient } from 'pg';
+import { DEMO_USERNAME } from '../auth/config';
 import { DEFAULT_SCRYPT_PARAMS, hashPassword, type ScryptParams } from '../auth/password';
 import { setTopFavourites, setWineInList, type WineList } from '../lists/wine-lists';
 import { UPDATE_WINE_RATING_STATS } from '../rating-stats';
 
-export const DEMO_USERNAME = 'demo';
+// The username lives in auth/config.ts, as login treats the demo user differently.
+export { DEMO_USERNAME };
 export const DEMO_PASSWORD = 'kork-og-krone';
 
 /** The reviews of the demo user, by the index of the wine in the list given to seedDemoUser. */

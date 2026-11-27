@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createMemoryUserStore } from '../test/memory-user-store';
 import { createAuthService, type AuthServiceOptions } from './auth-service';
+import { DEMO_USERNAME } from './config';
 import { createAttemptLimiter } from './rate-limit';
 import { hashSessionToken } from './session-token';
 
@@ -148,5 +149,74 @@ describe('sessions', () => {
     expect(await service.userForToken(undefined)).toBeNull();
     expect(await service.userForToken('not-a-token')).toBeNull();
     await expect(service.logout('not-a-token')).resolves.toBeUndefined();
+  });
+});
+
+describe('demo user', () => {
+  const DEMO = { username: DEMO_USERNAME, password: 'kork-og-krone' };
+  const pausedAfterTwo = () => createAttemptLimiter({ maxAttempts: 2, windowMs: 60_000 });
+
+  it('loginAsDemo logs in as the demo user without a password', async () => {
+    const { service } = setup();
+    const registered = await service.register(DEMO);
+    const { user, session } = await service.loginAsDemo();
+    expect(user).toEqual(registered.user);
+    expect(await service.userForToken(session.token)).toEqual(user);
+  });
+
+  it('loginAsDemo gives DEMO_USER_MISSING when the demo user has not been created', async () => {
+    const { service, sessions } = setup();
+    expect(await codeOf(service.loginAsDemo())).toBe('DEMO_USER_MISSING');
+    expect(sessions.size).toBe(0);
+  });
+
+  it('is never paused: wrong passwords cannot lock the graders out', async () => {
+    const { service } = setup({ loginLimiter: pausedAfterTwo() });
+    await service.register(DEMO);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect(await codeOf(service.login({ ...DEMO, password: 'feil-passord' }))).toBe(
+        'INVALID_CREDENTIALS',
+      );
+    }
+    expect((await service.login(DEMO)).user.username).toBe(DEMO_USERNAME);
+    expect((await service.loginAsDemo()).user.username).toBe(DEMO_USERNAME);
+  });
+
+  it('still needs the right password in the login form', async () => {
+    const { service } = setup();
+    await service.register(DEMO);
+    expect(await codeOf(service.login({ ...DEMO, password: 'feil-passord' }))).toBe(
+      'INVALID_CREDENTIALS',
+    );
+  });
+
+  it('other users are still paused after the demo user is exempted', async () => {
+    const { service } = setup({ loginLimiter: pausedAfterTwo() });
+    await service.register(CREDENTIALS);
+    await codeOf(service.login({ ...CREDENTIALS, password: 'feil-1-passord' }));
+    await codeOf(service.login({ ...CREDENTIALS, password: 'feil-2-passord' }));
+    expect(await codeOf(service.login(CREDENTIALS))).toBe('TOO_MANY_ATTEMPTS');
+  });
+
+  it('gets short sessions, with the button and with the password', async () => {
+    const { service, advanceDays } = setup({ demoSessionHours: 24, sessionDays: 30 });
+    await service.register(DEMO);
+    const button = await service.loginAsDemo();
+    const form = await service.login(DEMO);
+    advanceDays(0.9);
+    expect(await service.userForToken(button.session.token)).not.toBeNull();
+    expect(await service.userForToken(form.session.token)).not.toBeNull();
+    advanceDays(0.2);
+    expect(await service.userForToken(button.session.token)).toBeNull();
+    expect(await service.userForToken(form.session.token)).toBeNull();
+  });
+
+  it('loginAsDemo removes expired sessions, so repeated clicks do not fill the table', async () => {
+    const { service, sessions, advanceDays } = setup({ demoSessionHours: 1 });
+    await service.register(DEMO);
+    for (let click = 0; click < 3; click++) await service.loginAsDemo();
+    advanceDays(1);
+    await service.loginAsDemo();
+    expect(sessions.size).toBe(1);
   });
 });

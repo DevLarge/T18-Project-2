@@ -28,6 +28,12 @@ export const authTypeDefs = `#graphql
     "Logs in and sets the session cookie. Errors: INVALID_CREDENTIALS and TOO_MANY_ATTEMPTS."
     login(input: CredentialsInput!): User!
 
+    """
+    Logs in as the shared demo user without a password and sets the session cookie. The session
+    lasts 24 hours. Errors: DEMO_USER_MISSING when the demo user has not been created.
+    """
+    loginAsDemo: User!
+
     "Ends the session and clears the cookie. Returns true also if nobody was logged in."
     logout: Boolean!
     }
