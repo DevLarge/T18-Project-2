@@ -21,6 +21,7 @@ Run from the repository root:
 | `npm run check`          | Prettier, ESLint, TypeScript, tests with coverage and build, for `frontend/` and `backend/` |
 | `npm run check -- --fix` | Runs Prettier and ESLint fixes first                                                        |
 | `npm run check -- --e2e` | Also runs the Playwright tests, and those against the real backend if `TEST_DATABASE_URL` is set |
+| `npm run test:report` | Runs the unit tests of both packages with coverage and writes [docs/test-report.md](test-report.md). Set `TEST_DATABASE_URL` first, so the backend tests that need PostgreSQL count |
 
 - Every step runs, even after a failure. Steps a package lacks show as «not set up».
 - The output ends with a summary, the coverage numbers and a link to the report.

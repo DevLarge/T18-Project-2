@@ -6,6 +6,7 @@ import { MockedProvider } from '@apollo/client/testing/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { axe } from 'vitest-axe';
 import { createApolloCache } from '../../lib/apollo';
+import { HELD_BACK } from '../../test/heldBack';
 import { LocationProbe } from '../../test/LocationProbe';
 import AccountPage from './AccountPage';
 import { AuthProvider } from './AuthProvider';
@@ -38,15 +39,16 @@ function login(result: MockLink.MockedResponse['result'] | Error): MockLink.Mock
   return result instanceof Error ? { request, error: result } : { request, result };
 }
 
-function renderPage(mocks: MockLink.MockedResponse[]) {
+function renderPage(mocks: MockLink.MockedResponse[], state?: { from: string }) {
   const user = userEvent.setup();
   const result = render(
     <MockedProvider mocks={mocks} cache={createApolloCache()}>
-      <MemoryRouter initialEntries={['/konto']}>
+      <MemoryRouter initialEntries={[{ pathname: '/konto', state }]}>
         <AuthProvider>
           <Routes>
             <Route path="konto" element={<AccountPage />} />
             <Route path="mine" element={<h1>Min side</h1>} />
+            <Route path="vin/:id" element={<h1>Vinen</h1>} />
           </Routes>
           <LocationProbe />
         </AuthProvider>
@@ -235,5 +237,71 @@ describe('AccountPage', () => {
     const { container } = renderPage([me(null)]);
     await screen.findByLabelText('Brukernavn');
     expect(await axe(container)).toHaveNoViolations();
+  });
+
+  it('goes back to the page the user came from after logging in', async () => {
+    const { user } = renderPage([me(null), login({ data: { login: USER } }), me(USER)], {
+      from: '/vin/7?fra=sok',
+    });
+
+    await signIn(user, 'Logg inn');
+
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/vin/7?fra=sok'));
+  });
+
+  it.each(['//example.com', 'https://example.com'])(
+    'goes to «Min side», not to another site, when asked to return to %s',
+    async (from) => {
+      const { user } = renderPage([me(null), login({ data: { login: USER } }), me(USER)], { from });
+
+      await signIn(user, 'Logg inn');
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Min side' }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it('ignores a second click on the demo button while logging in', async () => {
+    const { user } = renderPage([
+      me(null),
+      // Only one answer: a second request would fail and show an error.
+      {
+        request: { query: LOGIN_AS_DEMO_MUTATION },
+        result: { data: { loginAsDemo: DEMO } },
+        delay: HELD_BACK,
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Logg inn som demobruker' }));
+    const working = screen.getByRole('button', { name: 'Logger inn …' });
+    await user.click(working);
+
+    // A second request would fail at once, so give it time to show up.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(working).toHaveAttribute('aria-busy', 'true');
+    const demo = screen.getByRole('region', { name: 'Vil du bare prøve?' });
+    expect(within(demo).queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('switches back from «Lag bruker» to «Logg inn»', async () => {
+    const { user } = renderPage([me(null)]);
+
+    await user.click(await screen.findByRole('button', { name: 'Lag bruker' }));
+    await user.click(screen.getByRole('button', { name: 'Logg inn' }));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Logg inn' })).toHaveFocus();
+  });
+
+  it('counts the login as done when the new user cannot be fetched right after', async () => {
+    const { user } = renderPage([
+      me(null),
+      login({ data: { login: USER } }),
+      { request: { query: ME_QUERY }, error: new TypeError('Failed to fetch') },
+    ]);
+
+    await signIn(user, 'Logg inn');
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Min side' })).toBeInTheDocument();
   });
 });

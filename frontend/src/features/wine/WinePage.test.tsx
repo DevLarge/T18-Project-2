@@ -194,6 +194,31 @@ describe('WinePage – innhold', () => {
     expect(screen.queryByRole('region', { name: 'Passer til' })).not.toBeInTheDocument();
   });
 
+  it('viser stilen, og utelater alle fakta vinen mangler', async () => {
+    renderPage([
+      found({
+        ...wine,
+        elaborate: 'Assemblage/Bordeaux Red Blend',
+        grapes: [],
+        abv: null as never,
+        body: null as never,
+        acidity: null as never,
+        vintages: [],
+        website: null as never,
+        regionName: null as never,
+      }),
+    ]);
+    await heading();
+
+    expect(screen.getByText('Rødvin · Brasil')).toBeInTheDocument();
+    const facts = screen.getByRole('region', { name: 'Fakta om vinen' });
+    const terms = within(facts)
+      .queryAllByRole('term')
+      .map((term) => term.textContent);
+    expect(terms).toEqual(['Stil']);
+    expect(screen.queryByRole('link', { name: /Nettsiden til/ })).not.toBeInTheDocument();
+  });
+
   it('lenker til produsentens nettside', async () => {
     renderPage([found()]);
     await heading();

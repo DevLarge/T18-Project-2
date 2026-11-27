@@ -268,4 +268,16 @@ describe('useWineList', () => {
       await screen.findByText(`Logg inn, så tilbake til /vin/${WINE_ID}?fra=sok`),
     ).toBeInTheDocument();
   });
+
+  it('ignores a click made before it knows who is logged in', async () => {
+    const { user, sentAs } = renderButtons([]);
+
+    // No `ready()`: `me` has not been answered yet.
+    await user.click(button('TRIED'));
+    await ready();
+
+    expect(button('TRIED')).toHaveAttribute('aria-pressed', 'false');
+    expect(sentAs('SetWineInList')).toEqual([]);
+    expect(screen.queryByText(/Logg inn, så tilbake/)).not.toBeInTheDocument();
+  });
 });

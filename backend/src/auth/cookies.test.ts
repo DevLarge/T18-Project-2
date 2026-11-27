@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { parseCookies, sessionCookieOptions } from './cookies';
+import type { Response } from 'express';
+import { describe, expect, it, vi } from 'vitest';
+import { SESSION_COOKIE } from './config';
+import { createCookieJar, parseCookies, sessionCookieOptions } from './cookies';
 
 describe('parseCookies', () => {
   it('reads several cookies', () => {
@@ -38,5 +40,28 @@ describe('sessionCookieOptions', () => {
       path: '/',
     });
     expect(sessionCookieOptions(true).secure).toBe(true);
+  });
+});
+
+describe('createCookieJar', () => {
+  function setup(secure: boolean) {
+    const res = { cookie: vi.fn(), clearCookie: vi.fn() };
+    return { res, jar: createCookieJar(res as unknown as Response, secure) };
+  }
+
+  it('sets the session cookie with its expiry date and the safe options', () => {
+    const { res, jar } = setup(true);
+    const expires = new Date('2030-01-01T00:00:00Z');
+    jar.setSession('token', expires);
+    expect(res.cookie).toHaveBeenCalledWith(SESSION_COOKIE, 'token', {
+      ...sessionCookieOptions(true),
+      expires,
+    });
+  });
+
+  it('clears the cookie with the same options, so the browser removes the right one', () => {
+    const { res, jar } = setup(false);
+    jar.clearSession();
+    expect(res.clearCookie).toHaveBeenCalledWith(SESSION_COOKIE, sessionCookieOptions(false));
   });
 });

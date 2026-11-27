@@ -15,11 +15,24 @@ describe('parseTextList', () => {
     expect(parseTextList('')).toEqual([]);
     expect(parseTextList('[]')).toEqual([]);
   });
+
+  it('returns an empty list for a missing value', () => {
+    expect(parseTextList(undefined)).toEqual([]);
+  });
+
+  it('removes escape characters, trims items and skips blank ones', () => {
+    expect(parseTextList("[' Nero d\\'Avola ', '  ']")).toEqual(["Nero d'Avola"]);
+  });
 });
 
 describe('parseYearList', () => {
   it('keeps years and skips non-vintage', () => {
     expect(parseYearList("[2020, 2019, 'N.V.']")).toEqual([2020, 2019]);
+  });
+
+  it('returns an empty list when there is no value or no year', () => {
+    expect(parseYearList(undefined)).toEqual([]);
+    expect(parseYearList("['N.V.']")).toEqual([]);
   });
 });
 
@@ -29,11 +42,21 @@ describe('parseNumber', () => {
     expect(parseNumber('')).toBeNull();
     expect(parseNumber('N.V.')).toBeNull();
   });
+
+  it('returns null for a missing value, only spaces or infinity', () => {
+    expect(parseNumber(undefined)).toBeNull();
+    expect(parseNumber('   ')).toBeNull();
+    expect(parseNumber('Infinity')).toBeNull();
+  });
 });
 
 describe('toSearchText', () => {
   it('lowercases, removes accents and joins the parts', () => {
     expect(toSearchText('Rosé', '  Domaine  Drouhin ', null)).toBe('rose domaine drouhin');
+  });
+
+  it('gives empty text when every part is missing', () => {
+    expect(toSearchText(undefined, null, '')).toBe('');
   });
 });
 

@@ -6,6 +6,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test:report": "node scripts/test-report.mjs"
   }
 }

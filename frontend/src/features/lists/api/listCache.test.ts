@@ -152,4 +152,21 @@ describe('updateListPages', () => {
     expect(read(cache, 'FAVOURITE')).toEqual({ ids: ['7'], totalCount: 1 });
     expect(topOf(cache)).toEqual(['7']);
   });
+
+  it('removes a cached list whose name it cannot read, so it is fetched again', () => {
+    const cache = cacheWith({ FAVOURITE: ['7'] });
+    writeList(cache, 'list2', ['7']);
+
+    updateListPages(cache, { userId: '1', wineId: '7', before: ['FAVOURITE'], after: [] });
+
+    expect(cache.readQuery({ query: LIST, variables: { list: 'list2' } })).toBeNull();
+  });
+
+  it('keeps the count of a loaded page that does not have the wine', () => {
+    const cache = cacheWith({ TRIED: ['8'] });
+
+    updateListPages(cache, { userId: '1', wineId: '7', before: ['TRIED'], after: [] });
+
+    expect(read(cache, 'TRIED')).toEqual({ ids: ['8'], totalCount: 1 });
+  });
 });

@@ -278,4 +278,34 @@ describe('createSessionLink', () => {
     expect(meRequests).toHaveBeenCalledOnce();
     stop();
   });
+
+  it('does not ask for `me` again when `me` itself is refused', async () => {
+    const requests = vi.fn();
+    const counter = new ApolloLink((operation, forward) => {
+      requests();
+      return forward(operation);
+    });
+    const server = new MockLink([
+      {
+        request: { query: ME },
+        result: {
+          errors: [{ message: 'No session.', extensions: { code: 'UNAUTHENTICATED' } }],
+        },
+      },
+    ]);
+    const client = new ApolloClient({
+      link: ApolloLink.from([createSessionLink(), counter, server]),
+      cache: createApolloCache(),
+    });
+    const errors: unknown[] = [];
+    const subscription = client
+      .watchQuery({ query: ME })
+      .subscribe(({ error }) => error && errors.push(error));
+
+    await vi.waitFor(() => expect(errors).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(requests).toHaveBeenCalledOnce();
+    subscription.unsubscribe();
+  });
 });

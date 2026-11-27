@@ -26,7 +26,7 @@ Every requirement for project 2 is met, and the site on the VM runs the same ver
 | Data | X-Wines, Full version: 100 646 wines and 21 013 536 ratings on the VM | [Data](docs/data.md) |
 | Accessibility | WCAG 2.1 AA, checked with axe, the keyboard and VoiceOver | [Accessibility](docs/accessibility.md) |
 | Sustainability | Budgets and measured numbers for bytes, Lighthouse and CO2 per visit | [Sustainability](docs/sustainability.md) |
-| Testing | 507 frontend tests, 214 backend tests and 153 end-to-end tests. 98 % line coverage in the frontend | [Testing](docs/testing.md) |
+| Testing | 562 frontend tests, 225 backend tests and 153 end-to-end tests. 99 % line coverage and 92 % branch coverage in the frontend, 97 % and 89 % in the backend | [Testing](docs/testing.md), [test report](docs/test-report.md) |
 | Checks and deploy | `npm run check` before every pull request, and again in the deploy script on the VM | [Workflow](docs/workflow.md), [VM](docs/vm.md) |
 | Use of AI | Which tools we used, how we check what they make, and what we learned | [Use of AI](docs/ai.md) |
 | What is left | Further work, known issues and the ideas we chose not to build | [Further work](docs/further-work.md) |
@@ -111,6 +111,7 @@ Searching and reading reviews never require login.
 | [Screen reader testing](docs/screen-reader.md) | What we found and fixed, with the [VoiceOver report](docs/voiceover-report.md) |
 | [Sustainability](docs/sustainability.md) | Design and technical choices, the budget and the measurements |
 | [Testing](docs/testing.md) | The test levels, the counts, the coverage and how to run the tests |
+| [Test report](docs/test-report.md) | The last test run: how many tests passed, and the line and branch coverage for the frontend and the backend |
 | [Manual testing](docs/manual-testing.md) | How to test login, reviews, wine lists and the demo user by hand |
 | [Workflow](docs/workflow.md) | Issues, branches, reviews, `npm run check` and our conventions |
 | [Use of AI](docs/ai.md) | Tools, how we check AI-written code, an example and what we learned |

@@ -2,15 +2,26 @@
 
 | Level | Tools | What we test | Number of tests |
 |---|---|---|---|
-| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the list buttons, «Min side», the list pages, the reviews page and «Endre topp 4», the colour theme, the search shortcuts, the cache rules for the lists, an expired session, loading, empty and error states, and axe on each component | 507 in 53 files |
-| Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting and for the search in a user's reviews, review validation, and passwords, sessions and rate limiting | 214 in 19 files. 160 run without a database; the 54 others, in 4 files, need a test database |
+| Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the list buttons, «Min side», the list pages, the reviews page and «Endre topp 4», the colour theme, the search shortcuts, the cache rules for the lists, an expired session, loading, empty and error states, and axe on each component | 562 in 65 files |
+| Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting and for the search in a user's reviews, review validation, and passwords, sessions and rate limiting | 225 in 20 files. 160 run without a database; the 65 others, in 5 files, need a test database |
 | End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), «Min side» from login to logout with the top 4 chosen with the keyboard, click targets of at least 44 × 44 px and visible focus on the main pages, the colour theme (also after a reload, and with axe in dark mode), and no axe violations (WCAG 2.1 AA) | 142 in 11 files, desktop and mobile together: 134 run, and 8 are skipped because they only apply to one screen size, such as the filter dialog on mobile |
 | API | Vitest with Apollo Server (`executeOperation`) | Login, reviews, wine lists, the top 4 and the demo user through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](api.md#database-tests) | Part of the backend count above |
 | End-to-end with the backend | Playwright, desktop | The same pages against the real backend and a PostgreSQL test database (`TEST_DATABASE_URL`), with nothing stubbed: search, filter, sorting and «Last inn flere» on the 100 test wines, a new user with login, logout and a wrong password, a review from search to «Min side», a favourite that follows the user to another browser, and two users who review the same wine. See [API](api.md#end-to-end-tests-with-the-backend) | 11 in 5 files |
 
 Counted on 27 November 2026. The backend tests that need a database are skipped without `TEST_DATABASE_URL`.
 
-**Coverage (frontend, 27 November 2026):** lines 98.32 %, branches 87.1 %, functions 95.31 %, statements 92.6 %.
+**Coverage (27 November 2026).** The [test report](test-report.md) has the numbers per folder, and the files with the lowest branch coverage. `npm run test:report` from the repository root writes it again.
+
+| | Lines | Branches | Functions | Statements |
+|---|---|---|---|---|
+| Frontend | 99.49 % | 92.4 % | 97.32 % | 96.06 % |
+| Backend, with the test database | 97.1 % | 89.0 % | 96.6 % | 95.5 % |
+
+Earlier the same day the frontend had 98.32 % of the lines and 87.1 % of the branches, and the backend was not measured. We added 55 frontend tests and 11 backend tests for the states that were not tested: loading and errors on «Min side», the top 4 editor with the keyboard, the wine queries in the API, and components that had no test of their own.
+
+Many of the frontend branches that are still not covered are not in our code. The app is built with React Compiler, which adds a check around each value it caches, and the coverage counts each check as a branch. Some of the new tests render a component again with one changed prop to reach these, which also catches content that does not update. We stopped where a test would no longer check anything a user can notice.
+
+The backend numbers need `TEST_DATABASE_URL`. Without it, the tests against PostgreSQL are skipped and the code that talks to the database is not run. Run `npm run test:coverage` in `backend/` with the variable set to see the full report.
 
 **Slow tests.** The end-to-end tests could time out, because a `vite build` emptied the folder their
 server read from. That is found and fixed, see

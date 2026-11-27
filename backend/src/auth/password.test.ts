@@ -49,3 +49,14 @@ describe('verifyPassword', () => {
     }
   });
 });
+
+describe('password edge cases', () => {
+  it('rejects parameters scrypt cannot use, instead of storing a hash', async () => {
+    await expect(hashPassword('passord', { N: 1000, r: 8, p: 1 })).rejects.toThrow();
+  });
+
+  it('returns false for a hash with an empty salt or an empty key', async () => {
+    expect(await verifyPassword('passord', 'scrypt$1024$8$1$$aGFzaA==')).toBe(false);
+    expect(await verifyPassword('passord', 'scrypt$1024$8$1$c2FsdA==$')).toBe(false);
+  });
+});

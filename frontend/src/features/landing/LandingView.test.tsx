@@ -1,11 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MockedProvider } from '@apollo/client/testing/react';
+import { MemoryRouter } from 'react-router';
 import { axe } from 'vitest-axe';
 import { landingFixture } from '../../test/landingFixture';
+import { createApolloCache } from '../../lib/apollo';
+import { meMock } from '../../test/authMocks';
 import { renderWithRouter } from '../../test/render';
+import { AuthProvider } from '../auth/AuthProvider';
 import { LandingView } from './LandingView';
 
 const now = new Date('2026-10-30T12:00:00Z');
+
+function Providers({ children }: { children: ReactNode }) {
+  return (
+    <MockedProvider mocks={[meMock()]} cache={createApolloCache()}>
+      <MemoryRouter>
+        <AuthProvider>{children}</AuthProvider>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+}
 
 function renderLoaded(data = landingFixture) {
   return renderWithRouter(<LandingView data={data} loading={false} error={undefined} now={now} />);
@@ -161,6 +178,57 @@ describe('LandingView – tilstander', () => {
   it('viser ikke skjelett for «Nylig dømt» mens data lastes', () => {
     renderWithRouter(<LandingView data={undefined} loading error={undefined} />);
     expect(screen.queryByRole('region', { name: 'Nylig dømt' })).not.toBeInTheDocument();
+  });
+});
+
+describe('LandingView – nye props', () => {
+  it('oppdaterer innholdet når data, feil, «Prøv igjen» eller tidspunkt endres', async () => {
+    const user = userEvent.setup();
+    const first = vi.fn();
+    const second = vi.fn();
+    let props: Parameters<typeof LandingView>[0] = {
+      data: landingFixture,
+      loading: false,
+      error: undefined,
+      now,
+    };
+    const { rerender } = render(<LandingView {...props} />, { wrapper: Providers });
+    const update = (changes: Partial<typeof props> = {}) => {
+      props = { ...props, ...changes };
+      rerender(<LandingView {...props} />);
+    };
+    const recent = () => screen.getByRole('region', { name: 'Nylig dømt' });
+
+    update();
+    const before = recent().textContent;
+    update({ now: new Date('2026-12-30T12:00:00Z') });
+    expect(recent().textContent).not.toBe(before);
+
+    update({ data: { ...landingFixture, topRated: landingFixture.topRated.slice(0, 1) } });
+    const favorites = screen.getByRole('region', { name: 'Best vurdert' });
+    expect(within(favorites).getAllByRole('article')).toHaveLength(1);
+
+    update({ loading: true });
+    expect(screen.getByRole('status')).toHaveTextContent('Laster viner');
+
+    // Without a way to retry, the error has no button.
+    update({ loading: false, data: undefined, error: new Error('Nede') });
+    update();
+    expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke hentet vinene');
+    expect(screen.queryByRole('button', { name: 'Prøv igjen' })).not.toBeInTheDocument();
+
+    update({ refetch: first });
+    update({ refetch: second });
+    update({ error: new TypeError('Failed to fetch') });
+    expect(screen.getByRole('alert')).toHaveTextContent('Vi fikk ikke kontakt med serveren');
+    await user.click(screen.getByRole('button', { name: 'Prøv igjen' }));
+    expect(second).toHaveBeenCalledOnce();
+    expect(first).not.toHaveBeenCalled();
+
+    update({ error: undefined, loading: true });
+    update();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('skeleton').length).toBeGreaterThan(0);
   });
 });
 
