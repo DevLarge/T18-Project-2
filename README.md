@@ -353,7 +353,7 @@ compress files at the time and the test was run over VPN. Turning on compression
 |---|---|---|---|
 | Unit and components (frontend) | Vitest, React Testing Library, user-event, vitest-axe | URL parameters, formatting, mapping of API data, data hooks, components, the landing page, the wine page with reviews, the list buttons, «Min side», the list pages, the reviews page and «Endre topp 4», the cache rules for the lists, an expired session, loading, empty and error states, and axe on each component | 488 in 49 files |
 | Unit (backend) | Vitest | Parsing of X-Wines CSV files, building SQL for search, filtering and sorting and for the search in a user's reviews, review validation, and passwords, sessions and rate limiting | 214 in 19 files. 160 run without a database; the 54 others, in 4 files, need a test database |
-| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), «Min side» from login to logout with the top 4 chosen with the keyboard, click targets of at least 44 × 44 px and visible focus on the main pages, and no axe violations (WCAG 2.1 AA) | 134 in 10 files, desktop and mobile together. A few run on only one of them, such as the filter dialog on mobile |
+| End-to-end | Playwright with axe-core, desktop and mobile | Landing, search and detail pages with a stubbed API: one request per page load, debounce, search, filters, sorting, load more, reload, back button, from search to wine and back, the filter dialog on mobile, no hits, wine not found, API errors, keyboard use, reflow at 320 px, the wine lists (also after a reload, with login on the way, and the move of an old list), «Min side» from login to logout with the top 4 chosen with the keyboard, click targets of at least 44 × 44 px and visible focus on the main pages, and no axe violations (WCAG 2.1 AA) | 134 in 10 files, desktop and mobile together: 126 run, and 8 are skipped because they only apply to one screen size, such as the filter dialog on mobile |
 | API | Vitest with Apollo Server (`executeOperation`) | Login, reviews, wine lists, the top 4 and the demo user through real GraphQL requests, with a fake browser per user that keeps the cookie. The review tests run against a separate test database (`TEST_DATABASE_URL`), see [API](docs/api.md#database-tests) | Part of the backend count above |
 | End-to-end with the backend | Playwright, desktop | The same pages against the real backend and a PostgreSQL test database (`TEST_DATABASE_URL`), with nothing stubbed: search, filter, sorting and «Last inn flere» on the 100 test wines, a new user with login, logout and a wrong password, a review from search to «Min side», a favourite that follows the user to another browser, and two users who review the same wine. See [API](docs/api.md#end-to-end-tests-with-the-backend) | 11 in 5 files |
 
@@ -361,10 +361,12 @@ Counted on 27 November 2026. The backend tests that need a database are skipped 
 
 **Coverage (frontend, 27 November 2026):** lines 98.25 %, branches 87.44 %, functions 95.1 %, statements 92.75 %.
 
-**Slow tests.** Some component tests run axe, which is slow. When the whole suite runs at once on a busy
-machine, one of them can time out or fail, and it passes when run again or on its own. We have not found
-the cause, and we do not raise the timeouts, since that would only hide it. Run the file on its own, for
-example `npx vitest run src/features/wine/WinePage.test.tsx`, before treating such a failure as a bug
+**Slow tests.** The end-to-end tests could time out, because a `vite build` emptied the folder their
+server read from. That is found and fixed, see
+[Slow or timed-out end-to-end tests](#slow-or-timed-out-end-to-end-tests). One other failure is not
+explained: on 27 November, a component test in `WinePage.test.tsx` (Vitest) failed once during a full
+run, and passed three times in a row on its own. Run the file on its own, for example
+`npx vitest run src/features/wine/WinePage.test.tsx`, before treating such a failure as a bug
 ([#148](https://git.ntnu.no/IT2810-H26/T18-Project-2/issues/148)).
 
 Vitest enforces a minimum of 80 % for lines, functions and statements and 75 % for branches (`vitest.config.ts`).
