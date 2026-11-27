@@ -79,6 +79,17 @@
   display: none;
 }
 
+.stats {
+  /* Room for the figures: padding, the hairline and one line of 1.75rem (see StatsBar). */
+  min-height: calc(var(--space-5) + var(--space-4) + 1px + 1.75rem);
+  padding-bottom: var(--space-5);
+}
+
+/* The figures move up a little, so the line sits close under the search. */
+.inner:has(+ .stats) {
+  padding-bottom: var(--space-6);
+}
+
 @media (min-width: 60rem) {
   .inner {
     grid-template-columns: minmax(0, 1fr) auto;

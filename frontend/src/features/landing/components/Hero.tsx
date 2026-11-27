@@ -1,9 +1,18 @@
 import { Bottle } from '../../../components/ui/Bottle';
+import type { LandingStats } from '../../../lib/types';
 import { HeroSearch } from './HeroSearch';
 import { SearchSuggestions } from './SearchSuggestions';
+import { StatsBar } from './StatsBar';
 import styles from './Hero.module.css';
 
-export function Hero() {
+interface HeroProps {
+  /** The key figures. Undefined while they load. */
+  stats?: LandingStats;
+  /** False when the data failed to load, so the line for the figures is not shown. */
+  showStats?: boolean;
+}
+
+export function Hero({ stats, showStats = true }: HeroProps) {
   return (
     <section className={styles.hero} aria-labelledby="hero-title">
       <div className={`container ${styles.inner}`}>
@@ -29,6 +38,11 @@ export function Hero() {
           <Bottle type="ROSE" size={150} className={styles.bottleSide} />
         </div>
       </div>
+
+      {/* The space is kept while the figures load, so the page does not jump when they come. */}
+      {showStats && (
+        <div className={`container ${styles.stats}`}>{stats && <StatsBar stats={stats} />}</div>
+      )}
     </section>
   );
 }
