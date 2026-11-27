@@ -1,8 +1,6 @@
-import { ChipLink } from '../../../components/ui/Chip';
 import { Bottle } from '../../../components/ui/Bottle';
 import { HeroSearch } from './HeroSearch';
-import { buildSearchUrl } from '../../../lib/searchParams';
-import { SUGGESTIONS } from '../suggestions';
+import { SearchSuggestions } from './SearchSuggestions';
 import styles from './Hero.module.css';
 
 export function Hero() {
@@ -23,20 +21,7 @@ export function Hero() {
             <HeroSearch />
           </div>
 
-          <div className={styles.suggestions}>
-            <h2 id="suggestions-title" className="sr-only">
-              Forslag til søk
-            </h2>
-            <ul role="list" aria-labelledby="suggestions-title" className={styles.chips}>
-              {SUGGESTIONS.map((s) => (
-                <li key={s.label}>
-                  <ChipLink to={buildSearchUrl(s.search)} tone="onBrand">
-                    {s.label}
-                  </ChipLink>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <SearchSuggestions label="Forslag til søk" tone="onBrand" />
         </div>
 
         <div className={styles.art} aria-hidden="true">

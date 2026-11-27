@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import { axe } from 'vitest-axe';
 import { renderWithRouter } from '../../../test/render';
-import { SUGGESTIONS } from '../../landing/suggestions';
+import { SUGGESTION_SETS } from '../../landing/suggestions';
 import { NoResults } from './NoResults';
 
 describe('NoResults', () => {
@@ -12,7 +12,7 @@ describe('NoResults', () => {
     expect(screen.getByText('Ingen viner passer til «finnesikke».')).toBeInTheDocument();
     expect(screen.getByText(/navn, vingård, region og drue/)).toBeInTheDocument();
     const suggestions = screen.getByRole('list', { name: 'Forslag' });
-    expect(within(suggestions).getAllByRole('link')).toHaveLength(SUGGESTIONS.length);
+    expect(within(suggestions).getAllByRole('link')).toHaveLength(SUGGESTION_SETS[0].length);
     expect(screen.getByRole('link', { name: 'Se alle viner' })).toHaveAttribute('href', '/sok');
   });
 

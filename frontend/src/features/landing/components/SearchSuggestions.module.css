@@ -1,0 +1,63 @@
+.list {
+  --suggestion-lead: var(--color-text-muted);
+  --suggestion-link: var(--color-link);
+  --suggestion-underline: color-mix(in srgb, var(--color-link) 45%, transparent);
+  --suggestion-underline-hover: var(--color-link);
+  --suggestion-dot: var(--color-text-muted);
+  /* The space between two terms. The dot sits in the middle of it. */
+  --suggestion-gap: 1.5rem;
+
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--space-1);
+  /* Every item has the gap on its left. The list moves left by one gap and hides that strip,
+     so the item that starts a line shows no dot. The 4px keep the focus ring visible. */
+  margin: 0 0 0 calc(-1 * var(--suggestion-gap));
+  padding: 0;
+  list-style: none;
+  clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--suggestion-gap) - 4px));
+  font-size: var(--text-sm);
+}
+
+.onBrand {
+  --suggestion-lead: var(--color-accent);
+  --suggestion-link: var(--color-on-brand);
+  --suggestion-underline: rgb(220 193 150 / 0.45);
+  --suggestion-underline-hover: var(--color-accent);
+  --suggestion-dot: rgb(246 238 223 / 0.45);
+}
+
+.list li {
+  display: flex;
+  align-items: baseline;
+  margin-left: var(--suggestion-gap);
+}
+
+/* The empty alt text keeps screen readers from reading the dot. */
+.list li::before {
+  content: '·';
+  content: '·' / '';
+  width: var(--suggestion-gap);
+  margin-left: calc(-1 * var(--suggestion-gap));
+  text-align: center;
+  color: var(--suggestion-dot);
+}
+
+.lead {
+  margin-right: var(--space-2);
+  font-weight: 600;
+  color: var(--suggestion-lead);
+}
+
+.link {
+  color: var(--suggestion-link);
+  text-decoration: underline;
+  text-decoration-color: var(--suggestion-underline);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+  white-space: nowrap;
+}
+
+.link:hover {
+  text-decoration-color: var(--suggestion-underline-hover);
+}
