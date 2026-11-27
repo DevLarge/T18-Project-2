@@ -44,7 +44,7 @@ Then start the backend and the dev server, and run from `frontend/`:
     npm run voiceover            # all steps
     npm run voiceover -- 5,9     # only steps 5 and 9
 
-VoiceOver talks while it runs, and the keyboard and mouse should be left alone until it is done. The report is written to [docs/voiceover-report.md](voiceover-report.md). Commit it, so the latest result is in the repository. A run of only some steps replaces the report with only those steps, so make the last run a full one.
+VoiceOver talks while it runs, and the keyboard and mouse should be left alone until it is done. Turn on Do Not Disturb first, because VoiceOver reads notifications too. The report is written to [docs/voiceover-report.md](voiceover-report.md). Commit it, so the latest result is in the repository. A run of only some steps replaces the report with only those steps, so make the last run a full one.
 
 The script registers a new user, `vo_` and the time, for the steps that need login. Delete those users afterwards if you run it against a shared database.
 
@@ -64,7 +64,7 @@ For each step, write down what VoiceOver says if it differs from the expected re
 | #   | Step                                                                                                         | Expected                                                                                                                                                      |
 | --- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Open the front page. Open the rotor and look at landmarks and headings.                                      | Banner, «Hovedmeny», main and footer. One h1, then h2 for each section.                                                                                       |
-| 2   | <kbd>Tab</kbd> once from the top.                                                                            | «Hopp til hovedinnhold, lenke». <kbd>Enter</kbd> goes to the main content.                                                                                    |
+| 2   | <kbd>Tab</kbd> once from the top. If Safari skips links, <kbd>Option</kbd> + <kbd>Tab</kbd>.                 | «Hopp til hovedinnhold, lenke». <kbd>Enter</kbd> goes to the main content.                                                                                    |
 | 3   | Type «pinot» in the search field and press <kbd>Enter</kbd>.                                                 | The new page is announced with its h1, «Utforsk viner». Then «Viser … viner for «pinot»».                                                                     |
 | 4   | Go to the first wine card with <kbd>VO</kbd> + arrows.                                                       | Type and country, the name as a heading and link, the winery, «Fellesskapet 4,9 av 5 · 8 vurderinger», then «Favoritt …» and «Vil prøve …» as toggle buttons. |
 | 5   | Tick «Rødvin» in the filters with <kbd>Space</kbd>.                                                          | «checked, Rødvin, … viner» after <kbd>Space</kbd>, then the new number of hits.                                                                               |
@@ -81,11 +81,12 @@ For each step, write down what VoiceOver says if it differs from the expected re
 
 ### Results
 
-| Date        | How                            | Browser and screen reader           | Result                                                                                                                                         |
-| ----------- | ------------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| 16 Nov 2026 | Automated, `npm run voiceover` | WebKit 27.2 + VoiceOver, macOS 26.6 | 11 of 15 steps passed. See the [report](voiceover-report.md).                                                                                  |
-| 25 Nov 2026 | By hand, on the VM             | Safari + VoiceOver (macOS)          | Steps 1–5 and 15 passed, step 2 with a note (see below). Steps 6–14 not run. Found: empty required fields are read as «kreves, ugyldige data». |
-| 26 Nov 2026 | By hand, locally with the fix  | Safari + VoiceOver (macOS)          | All 15 steps passed. Empty required fields are no longer read as invalid.                                                                      |
+| Date        | How                                        | Browser and screen reader           | Result                                                                                                                                                                                                                                                                                                                                                |
+| ----------- | ------------------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 16 Nov 2026 | Automated, `npm run voiceover`             | WebKit 27.2 + VoiceOver, macOS 26.6 | 11 of 15 steps passed. See the [report](voiceover-report.md).                                                                                                                                                                                                                                                                                         |
+| 25 Nov 2026 | By hand, on the VM                         | Safari + VoiceOver (macOS)          | Steps 1–5 and 15 passed, step 2 with a note (see below). Steps 6–14 not run. Found: empty required fields are read as «kreves, ugyldige data».                                                                                                                                                                                                        |
+| 26 Nov 2026 | By hand, locally with the fix              | Safari + VoiceOver (macOS)          | All 15 steps passed. Empty required fields are no longer read as invalid.                                                                                                                                                                                                                                                                             |
+| 27 Nov 2026 | Automated, `npm run voiceover`, three runs | WebKit 27.2 + VoiceOver, macOS 26.6 | 14 of 15 steps passed in the last run, which is the one in the [report](voiceover-report.md). Step 3 failed: the number of hits was not announced. The two runs before it passed 11 and 10 steps, before we fixed the script (see below). Nobody tested by hand this day. The local database had the Full data, so the counts are higher than before. |
 
 ## What the VoiceOver run found
 
@@ -95,18 +96,33 @@ Fixed:
 
 - **«invalid data» before the user had done anything.** Safari reads an empty `required` field as invalid unless `aria-invalid` says otherwise. The login fields and the stars now always have `aria-invalid`, which is `false` until a failed attempt. VoiceOver now reads «Brukernavn, kreves, tekstfelt» and «0,5 av 5 stjerner, kreves, valgknapp, 1 av 10». ARIA 1.2 does not list `aria-invalid` for radio buttons, but Safari still uses it, as the run by hand on 26 November showed. `AuthForm.test.tsx` and `ReviewForm.test.tsx` fail without the fix.
 
-Confirmed with VoiceOver: the focus fixes above work. After removing the last filter, VoiceOver says «heading level 1, Utforsk viner», then the new number of hits. After saving a review it says «Oppdater dommen, button», then «Dommen er lagret.» The live regions for search results, reviews, «Vil prøve» and failed login are all read. The field rules are read with the fields: «Brukernavn, 3–30 tegn: små bokstaver, tall og understrek.»
+Confirmed with VoiceOver on 27 November: the focus fixes above work. After removing the last filter, VoiceOver says «heading level 1, Utforsk viner», then the new number of hits. After saving a review it says «Oppdater dommen, button», then «Dommen er lagret.» After deleting it, «Lagre dommen, button», then «Dommen er slettet.» The live regions for reviews, «Vil prøve», failed login and the offline banner are all read. After Space on a filter it says «checked, Rødvin, 7 845 viner», then the new number of hits. The field rules are read with the fields: «Brukernavn, 3–30 tegn: bokstavene a–z, tall og understrek. Store bokstaver blir små.»
 
-The four steps that failed, and what they mean:
+What is new since 16 November is read as it should be:
 
-| Step                      | What happened                                                                                                               | What it means                                                                                                                                                                                                                     |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2. Tab from the top       | Tab went to the search field, not to «Hopp til hovedinnhold».                                                               | Safari's default: Tab skips links unless «Press Tab to highlight each item» is on, or the user presses Option + Tab. VoiceOver users move with VO + arrows, where the skip link is the first item (step 1). Not a bug in the app. |
-| 3. Search and press Enter | VoiceOver read «Viser 18 av 18 viner for «pinot»», but the h1 «Utforsk viner» was not recorded.                             | The h1 gets focus (the e2e test checks it, and step 6 hears it). The live region probably cut the heading off, or the script missed a short phrase. Check by hand.                                                                |
-| 5. Tick «Rødvin»          | «unchecked» was heard, but from moving focus to the box before Space. After Space only the new number of hits was recorded. | The script is too strict. In the dialog (step 14) VoiceOver says «checked, Rødvin, 11 viner» after Space, so the state is read. Check by hand in the sidebar.                                                                     |
-| 15. Offline               | The banner «Du er frakoblet» was not recorded. The error «Du er ikke koblet til internett» and «Du er på nett igjen.» were. | The user is told about the problem when it matters. Check by hand whether the banner is announced when the network goes.                                                                                                          |
+- **The colour theme** is «Fargetema, group» with three radio buttons, and the chosen one is «System, selected radio button, 3 of 3».
+- **The search field on the front page** is «Hva har du lyst til å smake?, list box pop up, collapsed, combo box».
+- **A wine card** ends with «Favoritt …, toggle button» and «Vil prøve …, toggle button».
 
-All four work when checked by hand. On 25 November, steps 3, 5 and 15 passed. In step 2, Tab went to the second link, because VoiceOver already stood on the skip link when the page loaded. Shift + Tab reached it, and Enter went to the main content. On 26 November, Tab went straight to «Hopp til hovedinnhold».
+### The one step that failed on 27 November
+
+**Step 3: after a search from the front page, VoiceOver did not announce the number of hits.** It said «heading level 1, Utforsk viner» and then nothing more. The text «Viser 24 av 13 504 viner for «pinot»» was on the page, and it is the next thing VoiceOver reads when the user moves on.
+
+This comes and goes. In the first run of the day VoiceOver said both the heading and the number of hits, and by hand on 25 and 26 November the step passed. We think the cause is timing: the page is new, focus moves to the heading, and the number of hits arrives in its live region about 60 ms later, before VoiceOver follows that region. When the user changes a filter on the same page (steps 5 and 6), the number of hits is announced every time. It is listed under [known gaps](accessibility.md#some-known-gaps).
+
+### What we changed in the script on 27 November
+
+The first two runs passed 11 and 10 of 15 steps. None of those failures was a fault in the app, so we fixed the script and ran it a third time:
+
+- **It lost phrases.** The script started a new program each time it asked VoiceOver for its last phrase, a few times each second. When VoiceOver said two things right after each other, the first was gone before the script asked. Now one program runs for the whole test and asks about 30 times each second. The script also keeps listening for 2.5 seconds after the last key press of a step.
+- **Step 2 presses Option + Tab.** Safari's Tab skips links unless «Press Tab to highlight each item» is on, so plain Tab went to the first form control: the search field before, and the colour theme now. Option + Tab is Safari's key for every item, and it goes to «Hopp til hovedinnhold». This is not a bug in the app. VoiceOver users also reach the skip link as the first item with VO + arrows (step 1).
+- **Step 4** stopped reading before «Vil prøve», because the card has a «Favoritt» button now. It reads two more items.
+- **Step 5** failed on the «unchecked» that VoiceOver says when focus lands on the box, before Space. It now asks for «checked» together with «Rødvin».
+- **Step 12** found two buttons, «Logg inn» and «Logg inn som demobruker». It now asks for the exact name.
+
+A notification from another app takes over the speech and can replace a phrase, as one did in the second run. Turn on Do Not Disturb before a run.
+
+The automated run does not replace the test by hand. On 26 November, all 15 steps passed by hand. In step 2 that day, plain Tab went straight to «Hopp til hovedinnhold». On 25 November it went to the second link, because VoiceOver already stood on the skip link when the page loaded, and Shift + Tab reached it.
 
 In Safari, Tab also skips the stars, for the same reason as in step 2. VoiceOver users reach them with VO + arrows.
 

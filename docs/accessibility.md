@@ -31,4 +31,5 @@ Our goal is WCAG 2.1 level AA. We design for users with reduced vision, hearing,
 ## Some known gaps
 
 - VoiceOver has been tested on macOS with Safari, automated and by hand. NVDA on Windows and VoiceOver on iPhone are not tested yet. See [screen reader testing](screen-reader.md).
+- After a search from the front page, VoiceOver does not always announce the number of hits. It reads the heading «Utforsk viner», and the number of hits is the next item. When a filter or the search changes on the search page itself, the number is announced. See [the step that failed](screen-reader.md#the-one-step-that-failed-on-27-november).
 - eslint-plugin-jsx-a11y is not set up. The axe tests on components and pages cover many of the same rules.

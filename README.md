@@ -31,6 +31,30 @@ Every requirement for project 2 is met, and the site on the VM runs the same ver
 | Use of AI | Which tools we used, how we check what they make, and what we learned | [Use of AI](docs/ai.md) |
 | What is left | Further work, known issues and the ideas we chose not to build | [Further work](docs/further-work.md) |
 
+## Main choices
+
+Each choice is explained in full, with the alternatives we considered, in [Architecture](docs/architecture.md).
+
+- **Search, filters and sorting run in PostgreSQL, on the whole result.** A trigram index (`pg_trgm`)
+  makes text search fast, and the rating average is stored on each wine, so no query counts 21 million
+  ratings. Filtering in the browser would only work on what is already loaded.
+- **GraphQL with Apollo, and no global store.** The client asks only for the fields it shows. The Apollo
+  cache keeps server data by id, so a new review or a heart on a card shows everywhere at once. User
+  choices (search, filters, sort order) live in the URL, so a reload, a shared link and the back button
+  all give the same result. Redux would have duplicated what the cache and the URL already hold.
+- **«Last inn flere» instead of infinite scroll.** Data is only loaded when the user asks for it, the
+  footer stays reachable, and focus moves to the first new wine, so keyboard and screen reader users
+  keep their place.
+- **Accessibility built in, not added after.** Native elements where they exist: radio buttons for the
+  half stars, a `<dialog>` for the filters on mobile, toggle buttons for the lists. Loading and errors
+  are announced in live regions, and axe runs in both the component tests and the end-to-end tests.
+  See [Accessibility](docs/accessibility.md).
+- **Sustainability through design.** No photos and no web fonts: the bottles and drawings are SVG in the
+  code. Code is split per page, built files are cached for a year, and we measure bytes, Lighthouse and
+  CO2 against a budget. See [Sustainability](docs/sustainability.md).
+- **A demo user for graders.** One click on `/konto` logs in, and wrong passwords never lock it, so
+  every feature can be tried without registering.
+
 ## Get started
 
 Requires Node.js 24 or newer and PostgreSQL. See [setup](docs/setup.md) and [database](docs/database.md) for details.
